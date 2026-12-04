@@ -34,15 +34,13 @@ class DeletePostAction
 			(new DeleteMediaAction($mediaItem))->execute();
 		});
 
-		$quotingPost = $this->postData->quotingPost;
-
-		if($quotingPost) {
-			$quotingPost->update([
-				'quote_post_id' => null,
-			]);
-		}
-
-		// TODO: Delete all quotes of the post, and polls and other related data.
+		// Delete quote posts recursively so their own attachments and relations are cleaned up too.
+		Post::where('quote_post_id', $this->postData->id)
+			->chunkById(100, function ($quotedPosts) {
+				foreach ($quotedPosts as $quotedPost) {
+					(new self($quotedPost))->execute();
+				}
+			});
 
 		$this->postData->linkSnapshot()->delete();
 		$this->postData->reports()->delete();
@@ -50,7 +48,7 @@ class DeletePostAction
 		$this->postData->reactions()->delete();
 		$this->postData->pins()->delete();
 
-		$this->postData->comments()->chunk(500, function ($comments) {
+		$this->postData->comments()->chunkById(500, function ($comments) {
 			foreach ($comments as $comment) {
 				(new DeleteCommentAction($comment))->execute();
 			}

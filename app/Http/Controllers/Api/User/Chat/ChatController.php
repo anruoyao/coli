@@ -35,6 +35,7 @@ use App\Models\HiddenChat;
 use App\Models\JobListing;
 use App\Models\Message;
 use App\Models\Product;
+use App\Models\StoryFrame;
 use App\Models\User;
 use App\Notifications\User\Chat\MessageReceivedNotification;
 use App\Rules\X\XRule;
@@ -589,6 +590,31 @@ class ChatController extends Controller
                                 ]);
                             } catch (Exception $e) {
                                 // Pass
+                            }
+                        }
+
+                        else if($resourceType == 'story') {
+                            try {
+                                $frameData = StoryFrame::relevantStories()
+                                    ->with(['story.user', 'media'])
+                                    ->find($resourceId);
+
+                                if($frameData && $frameData->story) {
+                                    $mediaData = $frameData->media->first();
+                                    $previewImageBase64 = $mediaData ? $mediaData->lqip_base64 : null;
+
+                                    $messageData->linkSnapshot()->create([
+                                        'title' => Str::limit('Story by ' . ($frameData->story->user->name ?? ''), 250),
+                                        'description' => Str::limit(strip_tags($frameData->text ?? ''), 250),
+                                        'url' => $frameData->story->url,
+                                        'metadata' => [
+                                            'is_fallback' => false,
+                                            'preview_image_base64' => $previewImageBase64
+                                        ]
+                                    ]);
+                                }
+                            } catch (Exception $e) {
+                                // Do not block sending a message if the snapshot cannot be generated.
                             }
                         }
                     }
