@@ -5,7 +5,7 @@
     </div>
 </template>
 <script>
-    import { defineComponent, ref } from 'vue';
+    import { defineComponent, ref, inject } from 'vue';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
     
     import StoryMediaLoader from '@D/views/stories/parts/media/StoryMediaLoader.vue';
@@ -19,12 +19,13 @@
         },
         setup: function(props, context) {
             const isLoading = ref(true);
+            const playerState = inject('playerState');
 
             return {
                 isLoading: isLoading,
                 onLoaded: () => {
                     isLoading.value = false;
-                    colibriEventBus.emit('story:play');
+                    playerState.mediaLoaded();
                 }
             };
         },

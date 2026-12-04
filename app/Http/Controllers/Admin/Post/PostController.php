@@ -37,9 +37,8 @@ class PostController extends Controller
     {
         $postData = Post::active()->findOrFail($postId);
 
-        (new DeletePostAction($postData))->execute();
-        
-        $postData->user->decrementValue('publications_count', 1);
+        $deletedPosts = (new DeletePostAction($postData))->execute();
+        DeletePostAction::decrementPublicationCounts($deletedPosts);
 
         return redirect()->route('admin.posts.index')->with('flashMessage', (new Flash(content: __('admin/flash.post.delete_success')))->get());
     }

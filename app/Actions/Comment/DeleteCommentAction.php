@@ -18,7 +18,11 @@ class DeleteCommentAction
 	{
 		try {
 			$this->commentData->reactions()->delete();
-			$this->commentData->replies()->delete();
+			$this->commentData->replies()->chunkById(500, function ($replies) {
+				foreach ($replies as $reply) {
+					(new self($reply))->execute();
+				}
+			});
 			$this->commentData->delete();
 		} catch (Throwable $th) {
 			timeline_log($th->getMessage());

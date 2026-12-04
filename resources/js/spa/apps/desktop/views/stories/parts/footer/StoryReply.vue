@@ -12,15 +12,16 @@
         </div>
         <ChatLauncher
             v-if="state.isReplyFormOpen"
-            v-bind:userId="playerState.storyAuthor.id"
-            v-bind:payload="storySnapshotPayload"
-            v-on:close="state.isReplyFormOpen = false"
+            v-bind:userId="replyTarget.author.id"
+            v-bind:payload="replyTarget.payload"
+            v-on:close="closeReplyForm"
         ></ChatLauncher>
     </div>
 </template>
 
 <script>
-    import { defineComponent, inject, reactive, computed } from 'vue';
+    import { defineComponent, inject, reactive, ref } from 'vue';
+    import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
     import ChatLauncher from '@D/components/inter-ui/chat/ChatLauncher.vue';
     import StoryShareButton from '@D/views/stories/parts/StoryShareButton.vue';
@@ -31,16 +32,41 @@
             const state = reactive({
                 isReplyFormOpen: false
             });
+            let wasPlayingBeforeReply = false;
+            const replyTarget = ref(null);
 
             return {
                 playerState: playerState,
                 state: state,
-                storySnapshotPayload: computed(() => ({
-                    type: 'story',
-                    id: playerState.frameData.id
-                })),
+                replyTarget: replyTarget,
                 openReplyForm: () => {
+                    if (state.isReplyFormOpen || ! playerState.frameData || ! playerState.storyAuthor) {
+                        return;
+                    }
+
+                    wasPlayingBeforeReply = ! playerState.isPaused;
+                    playerState.replyResumePlayback = wasPlayingBeforeReply;
+                    playerState.replyFormOpen = true;
+                    colibriEventBus.emit('story:pause');
+                    replyTarget.value = {
+                        author: { ...playerState.storyAuthor },
+                        payload: {
+                            type: 'story',
+                            id: playerState.frameData.id
+                        }
+                    };
                     state.isReplyFormOpen = true;
+                },
+                closeReplyForm: () => {
+                    state.isReplyFormOpen = false;
+                    playerState.replyFormOpen = false;
+                    replyTarget.value = null;
+
+                    playerState.replyResumePlayback = false;
+                    const shouldResumePlayback = wasPlayingBeforeReply;
+                    wasPlayingBeforeReply = false;
+
+                    playerState.resumeReplyPlayback(shouldResumePlayback);
                 }
             }
         },

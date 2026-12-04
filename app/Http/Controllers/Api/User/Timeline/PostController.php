@@ -190,9 +190,8 @@ class PostController extends Controller
 
         $this->authorize('delete', $postData);
 
-        (new DeletePostAction($postData))->execute();
-
-        $postData->user->decrementValue('publications_count', 1);
+        $deletedPosts = (new DeletePostAction($postData))->execute();
+        DeletePostAction::decrementPublicationCounts($deletedPosts);
 
         return $this->responseSuccess([
             'data' => null

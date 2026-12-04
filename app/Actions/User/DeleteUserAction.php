@@ -153,7 +153,10 @@ class DeleteUserAction
     private function deleteUserPublications() {
         Post::with(['media'])->where('user_id', $this->userData->id)->chunk(500, function ($posts) {
             foreach ($posts as $post) {
-                (new DeletePostAction($post))->execute();
+                $deletedPosts = (new DeletePostAction($post))->execute();
+                DeletePostAction::decrementPublicationCounts(
+                    array_values(array_filter($deletedPosts, fn (array $item) => $item['user_id'] !== $this->userData->id))
+                );
             }
         });
     }

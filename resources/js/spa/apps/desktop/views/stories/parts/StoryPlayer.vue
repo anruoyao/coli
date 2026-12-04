@@ -33,6 +33,7 @@
 <script>
     import { defineComponent, onMounted, ref, provide, reactive, onUnmounted, onBeforeUnmount, computed } from 'vue';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
+    import { createStoryPlayerApi } from '@D/views/stories/parts/storyPlayerController.js';
     
     import StoryVideo from '@D/views/stories/parts/media/StoryVideo.vue';
     import StoryImage from '@D/views/stories/parts/media/StoryImage.vue';
@@ -60,14 +61,22 @@
                 frameIndex: 0,
                 frameData: null,
                 isPaused: false,
-                startTime: null,
                 storyAuthor: storyData.value.relations.user,
                 permissions: storyData.value.permissions,
                 isOwner: storyData.value.meta.is_owner,
-                animationFrameId: null
+                replyFormOpen: false,
+                replyResumePlayback: false,
+                frameMediaReady: false,
+                frameStartedAt: null
             });
 
-            provide('playerState', playerState);
+            let handleStoryFinish = () => {};
+            const playerApi = createStoryPlayerApi(playerState, {
+                onFrameFinish: () => handleStoryFinish(),
+            });
+            const playerController = playerApi;
+
+            provide('playerState', playerApi);
             provide('storyUrl', storyData.value.url);
 
             onMounted(() => {
@@ -87,8 +96,7 @@
                 });
 
                 playerState.frameData = storyData.value.relations.frames[0];
-                playerState.frameData.playable.playing = true;
-
+                playerController.resetForFrame(true);
                 playerState.isInitialized = true;
 
                 colibriEventBus.on('story:play', playStory);
@@ -98,7 +106,7 @@
             });
 
             onBeforeUnmount(() => {
-                clearProgressInterval();
+                playerController.dispose();
             });
 
             onUnmounted(() => {
@@ -113,7 +121,8 @@
             }
 
             const showPrevItem = () => {
-                pauseStory();
+                const shouldResume = ! playerState.isPaused;
+                playerController.stop();
 
                 /*
                 Reset current story item before stepping back
@@ -126,26 +135,27 @@
                     leftDuration: 0,
                     duration: playerState.frameData.duration_seconds
                 }
+                playerController.clearFrame();
 
                 playerState.frameIndex -= 1;
-
                 playerState.frameData = storyData.value.relations.frames[playerState.frameIndex];
+                playerController.resetForFrame(shouldResume);
 
                 /*
                 Reset prev story item after stepping back
                 */
 
                 playerState.frameData.playable = {
-                    playing: true,
+                    playing: shouldResume,
                     played: false,
                     progress: 0,
                     leftDuration: 0,
                     duration: playerState.frameData.duration_seconds
                 }
             }
-            
-            const showNextItem = () => {
-                pauseStory();
+
+            const showNextItem = (shouldResume = ! playerState.isPaused) => {
+                playerController.stop();
 
                 playerState.frameData.playable = {
                     playing: false,
@@ -154,81 +164,35 @@
                     leftDuration: 0,
                     duration: playerState.frameData.duration_seconds
                 }
+                playerController.clearFrame();
 
                 playerState.frameIndex += 1;
-
                 playerState.frameData = storyData.value.relations.frames[playerState.frameIndex];
+                playerController.resetForFrame(shouldResume);
  
-                playerState.frameData.playable.playing = true;
+                playerState.frameData.playable.playing = shouldResume;
 
                 viewStory();
             }
 
-            const handleStoryFinish = () => {
+            handleStoryFinish = () => {
                 if(playerState.frameIndex < (storyData.value.relations.frames.length - 1)) {
-                    showNextItem();
+                    showNextItem(true);
                 }
                 else{
-                    pauseStory();
+                    playerController.pause();
                     context.emit('finish');
                 }
             }
 
-            const storyProgress = () => {
-                let duration = playerState.frameData.playable.duration;
-                
-                if (playerState.frameData.playable.leftDuration > 0) {
-                    playerState.startTime = Date.now() - (duration - playerState.frameData.playable.leftDuration) * 1000;
-                } 
-                else {
-                    playerState.startTime = Date.now();
-                }
-                
-                const tick = () => {
-                    if(playerState.isPaused) {
-                        clearProgressInterval();
-                        return false;
-                    }
-
-                    const timePassed = (Date.now() - playerState.startTime) / 1000;
-
-                    playerState.frameData.playable.leftDuration = (duration - timePassed);
-
-                    playerState.frameData.playable.progress = Math.min((timePassed / duration) * 100, 100);
-
-                    if (timePassed < duration) {
-                        if (playerState.isPaused) {
-                            clearProgressInterval();
-                            return false;
-                        }
-                        else{
-                            requestAnimationFrame(tick);   
-                        }
-                    }
-                    else {
-                        pauseStory();
-                        clearProgressInterval();
-                        handleStoryFinish();
-                        return false;
-                    }
-                };
-
-                playerState.animationFrameId = requestAnimationFrame(tick);
-            };
-
-            const clearProgressInterval = () => {
-                cancelAnimationFrame(playerState.animationFrameId);
-                playerState.animationFrameId = null;
-            };
-
             const playStory = () => {
-                playerState.isPaused = false;
-
-                storyProgress();
+                if (! playerState.replyFormOpen) {
+                    playerController.play();
+                }
             }
 
             const pauseStory = () => {
-                playerState.isPaused = true;
+                playerController.pause();
             }
 
             return {

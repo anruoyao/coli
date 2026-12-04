@@ -49,6 +49,7 @@ use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -512,12 +513,68 @@ class ChatController extends Controller
             $messageContent = $request->input('content');
             $payload = $request->input('payload');
 
+            $storyFrame = null;
+            if (data_get($payload, 'type') === 'story') {
+                $storyFrameId = data_get_integer($payload, 'id', 0);
+                if (! is_positive($storyFrameId)) {
+                    return $this->responseValidationError([
+                        'message' => 'A valid story frame is required.',
+                        'errors' => ['payload.id' => ['A valid story frame is required.']],
+                    ]);
+                }
+
+                $storyFrame = StoryFrame::relevantStories()
+                    ->with(['story.user.permitSettings', 'media'])
+                    ->find($storyFrameId);
+
+                if (! $storyFrame || ! $storyFrame->story || ! $storyFrame->story->user) {
+                    return $this->responseResourceNotFoundError('StoryFrame', $storyFrameId);
+                }
+            }
+
             // 与 sendMessage 一致：含隐藏会话，命中即复活，避免删除后快捷发送 404
             $chatData = $this->findParticipatedChat($chatId);
 
             if($chatData) {
-                // 私信隐私校验（与 createChat 一致）
-                if($chatData->type->isDirect()) {
+                $interlocutorData = null;
+
+                if ($storyFrame) {
+                    if (! $chatData->type->isDirect() || $chatData->participants()->count() !== 2) {
+                        return $this->invalidStoryReplyResponse();
+                    }
+
+                    $interlocutorData = $chatData->participants()
+                        ->whereNot('user_id', me()->id)
+                        ->with('user.permitSettings')
+                        ->first()?->user;
+
+                    if (! $interlocutorData || $interlocutorData->id !== $storyFrame->story->user_id) {
+                        return $this->invalidStoryReplyResponse();
+                    }
+
+                    if ($this->isBlockedAny($interlocutorData)) {
+                        return $this->responseError(['message' => 'Story replies are unavailable for this user.'], 403);
+                    }
+
+                    if (! $this->canDirectMessage($interlocutorData)) {
+                        return $this->directMessageDeniedResponse($interlocutorData);
+                    }
+
+                    if (! ($interlocutorData->permitSettings?->story_replies->allows(me(), $interlocutorData) ?? true)) {
+                        return $this->responseError(['message' => 'This user does not allow story replies.'], 403);
+                    }
+
+                    $storyPrivacyAllowsReply = match ($storyFrame->privacy->value) {
+                        'all' => true,
+                        'followers' => (new FollowService(me(), $interlocutorData))->isFollowing(),
+                        default => false,
+                    };
+
+                    if (! $storyPrivacyAllowsReply) {
+                        return $this->responseError(['message' => 'You are not allowed to reply to this story.'], 403);
+                    }
+                }
+                elseif($chatData->type->isDirect()) {
                     $interlocutorData = $chatData->interlocutor?->user;
 
                     if($interlocutorData && ! $this->canDirectMessage($interlocutorData)) {
@@ -534,90 +591,72 @@ class ChatController extends Controller
                     'participant_id' => $participantData->id
                 ];
 
-                $messageData = $chatData->messages()->create($messageInsertData);
+                $messageData = DB::transaction(function () use ($chatData, $messageInsertData, $payload, $storyFrame) {
+                    $messageData = $chatData->messages()->create($messageInsertData);
+
+                    if ($chatData->type->isDirect()) {
+                        HiddenChat::where('chat_id', $chatData->id)->delete();
+                    }
+
+                    if ($storyFrame) {
+                        $mediaData = $storyFrame->media->first();
+                        $messageData->linkSnapshot()->create([
+                            'title' => Str::limit('Story by '.$storyFrame->story->user->name, 250),
+                            'description' => Str::limit(strip_tags($storyFrame->content ?? ''), 250),
+                            'url' => $storyFrame->story->url,
+                            'metadata' => [
+                                'is_fallback' => false,
+                                'preview_image_base64' => $mediaData?->lqip_base64,
+                            ],
+                        ]);
+                    } elseif ($payload) {
+                        $resourceId = data_get_integer($payload, 'id', 0);
+                        $resourceType = data_get($payload, 'type');
+
+                        if ($resourceId && $resourceType === 'product') {
+                            try {
+                                $productData = Product::listable()->find($resourceId);
+                                if ($productData) {
+                                    $messageData->linkSnapshot()->create([
+                                        'title' => Str::limit($productData->title, 250),
+                                        'description' => Str::limit($productData->description, 250),
+                                        'url' => $productData->url,
+                                        'metadata' => ['is_fallback' => false, 'preview_image_base64' => null],
+                                    ]);
+                                }
+                            } catch (Exception $e) {
+                                // Pass
+                            }
+                        } elseif ($resourceId && $resourceType === 'job') {
+                            try {
+                                $jobData = JobListing::listable()->find($resourceId);
+                                if ($jobData) {
+                                    $jobData->increment('applications_count');
+                                    $jobData->increment('views_count');
+                                    $messageData->linkSnapshot()->create([
+                                        'title' => Str::limit($jobData->title, 250),
+                                        'description' => Str::limit($jobData->overview, 250),
+                                        'url' => $jobData->url,
+                                        'metadata' => ['is_fallback' => false, 'preview_image_base64' => null],
+                                    ]);
+                                }
+                            } catch (Exception $e) {
+                                // Pass
+                            }
+                        }
+                    }
+
+                    return $messageData;
+                });
 
                 $chatData->update([
                     'last_activity' => now()
                 ]);
 
                 try {
-                    event(new MessageReceivedEvent($messageData));
+                    event(new MessageReceivedEvent($messageData->load('linkSnapshot')));
                 } catch (Throwable $th) {
                     // Pass
-                }
-
-                if ($chatData->type->isDirect()) {
-                    HiddenChat::where('chat_id', $chatData->id)->delete();
-                }
-
-                if($payload) {
-                    $resourceId = data_get_integer($payload, 'id', 0);
-                    $resourceType = data_get($payload, 'type', null);
-
-                    if($resourceId) {
-                        if($resourceType == 'product') {
-                            try {
-                                $productData = Product::listable()->find($resourceId);
-
-                                $messageData->linkSnapshot()->create([
-                                    'title' => Str::limit($productData->title, 250),
-                                    'description' => Str::limit($productData->description, 250),
-                                    'url' => $productData->url,
-                                    'metadata' => [
-                                        'is_fallback' => false,
-                                        'preview_image_base64' => null
-                                    ]
-                                ]);
-                            } catch (Exception $e) {
-                                // Pass
-                            }
-                        }
-
-                        else if($resourceType == 'job') {
-                            try {
-                                $jobData = JobListing::listable()->find($resourceId);
-                                $jobData->increment('applications_count');
-                                $jobData->increment('views_count');
-
-                                $messageData->linkSnapshot()->create([
-                                    'title' => Str::limit($jobData->title, 250),
-                                    'description' => Str::limit($jobData->overview, 250),
-                                    'url' => $jobData->url,
-                                    'metadata' => [
-                                        'is_fallback' => false,
-                                        'preview_image_base64' => null
-                                    ]
-                                ]);
-                            } catch (Exception $e) {
-                                // Pass
-                            }
-                        }
-
-                        else if($resourceType == 'story') {
-                            try {
-                                $frameData = StoryFrame::relevantStories()
-                                    ->with(['story.user', 'media'])
-                                    ->find($resourceId);
-
-                                if($frameData && $frameData->story) {
-                                    $mediaData = $frameData->media->first();
-                                    $previewImageBase64 = $mediaData ? $mediaData->lqip_base64 : null;
-
-                                    $messageData->linkSnapshot()->create([
-                                        'title' => Str::limit('Story by ' . ($frameData->story->user->name ?? ''), 250),
-                                        'description' => Str::limit(strip_tags($frameData->text ?? ''), 250),
-                                        'url' => $frameData->story->url,
-                                        'metadata' => [
-                                            'is_fallback' => false,
-                                            'preview_image_base64' => $previewImageBase64
-                                        ]
-                                    ]);
-                                }
-                            } catch (Exception $e) {
-                                // Do not block sending a message if the snapshot cannot be generated.
-                            }
-                        }
-                    }
                 }
 
                 return $this->responseSuccess([
@@ -808,6 +847,14 @@ class ChatController extends Controller
      * participatedChats 会排除隐藏会话，导致删除后重新进入/对方发消息 404；
      * 写入类入口（发消息）用本方法校验参与关系，命中即复活会话。
      */
+    private function invalidStoryReplyResponse()
+    {
+        return $this->responseError([
+            'message' => 'Story reply must be sent in a direct chat with the story author.',
+            'errors' => ['payload' => 'Invalid story reply target.'],
+        ], 422);
+    }
+
     private function findParticipatedChat(string $chatId): ?Chat
     {
         if(! Str::isUuid($chatId)) {

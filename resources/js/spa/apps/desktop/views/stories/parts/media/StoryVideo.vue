@@ -9,6 +9,7 @@
 <script>
     import { defineComponent, ref, inject, onMounted, watch, onBeforeUnmount } from 'vue';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
+    import { mediaPlaybackAction } from '@D/views/stories/parts/media/storyPlaybackState.js';
     import StoryMediaLoader from '@D/views/stories/parts/media/StoryMediaLoader.vue';
 
     export default defineComponent({
@@ -32,9 +33,7 @@
                     storyVideo.value.muted = false;
                 }
 
-                watch(() => { return playerState.isPaused; }, () => {
-                    pauseToggle();
-                });
+                watch(() => [playerState.isPaused, playerState.replyFormOpen], syncPlayback);
 
                 colibriEventBus.on('story:unmute', unmuteVideo);
 
@@ -54,12 +53,20 @@
                 storyVideo.value.muted = false;
             }
 
-            const pauseToggle = () => {
-                if(playerState.isPaused) {
-                    storyVideo.value.pause();
+            const syncPlayback = () => {
+                if (! storyVideo.value || isLoading.value) {
+                    return;
                 }
-                else{
+
+                const action = mediaPlaybackAction({
+                    ...playerState,
+                    ready: ! isLoading.value,
+                });
+
+                if (action === 'play') {
                     storyVideo.value.play();
+                } else if (action === 'pause') {
+                    storyVideo.value.pause();
                 }
             }
 
@@ -68,9 +75,19 @@
                 frameData: frameData,
                 storyVideo: storyVideo,
                 onLoaded: () => {
-                    storyVideo.value.play();
                     isLoading.value = false;
-                    colibriEventBus.emit('story:play');
+                    playerState.mediaLoaded();
+
+                    const action = mediaPlaybackAction({
+                        ...playerState,
+                        ready: true,
+                    });
+
+                    if (action === 'play') {
+                        storyVideo.value.play();
+                    } else {
+                        storyVideo.value.pause();
+                    }
                 }
             }
         },

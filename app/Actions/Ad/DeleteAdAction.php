@@ -22,7 +22,8 @@ class DeleteAdAction
 		$shadowPost = $this->adData->post()->first();
 
 		if(! empty($shadowPost)) {
-			(new DeletePostAction($shadowPost))->execute();
+			$deletedPosts = (new DeletePostAction($shadowPost))->execute();
+			DeletePostAction::decrementPublicationCounts($deletedPosts);
 		}
 
 		$this->adData->media->each(function ($mediaItem) {

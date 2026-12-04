@@ -47,7 +47,8 @@ class PostMediaController extends Controller
             }
 
             if($postMedia->type->isGif()) {
-                $postMedia->post()->delete();
+                $deletedPosts = (new DeletePostAction($postMedia->post))->execute();
+                DeletePostAction::decrementPublicationCounts($deletedPosts);
             }
             else if($postMedia->type->isImage()) {
                 $this->fileDeleteService->setStorageDisk($postMedia->disk)->deleteFile($postMedia->source_path);
@@ -57,7 +58,8 @@ class PostMediaController extends Controller
                 $this->deleteDraftImagePost($postMedia->post);
             }
             else if($postMedia->type->isVideo() || $postMedia->type->isAudio() || $postMedia->type->isDocument()) {
-                (new DeletePostAction($postMedia->post))->execute();
+                $deletedPosts = (new DeletePostAction($postMedia->post))->execute();
+                DeletePostAction::decrementPublicationCounts($deletedPosts);
             }
 
             return $this->responseSuccess();
