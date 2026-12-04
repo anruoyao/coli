@@ -12,7 +12,7 @@
             <StorySliderButton v-on:click="showPrevItem" v-bind:directionBack="true" v-if="hasPrevItems"></StorySliderButton>
         </div>
         <div class="absolute right-3 z-10 top-half">
-            <StorySliderButton v-on:click="showNextItem" v-if="hasNextItems"></StorySliderButton>
+            <StorySliderButton v-on:click="showNextItem()" v-if="hasNextItems"></StorySliderButton>
         </div>
 
         <template v-if="playerState.isInitialized">

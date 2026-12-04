@@ -9,6 +9,7 @@ export function createStoryPlayerController(state, options = {}) {
     let animationFrameId = null;
     let frameToken = 0;
     let frameStartedAt = null;
+    let remainingDuration = null;
 
     const clearTimer = () => {
         if (animationFrameId !== null) {
@@ -28,6 +29,7 @@ export function createStoryPlayerController(state, options = {}) {
     const clearFrame = () => {
         stop();
         frameStartedAt = null;
+        remainingDuration = null;
         state.frameStartedAt = null;
         state.frameMediaReady = false;
     };
@@ -51,6 +53,7 @@ export function createStoryPlayerController(state, options = {}) {
             frame.playable.playing = false;
             frame.playable.played = true;
             frameStartedAt = null;
+            remainingDuration = null;
             state.frameStartedAt = null;
             onFrameFinish();
             return;
@@ -72,14 +75,18 @@ export function createStoryPlayerController(state, options = {}) {
 
         const frame = state.frameData;
         const duration = frame.playable.duration;
-        if (reset || frameStartedAt === null) {
-            const remaining = reset ? duration : (frame.playable.leftDuration || duration);
-            frameStartedAt = now() - (duration - remaining) * 1000;
+        if (reset) {
+            remainingDuration = duration;
+        }
+        if (remainingDuration !== null) {
+            frameStartedAt = now() - (duration - remainingDuration) * 1000;
+            remainingDuration = null;
+        } else if (frameStartedAt === null) {
+            frameStartedAt = now();
         }
 
         frame.playable.playing = true;
         frame.playable.played = false;
-        frameStartedAt = frameStartedAt ?? now();
         state.frameStartedAt = frameStartedAt;
         const token = ++frameToken;
         animationFrameId = requestFrame(() => {
@@ -96,7 +103,9 @@ export function createStoryPlayerController(state, options = {}) {
     const pause = () => {
         if (! state.isPaused && frameStartedAt !== null && state.frameData?.playable) {
             const elapsed = (now() - frameStartedAt) / 1000;
-            state.frameData.playable.leftDuration = Math.max(0, state.frameData.playable.duration - elapsed);
+            remainingDuration = Math.max(0, state.frameData.playable.duration - elapsed);
+            state.frameData.playable.leftDuration = remainingDuration;
+            frameStartedAt = null;
         }
         state.isPaused = true;
         state.frameStartedAt = frameStartedAt;
