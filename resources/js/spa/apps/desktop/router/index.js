@@ -374,6 +374,43 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/collections/feed',
+            component: function() {
+                return import('@D/views/collections/CollectionFeed.vue');
+            },
+            meta: {
+                layout: Layouts.MAIN,
+                auth: true
+            },
+            name: 'collections_feed'
+        },
+        {
+            path: '/collections/:slug',
+            component: function() {
+                return import('@D/views/collections/CollectionShow.vue');
+            },
+            props: true,
+            meta: {
+                layout: Layouts.MAIN,
+                auth: true,
+                hideHeader: false
+            },
+            name: 'collection_show'
+        },
+        {
+            path: '/u/:username/collections',
+            component: function() {
+                return import('@D/views/collections/CollectionUserIndex.vue');
+            },
+            props: true,
+            meta: {
+                layout: Layouts.MAIN,
+                auth: true,
+                hideHeader: false
+            },
+            name: 'collections_user'
+        },
+        {
 			path: '/publication/:hash_id',
 			component: function() {
                 return import('@D/views/publication/PublicationIndex.vue');
@@ -496,6 +533,13 @@ const Router = createRouter({
                     },
                     name: 'profile_info'
                 },
+                {
+                    path: 'collections',
+                    component: function() {
+                        return import('@D/views/profile/parts/tabs/ProfileCollections.vue');
+                    },
+                    name: 'profile_collections'
+                },
             ]
 		},
         {
@@ -548,6 +592,9 @@ const GUEST_ALLOWED_ROUTES = new Set([
     'profile_posts',
     'profile_media',
     'profile_info',
+    'collection_show',
+    'collections_user',
+    'profile_collections',
 ]);
 
 Router.beforeEach(async (to) => {

@@ -139,5 +139,15 @@ export default {
         this.namespace = 'ai';
 
         return this;
+    },
+    collections: function() {
+        this.namespace = 'v1/collections';
+
+        return this;
+    },
+    collectionUsers: function() {
+        this.namespace = 'v1/users';
+
+        return this;
     }
 }

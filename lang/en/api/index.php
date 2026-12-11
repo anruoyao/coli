@@ -24,4 +24,5 @@ return [
     'button' => require __DIR__ . '/button.php',
     'dd' => require __DIR__ . '/dd.php',
     'info' => require __DIR__ . '/info.php',
+    'collection' => require __DIR__ . '/collection.php',
 ];

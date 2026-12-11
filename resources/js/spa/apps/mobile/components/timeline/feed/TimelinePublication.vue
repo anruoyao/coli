@@ -145,6 +145,10 @@
                         v-bind:textLabel="state.isTranslating ? $t('labels.translating') : state.isTranslated ? (state.sourceLanguage ? $t('labels.translated_from', { language_name: state.sourceLanguage }) : $t('labels.show_untranslated')) : $t('dd.translate')"></ActionSheetItem>
 
                     <ActionSheetItem
+                        v-on:click="openAddToCollection"
+                        iconName="folder-code"
+                    v-bind:textLabel="$t('collection.add_to_collection')"></ActionSheetItem>
+                    <ActionSheetItem
                         v-on:click="bookmarkPost"
                         v-bind:iconName="postData.meta.activity.bookmarked ? 'bookmark-minus' : 'bookmark'"
                     v-bind:textLabel="postData.meta.activity.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></ActionSheetItem>
@@ -174,6 +178,13 @@
             </ActionSheetGroup>
         </div>
     </ActionSheet>
+
+    <AddToCollectionDialog
+        v-if="showAddToCollection"
+        v-bind:open="showAddToCollection"
+        v-bind:postId="postData.id"
+        v-on:close="showAddToCollection = false"
+    ></AddToCollectionDialog>
 </template>
 
 <script>
@@ -186,6 +197,7 @@
     import { useMenu } from '@/kernel/vue/composables/menu/index.js';
     import { useAuthGate } from '@M/core/composables/useAuthGate.js';
     import { useProfilePin } from '@/kernel/vue/composables/profile-pin/index.js';
+    import AddToCollectionDialog from '@/kernel/vue/components/collections/AddToCollectionDialog.vue';
 
 	// Mobile components
 	import PublicationHeader from '@M/components/timeline/feed/parts/PublicationHeader.vue';
@@ -299,6 +311,8 @@
                 return props.isPinned || postData.value.meta.profile_pinned;
             });
 
+            const showAddToCollection = ref(false);
+
             return {
                 pinPending,
                 toggleProfilePin,
@@ -307,6 +321,7 @@
                 PostTypeUtils: PostTypeUtils,
                 postData: postData,
                 isPinned: isPinned,
+                showAddToCollection: showAddToCollection,
                 state: state,
                 openReactionMenu: openReactionMenu,
                 openCommentsMenu: openCommentsMenu,
@@ -391,6 +406,12 @@
                         reportableId: postData.value.id
                     });
                 },
+                openAddToCollection: () => {
+                    if (! guard()) return;
+
+                    state.mainMenu.close();
+                    showAddToCollection.value = true;
+                },
                 bookmarkPost: () => {
                     if (! guard()) return;
 
@@ -454,6 +475,7 @@
                 return import('@/kernel/vue/components/posts/AiGeneratedLabel.vue');
             }),
             PublicationComments: PublicationComments,
+            AddToCollectionDialog: AddToCollectionDialog,
             ReactionsViewer: defineAsyncComponent(() => {
                 return import('@/kernel/vue/components/reactions/ReactionsViewer.vue');
             }),

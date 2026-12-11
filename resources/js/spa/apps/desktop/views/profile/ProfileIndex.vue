@@ -30,7 +30,7 @@
                     </div>
                 </div>
                 <div v-if="! state.isLoading" class="block">
-                    <ContentTabs>
+                    <ContentTabs v-bind:cols="4">
                         <TabsLink v-bind:link="{ name: 'profile_posts' }">
                             {{ $t('labels.posts') }}
                         </TabsLink>
@@ -39,6 +39,9 @@
                         </TabsLink>
                         <TabsLink v-if="! authStore.isGuest" v-bind:link="{ name: 'profile_info' }">
                             {{ $t('labels.info') }}
+                        </TabsLink>
+                        <TabsLink v-bind:link="{ name: 'profile_collections' }">
+                            {{ $t('collection.title') }}
                         </TabsLink>
                     </ContentTabs>
                 </div>

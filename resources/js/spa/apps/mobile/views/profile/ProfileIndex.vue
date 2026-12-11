@@ -34,6 +34,9 @@
 				<TabsLink v-if="! authStore.isGuest" v-bind:link="{ name: 'profile_info' }">
 					{{ $t('labels.info') }}
 				</TabsLink>
+				<TabsLink v-bind:link="{ name: 'profile_collections' }">
+					{{ $t('collection.title') }}
+				</TabsLink>
 			</ContentTabs>
 		</div>
 		<div class="block border-t border-t-bord-pr">

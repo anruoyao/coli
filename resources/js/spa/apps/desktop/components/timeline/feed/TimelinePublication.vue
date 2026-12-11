@@ -195,6 +195,10 @@
                         <DropdownMenuItem v-on:click="mentionAuthor" iconName="at-sign" v-bind:textLabel="$t('dd.post.mention_author', { name: `@${postData.relations.user.name}`})"></DropdownMenuItem>
                         <Border/>
                         <DropdownMenuItem
+                            v-on:click="openAddToCollection"
+                            iconName="folder-code"
+                            v-bind:textLabel="$t('collection.add_to_collection')"></DropdownMenuItem>
+                        <DropdownMenuItem
                             v-on:click="bookmarkPost"
                             v-bind:iconName="postData.meta.activity.bookmarked ? 'bookmark-minus' : 'bookmark'"
                         v-bind:textLabel="postData.meta.activity.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></DropdownMenuItem>
@@ -215,6 +219,13 @@
             </div>
         </div>
     </div>
+
+    <AddToCollectionDialog
+        v-if="state.isAddToCollectionOpen"
+        v-bind:open="state.isAddToCollectionOpen"
+        v-bind:postId="postData.id"
+        v-on:close="state.isAddToCollectionOpen = false"
+    ></AddToCollectionDialog>
 </template>
 
 <script>
@@ -227,6 +238,7 @@
     import { colibriTranslator } from '@/kernel/services/translator/index.js';
     import { useAuthGate } from '@D/core/composables/useAuthGate.js';
     import { useProfilePin } from '@/kernel/vue/composables/profile-pin/index.js';
+    import AddToCollectionDialog from '@/kernel/vue/components/collections/AddToCollectionDialog.vue';
 
     import AvatarSmall from '@D/components/general/avatars/AvatarSmall.vue';
     import DropdownButton from '@D/components/general/dropdowns/parts/DropdownButton.vue';
@@ -263,7 +275,8 @@
                 isTranslating: false,
                 isTranslated: false,
                 sourceLanguage: '',
-                isSharePostOpen: false
+                isSharePostOpen: false,
+                isAddToCollectionOpen: false
             });
 
             const postTranslatedContent = ref('');
@@ -418,6 +431,11 @@
                         mentionName: postData.value.relations.user.username
                     });
                 },
+                openAddToCollection: () => {
+                    if (! guard()) return;
+
+                    state.isAddToCollectionOpen = true;
+                },
                 bookmarkPost: () => {
                     if (! guard()) return;
 
@@ -539,6 +557,7 @@
             PublicationText: defineAsyncComponent(() => {
                 return import('@D/components/timeline/feed/parts/text/PublicationText.vue');
             }),
+            AddToCollectionDialog: AddToCollectionDialog,
             AvatarExtraSmall: defineAsyncComponent(() => {
                 return import('@D/components/general/avatars/AvatarExtraSmall.vue');
             }),
