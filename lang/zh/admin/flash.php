@@ -17,6 +17,18 @@ return [
 		'unblock_success' => '用户已解封！',
 		'wallet_balance_success' => '钱包余额已成功更新为 :amount！',
 	],
+	'collection' => [
+		'updated' => '合集更新成功！',
+		'approved' => '合集批准成功！',
+		'rejected' => '合集拒绝成功！',
+		'published' => '合集发布成功！',
+		'unpublished' => '合集已下架！',
+		'featured_updated' => '推荐位更新成功！',
+		'merged' => '合集合并成功！',
+		'post_removed' => '帖子已从合集移除！',
+		'posts_reordered' => '合集帖子顺序更新成功！',
+		'deleted' => '合集删除成功！',
+	],
 	'post' => [
 		'delete_success' => '帖子删除成功！',
 		'pin_success' => '帖子置顶成功！',

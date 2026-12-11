@@ -1,0 +1,2 @@
+
+<img <?php echo e($attributes); ?> onerror="this.onerror=null; this.src='<?php echo e(asset(config('user.avatar'))); ?>';"><?php /**PATH /root/worktrees/mariawk-night/resources/views/components/general/avatars/img.blade.php ENDPATH**/ ?>

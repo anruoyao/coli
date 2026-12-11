@@ -51,6 +51,11 @@ class Media extends Model
         return $this->belongsTo(Product::class, 'mediaable_id', 'id');
     }
 
+    public function collection()
+    {
+        return $this->belongsTo(Collection::class, 'mediaable_id', 'id');
+    }
+
     public function storyFrame()
     {
         return $this->belongsTo(StoryFrame::class, 'mediaable_id', 'id');

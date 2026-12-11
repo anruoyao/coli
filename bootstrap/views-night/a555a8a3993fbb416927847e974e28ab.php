@@ -1,0 +1,1 @@
+Laravel v<?php echo e(Illuminate\Foundation\Application::VERSION); ?> (PHP v<?php echo e(PHP_VERSION); ?>)<?php /**PATH /root/worktrees/mariawk-night/resources/views/components/admin/general/version.blade.php ENDPATH**/ ?>

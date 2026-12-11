@@ -66,10 +66,20 @@ class Collection extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function media()
+    {
+        return $this->morphMany(Media::class, 'mediaable', 'mediaable_type', 'mediaable_id', 'id');
+    }
+
     public function cover(): BelongsTo
     {
         $cover = $this->belongsTo(Media::class, 'cover_media_id');
-        $cover->getQuery()->whereIn('media.id', static::coverMediaQuery()->select('media.id'));
+        $cover->getQuery()->where(function (Builder $query) {
+            $query->whereIn('media.id', static::coverMediaQuery()->select('media.id'))
+                ->orWhere('media.mediaable_type', $this->getMorphClass());
+        })->where('media.type', MediaType::IMAGE)
+            ->where('media.status', MediaStatus::PROCESSED)
+            ->where('media.visibility', MediaVisibility::VISIBLE);
 
         return $cover;
     }

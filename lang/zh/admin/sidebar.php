@@ -13,6 +13,7 @@ return [
 	'jobs' => '职位管理',
 	'ads_manager' => '广告管理',
 	'publications' => '发布内容',
+	'collections' => '合集',
 	'stories' => '故事',
 	'static_pages' => '静态页面',
 	'logout' => '退出登录',

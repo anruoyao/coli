@@ -13,6 +13,7 @@ return [
 	'jobs' => 'Jobs',
 	'ads_manager' => 'Ads manager',
 	'publications' => 'Publications',
+	'collections' => 'Collections',
 	'stories' => 'Stories',
 	'static_pages' => 'Static pages',
 	'logout' => 'Logout',

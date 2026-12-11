@@ -1,0 +1,1 @@
+<?php echo e($requestData); ?><?php /**PATH /root/worktrees/mariawk-night/resources/views/apps/mpa/admin/authorship/show/index.blade.php ENDPATH**/ ?>

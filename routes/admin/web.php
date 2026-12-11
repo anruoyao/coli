@@ -16,6 +16,8 @@ Route::prefix('presence')->group(base_path('routes/admin/presence/web.php'));
 
 Route::prefix('posts')->group(base_path('routes/admin/posts/web.php'));
 
+Route::prefix('collections')->group(base_path('routes/admin/collections/web.php'));
+
 Route::prefix('ads')->group(base_path('routes/admin/ads/web.php'));
 
 Route::prefix('stories')->group(base_path('routes/admin/stories/web.php'));

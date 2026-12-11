@@ -17,6 +17,18 @@ return [
 		'unblock_success' => 'User unblocked!',
 		'wallet_balance_success' => 'Wallet balance updated to :amount successfully!',
 	],
+	'collection' => [
+		'updated' => 'Collection updated successfully!',
+		'approved' => 'Collection approved successfully!',
+		'rejected' => 'Collection rejected successfully!',
+		'published' => 'Collection published successfully!',
+		'unpublished' => 'Collection unpublished successfully!',
+		'featured_updated' => 'Featured placement updated successfully!',
+		'merged' => 'Collections merged successfully!',
+		'post_removed' => 'Post removed from collection successfully!',
+		'posts_reordered' => 'Collection post order updated successfully!',
+		'deleted' => 'Collection deleted successfully!',
+	],
 	'post' => [
 		'delete_success' => 'Post deleted successfully!',
 		'pin_success' => 'Post pinned successfully!',

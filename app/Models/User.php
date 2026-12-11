@@ -341,6 +341,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === UserRole::ROOT;
     }
 
+    public function isModerator()
+    {
+        return $this->role === UserRole::MODERATOR;
+    }
+
     public function isAuthor()
     {
         return $this->type === UserType::AUTHOR;

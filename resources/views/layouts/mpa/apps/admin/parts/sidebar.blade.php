@@ -66,6 +66,13 @@
             text="{{ __('admin/sidebar.publications') }}"/>
 
             <x-sidebar.navlist-item
+                href="{{ route('admin.collections.index') }}"
+                iconName="library"
+                iconType="solar"
+                :current="route_is('admin.collections.*')"
+            text="{{ __('admin/sidebar.collections') }}"/>
+
+            <x-sidebar.navlist-item
                 href="{{ route('admin.ads.index') }}"
                 iconName="chart-01"
                 iconType="solar"
