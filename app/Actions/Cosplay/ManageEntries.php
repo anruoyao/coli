@@ -3,6 +3,7 @@
 namespace App\Actions\Cosplay;
 
 use App\Database\Configs\Table;
+use App\Models\AdminConfigChangeLog;
 use App\Models\Character;
 use App\Models\Series;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -38,6 +39,22 @@ class ManageEntries
         }
     }
 
+    public function preview(Character|Series $source, Character|Series $target): array
+    {
+        return [
+            'source_id' => $source->id,
+            'target_id' => $target->id,
+            'source_name' => $source->name,
+            'target_name' => $target->name,
+            'source_works' => $source->works()->count(),
+            'target_works' => $target->works()->count(),
+            'source_characters' => $source instanceof Series ? $source->characters()->withTrashed()->count() : null,
+            'aliases' => array_values(array_unique(array_filter(array_merge(
+                $target->aliases ?? [], $source->aliases ?? [], [$source->name, $source->slug]
+            ), fn (string $alias) => $alias !== $target->name && $alias !== $target->slug))),
+        ];
+    }
+
     public function merge(string $model, int $sourceId, int $targetId): Character|Series
     {
         if ($sourceId === $targetId) {
@@ -53,6 +70,8 @@ class ManageEntries
                 throw ValidationException::withMessages(['target_id' => 'The target entry is unavailable.']);
             }
 
+            $impact = $this->preview($source, $target);
+
             if ($target instanceof Character) {
                 $updates = ['character_id' => $target->id];
                 if ($target->series_id !== null) {
@@ -67,11 +86,10 @@ class ManageEntries
                 $source->works()->update(['series_id' => $target->id]);
             }
 
-            $target->aliases = array_values(array_filter(array_merge(
-                $target->aliases ?? [], $source->aliases ?? [], [$source->name, $source->slug]
-            ), fn (string $alias) => $alias !== $target->name && $alias !== $target->slug));
+            $target->aliases = $impact['aliases'];
             $target->save();
             $source->delete();
+            AdminConfigChangeLog::record('cosplay', 'merged', ['catalog' => $source->getTable(), 'impact' => $impact]);
 
             return $target;
         }, 3);

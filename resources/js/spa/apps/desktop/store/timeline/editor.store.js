@@ -6,6 +6,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
     state: function() {
 		return {
             draftPost: {},
+            cosplay: undefined,
             preservedPostData: {
 
             },
@@ -83,6 +84,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
             }
         },
         finishEditing: function() {
+            this.cosplay = undefined;
             // Reset mention name after editor is closed
             // and all other data like share link, etc.
 

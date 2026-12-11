@@ -55,3 +55,5 @@ Route::prefix('cashouts')->group(base_path('routes/admin/cashouts/web.php'));
 Route::prefix('marketing')->group(base_path('routes/admin/marketing/web.php'));
 
 Route::prefix('throttle')->group(base_path('routes/admin/throttle/web.php'));
+
+Route::prefix('cosplay')->group(base_path('routes/admin/cosplay/web.php'));

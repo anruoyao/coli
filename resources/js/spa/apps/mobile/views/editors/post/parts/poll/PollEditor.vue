@@ -50,6 +50,7 @@
                 </div>
             </div>
     
+            <div class="mb-4 px-4"><CosplayArchiveFields v-model="cosplay" /></div>
             <div class="mb-4">
                 <ActionSheetGroup>
                     <ActionSheetItem v-bind:loading="state.postSubmitting" v-on:click="publishPoll" v-bind:textLabel="$t('editor.publish')" iconName="send-03" iconType="solid"></ActionSheetItem>
@@ -65,6 +66,7 @@
 </template>
 
 <script>
+    import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
     import { defineComponent, computed, ref, watch, reactive } from 'vue';
     import { Arr } from '@/kernel/helpers/javascript/index.js';
     import { usePostEditorStore } from '@M/store/timeline/editor.store.js';
@@ -118,6 +120,10 @@
             });
 
             return {
+                cosplay: computed({
+                    get: () => postEditorStore.cosplay,
+                    set: value => { postEditorStore.cosplay = value; }
+                }),
                 pollOptions: pollOptions,
                 canAddOption: canAddOption,
                 canRemoveOption: canRemoveOption,
@@ -153,7 +159,8 @@
                     
                     await colibriAPI().postEditor().with({
                         content: pollQuestion.value,
-                        poll_options: pollOptions.value
+                        poll_options: pollOptions.value,
+                        ...(postEditorStore.cosplay !== undefined ? { cosplay: postEditorStore.cosplay } : {})
                     }).sendTo('create').then((response) => {
                         postEditorStore.finishEditing();
 
@@ -175,6 +182,7 @@
             };
         },
         components: {
+            CosplayArchiveFields,
             PollOptionInput: PollOptionInput,
             PrimaryTextButton: PrimaryTextButton,
             PrimaryIconButton: PrimaryIconButton,

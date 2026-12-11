@@ -53,7 +53,7 @@ export default defineConfig({
                 // Generate a random build number and save it to the storage/frontend/build.num file
                 // This is used to prevent caching of the build none packed with vite like dark theme css file.
 
-                fs.writeFileSync('./storage/frontend/build.num', Math.floor(Math.random() * 1000000).toString());
+                fs.writeFileSync(process.env.VITE_BUILD_NUMBER_PATH || './storage/frontend/build.num', Math.floor(Math.random() * 1000000).toString());
             }
         }
     ],

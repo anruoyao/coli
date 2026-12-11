@@ -58,6 +58,11 @@ trait HasEntryIdentity
         return $query->where('status', EntryStatus::ACTIVE);
     }
 
+    public function scopeFeaturedFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw('featured_order IS NULL')->orderBy('featured_order');
+    }
+
     public function scopeSearch(Builder $query, ?string $search): Builder
     {
         if ($search === null || trim($search) === '') {
@@ -67,9 +72,9 @@ trait HasEntryIdentity
         $search = trim($search);
         $term = '%'.$search.'%';
 
-        return $query->where(function (Builder $query) use ($term, $search) {
+        return $query->where(function (Builder $query) use ($term) {
             $query->where('name', 'like', $term)->orWhere('slug', 'like', $term)
-                ->orWhereJsonContains('aliases', $search);
+                ->orWhereRaw("JSON_SEARCH(aliases, 'one', ?) IS NOT NULL", [$term]);
         });
     }
 }

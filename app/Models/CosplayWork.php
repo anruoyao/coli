@@ -16,7 +16,7 @@ class CosplayWork extends Model
 
     protected $attributes = ['credits' => '[]'];
 
-    protected $casts = ['credits' => 'array', 'shooting_date' => 'date'];
+    protected $casts = ['credits' => 'array', 'shooting_date' => 'date', 'is_flagged' => 'boolean'];
 
     public function post(): BelongsTo
     {

@@ -10,6 +10,7 @@ Route::name('api.v1.')->controller(CatalogController::class)->group(function () 
     Route::get('series/{slug}/works', 'seriesWorks')->name('series.works');
     Route::get('characters', 'characters')->name('characters.index');
     Route::get('characters/{slug}', 'showCharacter')->name('characters.show');
+    Route::get('characters/{slug}/related', 'relatedCharacters')->name('characters.related');
     Route::get('characters/{slug}/works', 'characterWorks')->name('characters.works');
     Route::get('credit-roles', 'creditRoles')->name('credit-roles.index');
 

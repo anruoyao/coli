@@ -29,7 +29,7 @@ class CatalogController extends Controller
     public function series(ListEntriesRequest $request): JsonResponse
     {
         $page = Series::active()->search($request->validated('q'))->with('cover')
-            ->orderBy('name')->orderBy('id')->simplePaginate($request->integer('per_page', 20));
+            ->featuredFirst()->orderBy('name')->orderBy('id')->simplePaginate($request->integer('per_page', 20));
 
         return $this->pageResponse($page, SeriesResource::class);
     }
@@ -45,7 +45,7 @@ class CatalogController extends Controller
             ->when($viewer, fn (Builder $query) => $query->withExists([
                 'followers as is_following' => fn (Builder $followers) => $followers->whereKey($viewer->id),
             ]))
-            ->orderBy('name')->orderBy('id')->simplePaginate($request->integer('per_page', 20));
+            ->featuredFirst()->orderBy('name')->orderBy('id')->simplePaginate($request->integer('per_page', 20));
 
         return $this->pageResponse($page, CharacterResource::class);
     }
@@ -78,6 +78,17 @@ class CatalogController extends Controller
     public function characterWorks(ListEntriesRequest $request, string $slug): JsonResponse
     {
         return $this->works($request, Character::active()->where('slug', $slug)->firstOrFail()->works());
+    }
+
+    public function relatedCharacters(ListEntriesRequest $request, string $slug): JsonResponse
+    {
+        $character = Character::active()->where('slug', $slug)->firstOrFail();
+        $page = Character::active()->whereKeyNot($character->id)
+            ->when($character->series_id, fn (Builder $query) => $query->where('series_id', $character->series_id))
+            ->with(['avatar', 'series' => fn ($series) => $series->active()])->withCount('followers')
+            ->featuredFirst()->orderBy('name')->orderBy('id')->simplePaginate($request->integer('per_page', 8));
+
+        return $this->pageResponse($page, CharacterResource::class);
     }
 
     public function creditRoles(): JsonResponse

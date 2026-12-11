@@ -11,9 +11,9 @@ class AdminRoleMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $isAdmin = auth_check() && (me()->isAdmin() || me()->isRoot());
-        $isCollectionModerator = auth_check() && me()->isModerator() && $request->routeIs('admin.collections.*');
+        $isCatalogModerator = auth_check() && me()->isModerator() && $request->routeIs('admin.collections.*', 'admin.cosplay.*');
 
-        if (! $isAdmin && ! $isCollectionModerator) {
+        if (! $isAdmin && ! $isCatalogModerator) {
             return redirect()->route('admin.auth.login');
         }
 

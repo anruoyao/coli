@@ -17,6 +17,10 @@ class SaveEntryRequest extends CosplayRequest
             'slug' => ['sometimes', 'nullable', 'string', 'max:200'],
             'aliases' => ['sometimes', 'array', 'list', 'max:100'],
             'aliases.*' => ['required', 'string', 'max:255'],
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string', 'max:255'],
+            'seo_keywords' => ['nullable', 'string', 'max:255'],
+            'featured_order' => ['nullable', 'integer', 'between:0,1000000'],
             'description' => ['nullable', 'string', 'max:10000'],
             'status' => ['sometimes', Rule::enum(EntryStatus::class)],
         ];
@@ -31,7 +35,7 @@ class SaveEntryRequest extends CosplayRequest
             }
         }];
 
-        if ($this->routeIs('api.v1.admin.characters.*')) {
+        if ($this->routeIs('api.v1.admin.characters.*', 'admin.cosplay.characters.*')) {
             return $rules + [
                 'series_id' => ['nullable', 'integer', Rule::exists(Table::SERIES, 'id')->withoutTrashed()],
                 'avatar_media_id' => $imageRule,

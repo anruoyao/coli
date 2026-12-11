@@ -4,6 +4,8 @@ namespace App\Services\Seo;
 
 use App\Enums\Job\JobType;
 use App\Enums\Media\MediaType;
+use App\Models\Character;
+use App\Models\Series;
 use App\Models\JobListing;
 use App\Models\Post;
 use App\Models\Product;
@@ -52,7 +54,44 @@ class SeoResolver
             return $this->product($matches[1]);
         }
 
+        if (preg_match('#^(characters|series)/([a-zA-Z0-9\-]+)$#', $path, $matches)) {
+            return $this->cosplay($matches[1], $matches[2]);
+        }
+
         return null;
+    }
+
+    protected function cosplay(string $kind, string $slug): ?SeoMeta
+    {
+        $model = $kind === 'characters' ? Character::class : Series::class;
+        $entry = $model::active()->where('slug', $slug)->first();
+        if (! $entry) {
+            return null;
+        }
+
+        $image = $entry instanceof Character ? $entry->avatar : $entry->cover;
+        $characters = $entry instanceof Series
+            ? $entry->characters()->active()->featuredFirst()->orderBy('name')->limit(30)->get()
+            : Character::active()->whereKeyNot($entry->id)->where('series_id', $entry->series_id)
+                ->featuredFirst()->orderBy('name')->limit(8)->get();
+        $description = $entry->seo_description ?: $this->excerpt($entry->description ?: $entry->name);
+        $canonical = url($kind.'/'.$entry->slug);
+
+        return new SeoMeta(
+            title: $entry->seo_title ?: $entry->name,
+            description: $description,
+            canonical: $canonical,
+            image: $image?->source_url,
+            jsonLd: [
+                '@context' => 'https://schema.org',
+                '@type' => 'CollectionPage',
+                'name' => $entry->name,
+                'description' => $description,
+                'url' => $canonical,
+            ],
+            bodyView: 'apps.seo.parts.cosplay',
+            data: ['entry' => $entry, 'characters' => $characters, 'kind' => $kind, 'keywords' => $entry->seo_keywords],
+        );
     }
 
     protected function profile(string $username): ?SeoMeta

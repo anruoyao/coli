@@ -6,6 +6,9 @@
     <title>{{ $seo->title }} · {{ config('app.name') }}</title>
 
     <meta name="description" content="{{ $seo->description }}">
+    @if(!empty($seo->data['keywords']))
+        <meta name="keywords" content="{{ $seo->data['keywords'] }}">
+    @endif
     <link rel="canonical" href="{{ $seo->canonical }}">
     <meta name="robots" content="index, follow, max-image-preview:large">
 

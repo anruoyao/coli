@@ -13,6 +13,7 @@
 						class="resize-none py-4 px-6 h-full w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
 					v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
 				</div>
+				<div class="px-6 pb-4"><CosplayArchiveFields v-model="cosplay" /></div>
 				<div class="shrink-0">
 					<template v-if="postHasMedia">
 						<template v-if="PostTypeUtils.isImage(postData.type)">
@@ -118,6 +119,7 @@
 
 
 <script>
+    import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
 	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted } from 'vue';
 	import { useRouter } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
@@ -194,6 +196,10 @@
                     }
                 };
 
+                if (postEditorStore.cosplay !== undefined) {
+                    formData.cosplay = postEditorStore.cosplay;
+                }
+
                 return formData;
             }
 
@@ -268,6 +274,10 @@
             }
 
 			return {
+                cosplay: computed({
+                    get: () => postEditorStore.cosplay,
+                    set: value => { postEditorStore.cosplay = value; }
+                }),
 				leaveEditor: leaveEditor,
 				state: state,
 				PostTypeUtils: PostTypeUtils,
@@ -401,6 +411,7 @@
 			};
 		},
 		components: {
+            CosplayArchiveFields,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			ActionSheet: ActionSheet,

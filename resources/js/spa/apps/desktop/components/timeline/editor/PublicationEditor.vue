@@ -92,6 +92,7 @@
                     </div>
                 </template>
             </div>
+            <div class="px-5 pb-4"><CosplayArchiveFields v-model="cosplay" /></div>
             <div class="pb-4 px-5 pt-3">
                 <div class="flex items-center mb-5 gap-2.5">
                     <div class="shrink-0 inline-flex relative">
@@ -215,6 +216,7 @@
 </template>
 
 <script>
+    import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
     import { defineComponent, defineAsyncComponent, onMounted, ref, reactive, computed, nextTick } from 'vue';
     import { PostTypeUtils, PostType } from '@/kernel/enums/post/post.type.js';
 
@@ -376,6 +378,10 @@
                     formData['quoted_post_id'] = postEditorStore.quotedPost.id;
                 }
 
+                if (postEditorStore.cosplay !== undefined) {
+                    formData.cosplay = postEditorStore.cosplay;
+                }
+
                 return formData;
             }
 
@@ -444,6 +450,10 @@
             };
 
             return {
+                cosplay: computed({
+                    get: () => postEditorStore.cosplay,
+                    set: value => { postEditorStore.cosplay = value; }
+                }),
                 state: state,
                 userData: userData,
                 postData: postData,
@@ -612,6 +622,7 @@
             };
         },
         components: {
+            CosplayArchiveFields,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

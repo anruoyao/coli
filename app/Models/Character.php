@@ -17,11 +17,11 @@ class Character extends Model
 
     protected $table = Table::CHARACTERS;
 
-    protected $fillable = ['series_id', 'name', 'slug', 'aliases', 'description', 'avatar_media_id', 'status'];
+    protected $fillable = ['series_id', 'name', 'slug', 'aliases', 'description', 'seo_title', 'seo_description', 'seo_keywords', 'featured_order', 'avatar_media_id', 'status'];
 
     protected $attributes = ['status' => 'active', 'aliases' => '[]'];
 
-    protected $casts = ['aliases' => 'array', 'status' => EntryStatus::class, 'is_following' => 'boolean'];
+    protected $casts = ['aliases' => 'array', 'featured_order' => 'integer', 'status' => EntryStatus::class, 'is_following' => 'boolean'];
 
     public function series(): BelongsTo
     {
