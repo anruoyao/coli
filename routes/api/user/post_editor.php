@@ -19,6 +19,8 @@ Route::get('/draft', [App\Http\Controllers\Api\User\Timeline\PostController::cla
 
 Route::post('/create', [App\Http\Controllers\Api\User\Timeline\PostController::class, 'createPost']);
 
+Route::patch('/{post}', [App\Http\Controllers\Api\User\Timeline\PostController::class, 'updatePost'])->whereNumber('post');
+
 Route::post('/media/image/upload', [App\Http\Controllers\Api\User\Timeline\PostImageController::class, 'uploadImage']);
 
 Route::post('/media/video/upload', [App\Http\Controllers\Api\User\Timeline\PostVideoController::class, 'uploadVideo']);

@@ -49,6 +49,7 @@ return [
         'recommendations' => ['max' => env('SECURITY_RATE_RECOMMENDATIONS', 60), 'decay' => 1],
         'notifications' => ['max' => env('SECURITY_RATE_NOTIFICATIONS', 60), 'decay' => 1],
         'feedback'      => ['max' => env('SECURITY_RATE_FEEDBACK', 60), 'decay' => 1],
+        'cosplay'       => ['max' => env('SECURITY_RATE_COSPLAY', 60), 'decay' => 1],
         'collections'   => ['max' => env('SECURITY_RATE_COLLECTIONS', 60), 'decay' => 1],
         'bookmarks'     => ['max' => env('SECURITY_RATE_BOOKMARKS', 60), 'decay' => 1],
         'pins'          => ['max' => env('SECURITY_RATE_PINS', 60), 'decay' => 1],

@@ -21,6 +21,10 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('admin.cosplay.manage', function (User $user): bool {
+            return $user->isAdmin() || $user->isModerator() || $user->isRoot();
+        });
+
         Gate::define('admin.collections.manage', function (User $user): bool {
             return $user->isAdmin() || $user->isModerator() || $user->isRoot();
         });

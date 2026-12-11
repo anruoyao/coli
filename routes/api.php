@@ -156,3 +156,5 @@ Route::prefix('pins')->middleware(['auth:sanctum', 'throttle:api.pins', 'abuse.g
 Route::prefix('ai')->middleware(['auth:sanctum', 'throttle:api.ai', 'abuse.guard'])->group(base_path('routes/api/ai/user.php'));
 
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
+
+Route::prefix('v1')->middleware(['throttle:api.cosplay', 'abuse.guard'])->group(base_path('routes/api/cosplay.php'));

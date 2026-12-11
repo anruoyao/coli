@@ -15,28 +15,35 @@
 
 namespace App\Http\Controllers\Api\User\Timeline;
 
-use Exception;
-use App\Models\Post;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
-use App\Enums\Post\PostStatus;
-use App\Http\Controllers\Controller;
+use App\Actions\Cosplay\SaveCosplayWork;
 use App\Actions\Post\DeletePostAction;
-use App\Services\Text\LinkPreviewService;
-use App\Services\Reaction\ReactionService;
-use App\Traits\Http\Api\SupportsApiResponses;
+use App\Enums\Post\PostStatus;
 use App\Events\User\Timeline\PostCreatedEvent;
-use App\Http\Resources\User\Timeline\QuoteResource;
-use App\Http\Resources\User\Timeline\TimelineResource;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\User\Timeline\PublishPostRequest;
+use App\Http\Requests\User\Timeline\UpdatePostRequest;
 use App\Http\Resources\User\Morph\LinkSnapshotResource;
-use App\Http\Resources\User\Timeline\ReactionCollection;
-use App\Notifications\User\Post\PostReactedNotification;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use App\Http\Resources\User\Timeline\Editor\DraftPostResource;
+use App\Http\Resources\User\Timeline\QuoteResource;
+use App\Http\Resources\User\Timeline\ReactionCollection;
+use App\Http\Resources\User\Timeline\TimelineResource;
+use App\Jobs\User\Translation\PreparePostTranslations;
+use App\Models\Post;
+use App\Notifications\User\Post\PostReactedNotification;
+use App\Services\Censor\CensorService;
+use App\Services\Notification\NotificationBatcher;
+use App\Services\Reaction\ReactionService;
+use App\Services\Text\LinkPreviewService;
+use App\Traits\Http\Api\SupportsApiResponses;
+use App\Traits\Http\Controllers\Api\User\Timeline\InteractsWithDraftPost;
 use App\Traits\Http\Controllers\Api\User\Timeline\ValidatesPollData;
 use App\Traits\Http\Controllers\Api\User\Timeline\ValidatesPostData;
-use App\Traits\Http\Controllers\Api\User\Timeline\InteractsWithDraftPost;
-use App\Services\Notification\NotificationBatcher;
+use Exception;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
 {
@@ -46,50 +53,102 @@ class PostController extends Controller
         ValidatesPollData,
         ValidatesPostData;
     
-    public function createPost(Request $request)
+    public function createPost(PublishPostRequest $request, SaveCosplayWork $saveWork)
     {
-        $this->initializePostAndValidateData($request);
-        
-        $this->defineAndSetPostStatus();
+        $finalPost = $this->savePostTransaction(function () use ($request, $saveWork) {
+            $this->initializePostAndValidateData($request);
+            $this->defineAndSetPostStatus();
 
-        if($this->draftPost->content) {
-            $this->draftPost->text_language = $this->draftPost->getContentLanguage();
-        }
+            if ($this->draftPost->content) {
+                $this->draftPost->text_language = $this->draftPost->getContentLanguage();
+            }
 
-        $quotedPostId = $request->integer('quoted_post_id', null);
-
-        if($quotedPostId) {
-            $quotedPost = Post::activeById($quotedPostId)->first();
-
-            if($quotedPost) {
+            $quotedPostId = $request->integer('quoted_post_id', null);
+            $quotedPost = $quotedPostId ? Post::activeById($quotedPostId)->first() : null;
+            if ($quotedPost) {
                 $this->draftPost->quote_post_id = $quotedPost->id;
                 $this->draftPost->is_quoting = true;
-
-                $quotedPost->increment('quotes_count', 1);
+                $quotedPost->increment('quotes_count');
             }
-        }
 
-        $postMarks = $request->array('marks', []);
+            $postMarks = $request->array('marks', []);
+            if (! empty($postMarks['is_ai_generated'])) {
+                $this->draftPost->is_ai_generated = true;
+            }
+            if (! empty($postMarks['is_sensitive'])) {
+                $this->draftPost->is_sensitive = true;
+            }
 
-        if(! empty($postMarks['is_ai_generated'])) {
-            $this->draftPost->is_ai_generated = true;
-        }
+            $this->draftPost->save();
+            $data = $request->validated();
+            if (array_key_exists('cosplay', $data)) {
+                $saveWork->execute($this->draftPost, $data['cosplay']);
+            }
 
-        if(! empty($postMarks['is_sensitive'])) {
-            $this->draftPost->is_sensitive = true;
-        }
-        
-        $this->draftPost->save();
+            $post = $this->draftPost->refresh();
+            $post->user->increment('publications_count');
 
-        $finalPost = $this->getFinialPost(); 
-
-        $finalPost->user->increment('publications_count', 1);
+            return $post;
+        });
 
         event(new PostCreatedEvent($finalPost));
 
         return $this->responseSuccess([
-            'data' => TimelineResource::make($finalPost)
+            'data' => TimelineResource::make($finalPost->load('cosplayWork')),
         ]);
+    }
+
+    public function updatePost(UpdatePostRequest $request, Post $post, SaveCosplayWork $saveWork)
+    {
+        $data = $request->validated();
+        $post = $this->savePostTransaction(function () use ($data, $post, $saveWork) {
+            $post = Post::whereIn('status', [PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO])
+                ->lockForUpdate()->findOrFail($post->id);
+            $this->authorize('update', $post);
+
+            if (array_key_exists('content', $data)) {
+                $this->validatePostData($post, ['content' => $data['content']]);
+                $post->content = normalize_nls($data['content'] ?? '');
+                if ($post->isDirty('content')) {
+                    $post->text_language = $post->content ? $post->getContentLanguage() : '';
+                    $post->edited = true;
+                    $post->save();
+                }
+            }
+
+            if (array_key_exists('cosplay', $data)) {
+                $saveWork->execute($post, $data['cosplay']);
+            }
+
+            return $post;
+        });
+
+        if ($post->wasChanged('content')) {
+            app(CensorService::class)->setUser($post->user)->censor($post->content);
+            if ($post->status === PostStatus::ACTIVE) {
+                PreparePostTranslations::dispatch($post->id)->afterCommit();
+            }
+        }
+
+        return $this->responseSuccess(['data' => TimelineResource::make($post->load('cosplayWork'))]);
+    }
+
+    private function savePostTransaction(callable $save): Post
+    {
+        try {
+            return DB::transaction($save, 3);
+        } catch (ValidationException $exception) {
+            if ($exception->response) {
+                throw $exception;
+            }
+
+            $exception->response = $this->responseValidationError([
+                'message' => $exception->getMessage(),
+                'errors' => $exception->errors(),
+            ]);
+
+            throw $exception;
+        }
     }
 
     public function bookmarkPost(Request $request)
@@ -157,9 +216,14 @@ class PostController extends Controller
 
     private function initializePostAndValidateData(Request $request)
     {
+        $this->draftPost = null;
         $this->fetchOrInitializeDraftPost();
+        if ($this->draftPost->exists) {
+            $this->draftPost = Post::where('status', PostStatus::DRAFT)
+                ->lockForUpdate()->findOrFail($this->draftPost->id);
+        }
 
-        $this->validatePostData([
+        $this->validatePostData($this->draftPost, [
             'content' => $request->get('content', null)
         ]);
 
@@ -196,11 +260,6 @@ class PostController extends Controller
         return $this->responseSuccess([
             'data' => null
         ]);
-    }
-
-    private function getFinialPost()
-    {
-        return $this->draftPost->refresh();
     }
 
     public function addReaction(Request $request, ReactionService $reactionService)
