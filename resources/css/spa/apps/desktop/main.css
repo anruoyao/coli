@@ -12,6 +12,4 @@
 @import "../../../themes/light/colors.css" layer(theme);
 @import "./desktop-base.css";
 
-
-
-
+@import "../../../design/components.css";

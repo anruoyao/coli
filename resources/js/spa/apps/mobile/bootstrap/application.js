@@ -1,3 +1,4 @@
+import { initializeTheme } from '@/kernel/services/theme/index.js';
 import '@M/bootstrap/initialization/index.js';
 
 import { createApp, defineAsyncComponent } from 'vue';
@@ -15,6 +16,8 @@ import Router from '@M/router/index.js';
 import globalProperties from '@/kernel/vue/plugins/global.properties.js';
 import globalHelpers from '@M/core/global/global.helpers.js';
 import LanguageMessages from '@/lang/index.js';
+
+initializeTheme();
 
 const Application = createApp(ColibriPlusMobile);
 

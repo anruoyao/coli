@@ -11,4 +11,4 @@
     --button-dot-fill-sc: var(--color-fill-pr);
 }
 
-
+@import "../../../design/components.css";

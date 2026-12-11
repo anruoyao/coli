@@ -1,3 +1,4 @@
+import { initializeTheme } from '@/kernel/services/theme/index.js';
 import '@D/bootstrap/initialization/index.js';
 
 import { createApp, defineAsyncComponent } from 'vue';
@@ -13,6 +14,8 @@ import LanguageMessages from '@/lang/index.js';
 import ColibriPlusDesktop from '@D/bootstrap/boot/ColibriPlusDesktop.vue';
 import PrimeVue from 'primevue/config';
 import globalProperties from '@/kernel/vue/plugins/global.properties.js';
+
+initializeTheme();
 
 const Application = createApp(ColibriPlusDesktop);
 
