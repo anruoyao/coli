@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Database\Seeders\LocaleSeeder;
 use Database\Seeders\CategorySeeder;
+use Database\Seeders\CollectionSeeder;
 use Database\Seeders\CurrencySeeder;
 
 class DatabaseSeeder extends Seeder
@@ -14,5 +15,6 @@ class DatabaseSeeder extends Seeder
         (new CategorySeeder())->run();
         (new CurrencySeeder())->run();
         (new LocaleSeeder())->run();
+        (new CollectionSeeder())->run();
     }
 }

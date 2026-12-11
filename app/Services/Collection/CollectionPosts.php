@@ -11,10 +11,16 @@ use Illuminate\Support\Collection as Items;
 
 class CollectionPosts
 {
-    public function visibleTo(Builder $posts, User $viewer): Builder
+    public function visibleTo(Builder $posts, ?User $viewer): Builder
     {
-        return $posts->active()->excludeAds()
-            ->whereHas('user', fn (Builder $author) => $author->active())
+        $posts = $posts->active()->excludeAds()
+            ->whereHas('user', fn (Builder $author) => $author->active());
+
+        if (! $viewer) {
+            return $posts;
+        }
+
+        return $posts
             ->whereNotIn('posts.user_id', Block::where('blocker_id', $viewer->id)->select('blocked_id'))
             ->whereNotIn('posts.user_id', Block::where('blocked_id', $viewer->id)->select('blocker_id'));
     }

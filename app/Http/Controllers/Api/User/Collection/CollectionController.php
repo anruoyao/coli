@@ -7,6 +7,7 @@ use App\Actions\Collection\CreateCollection;
 use App\Actions\Collection\FollowCollection;
 use App\Actions\Collection\ReorderCollectionPosts;
 use App\Actions\Collection\UpdateCollection;
+use App\Enums\Collection\CollectionVisibility;
 use App\Enums\Media\MediaVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\Collection\AddCollectionPostRequest;
@@ -48,7 +49,11 @@ class CollectionController extends Controller
 
     public function feed(ListCollectionsRequest $request): JsonResponse
     {
-        return $this->listCollections($request, Collection::published()->followedBy($request->user()));
+        $query = $request->user()
+            ? Collection::published()->followedBy($request->user())
+            : Collection::published()->where('visibility', CollectionVisibility::PUBLIC);
+
+        return $this->listCollections($request, $query);
     }
 
     public function store(StoreCollectionRequest $request, CreateCollection $action): JsonResponse
@@ -60,7 +65,11 @@ class CollectionController extends Controller
 
     public function show(ListCollectionsRequest $request, Collection $slug, CollectionPosts $posts): JsonResponse
     {
-        Gate::authorize('view', $slug);
+        if ($request->user()) {
+            Gate::authorize('view', $slug);
+        } else {
+            Collection::visibleTo(null, true)->whereKey($slug->id)->firstOrFail();
+        }
 
         $collection = Collection::withSummary($request->user())->findOrFail($slug->id);
         $relation = $collection->posts();

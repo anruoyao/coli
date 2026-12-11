@@ -7,18 +7,24 @@ Route::get('users/{username}/collections', [CollectionController::class, 'forUse
     ->where('username', '[A-Za-z0-9._]+')->name('api.v1.users.collections');
 
 Route::prefix('collections')->name('api.v1.collections.')->controller(CollectionController::class)->group(function () {
-    Route::get('/', 'index')->name('index');
-    Route::post('/', 'store')->name('store');
     Route::get('feed', 'feed')->name('feed');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+    });
 
     Route::prefix('{slug}')->group(function () {
         Route::get('/', 'show')->name('show');
-        Route::patch('/', 'update')->name('update');
-        Route::delete('/', 'destroy')->name('destroy');
-        Route::patch('posts/reorder', 'reorderPosts')->name('posts.reorder');
-        Route::post('posts/{post}', 'addPost')->whereNumber('post')->name('posts.store');
-        Route::delete('posts/{post}', 'removePost')->whereNumber('post')->name('posts.destroy');
-        Route::post('follow', 'follow')->name('follow');
-        Route::delete('follow', 'unfollow')->name('unfollow');
+
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::patch('/', 'update')->name('update');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::patch('posts/reorder', 'reorderPosts')->name('posts.reorder');
+            Route::post('posts/{post}', 'addPost')->whereNumber('post')->name('posts.store');
+            Route::delete('posts/{post}', 'removePost')->whereNumber('post')->name('posts.destroy');
+            Route::post('follow', 'follow')->name('follow');
+            Route::delete('follow', 'unfollow')->name('unfollow');
+        });
     });
 });

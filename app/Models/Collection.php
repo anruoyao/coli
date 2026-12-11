@@ -9,6 +9,7 @@ use App\Enums\Media\MediaStatus;
 use App\Enums\Media\MediaType;
 use App\Enums\Media\MediaVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,18 +18,18 @@ use Illuminate\Support\Str;
 
 class Collection extends Model
 {
-    use SoftDeletes;
+    use HasFactory, SoftDeletes;
 
     public $table = Table::COLLECTIONS;
 
     protected $fillable = [
-        'title', 'description', 'cover_media_id', 'visibility', 'status', 'settings',
+        'user_id', 'title', 'description', 'cover_media_id', 'visibility', 'status', 'settings',
         'seo_title', 'seo_description', 'seo_keywords',
     ];
 
     protected $attributes = [
-        'status' => CollectionStatus::DRAFT->value,
-        'visibility' => CollectionVisibility::PRIVATE->value,
+        'status' => 'draft',
+        'visibility' => 'private',
         'posts_count' => 0,
         'followers_count' => 0,
     ];
@@ -115,8 +116,14 @@ class Collection extends Model
         return $query->whereHas('followers', fn (Builder $followers) => $followers->whereKey($user->id));
     }
 
-    public function scopeVisibleTo(Builder $query, User $viewer, bool $direct = false): Builder
+    public function scopeVisibleTo(Builder $query, ?User $viewer, bool $direct = false): Builder
     {
+        if (! $viewer) {
+            return $query->published()
+                ->whereHas('owner', fn (Builder $owner) => $owner->active())
+                ->where('visibility', CollectionVisibility::PUBLIC);
+        }
+
         $visibility = [CollectionVisibility::PUBLIC];
         if ($direct) {
             $visibility[] = CollectionVisibility::UNLISTED;
@@ -130,16 +137,21 @@ class Collection extends Model
                         ->whereNotIn('user_id', Block::where('blocked_id', $viewer->id)->select('blocker_id'))
                         ->where(function (Builder $query) use ($viewer, $visibility) {
                             $query->whereIn('visibility', $visibility)
-                                ->orWhere(fn (Builder $query) => $query->followedBy($viewer));
+                                ->orWhere(function (Builder $query) use ($viewer) {
+                                    $query->where('visibility', CollectionVisibility::PAID)
+                                        ->followedBy($viewer);
+                                });
                         });
                 });
         });
     }
 
-    public function scopeWithSummary(Builder $query, User $viewer): Builder
+    public function scopeWithSummary(Builder $query, ?User $viewer): Builder
     {
+        $viewerId = $viewer ? $viewer->id : 0;
+
         return $query->with(['owner', 'cover'])->withExists([
-            'followers as is_following' => fn (Builder $followers) => $followers->whereKey($viewer->id),
+            'followers as is_following' => fn (Builder $followers) => $followers->whereKey($viewerId),
         ]);
     }
 
