@@ -13,6 +13,7 @@ use App\Support\Casts\ModelTimestampCast;
 use App\Models\Traits\Base\SupportsHashIds;
 use App\Models\Traits\Bookmark\Bookmarkable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\Traits\Text\InteractsWithText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Traits\Pagination\SupportsManualPagination;
@@ -80,7 +81,7 @@ class Post extends Model
 
     public function scopeTimelineFormatPosts($query)
     {
-        return $query->active()->with(['user', 'reactions', 'quotedPost', 'linkSnapshot', 'ad.media', 'comments' => function($query) {
+        return $query->active()->with(['user', 'cosplayWork', 'reactions', 'quotedPost', 'linkSnapshot', 'ad.media', 'comments' => function($query) {
             $query->with('user:id,avatar')->limit(3);
         }]);
     }
@@ -139,6 +140,11 @@ class Post extends Model
     public function reactions()
     {
         return $this->morphMany(Reaction::class, 'reactable', 'reactable_type', 'reactable_id', 'id');
+    }
+
+    public function cosplayWork(): HasOne
+    {
+        return $this->hasOne(CosplayWork::class);
     }
 
     public function collections(): BelongsToMany

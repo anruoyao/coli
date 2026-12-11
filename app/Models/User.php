@@ -131,6 +131,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->hasMany(Collection::class, 'user_id', 'id');
     }
 
+    public function followedCharacters()
+    {
+        return $this->belongsToMany(Character::class, Table::CHARACTER_FOLLOWERS)->using(CharacterFollower::class);
+    }
+
     public function followedCollections()
     {
         return $this->belongsToMany(Collection::class, Table::COLLECTION_FOLLOWERS)

@@ -23,6 +23,11 @@ class Table
     public const POST_POLLS = 'post_polls';
     public const USERS = 'users';
     public const POSTS = 'posts';
+    public const SERIES = 'series';
+    public const CHARACTERS = 'characters';
+    public const COSPLAY_WORKS = 'cosplay_works';
+    public const CREDIT_ROLES = 'credit_roles';
+    public const CHARACTER_FOLLOWERS = 'character_followers';
     public const COLLECTIONS = 'collections';
     public const COLLECTION_POST = 'collection_post';
     public const COLLECTION_FOLLOWERS = 'collection_followers';

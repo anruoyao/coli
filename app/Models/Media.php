@@ -7,6 +7,7 @@ use App\Enums\Media\MediaStatus;
 use App\Enums\Media\MediaVisibility;
 use App\Events\Media\MediaCreatedEvent;
 use App\Events\Media\MediaDeletedEvent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Media extends Model
@@ -30,6 +31,15 @@ class Media extends Model
         'status' => MediaStatus::class,
         'visibility' => MediaVisibility::class
     ];
+
+    public function scopeCosplayEntryImage(Builder $query): Builder
+    {
+        return $query->where('mediaable_type', (new Post())->getMorphClass())
+            ->where('type', MediaType::IMAGE)->where('status', MediaStatus::PROCESSED)
+            ->where('visibility', MediaVisibility::VISIBLE)
+            ->whereHas('post', fn (Builder $post) => $post->active()->excludeAds()
+                ->where('is_sensitive', false)->whereHas('user', fn (Builder $user) => $user->active()));
+    }
 
     public function mediaable()
     {
