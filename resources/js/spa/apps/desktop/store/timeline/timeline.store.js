@@ -8,6 +8,7 @@ const useTimelineStore = defineStore('timeline_store', {
     state: function() {
 		return {
 			posts: [],
+            error: false,
             update: [],
 			filter: {
 				page: 1,
@@ -48,12 +49,14 @@ const useTimelineStore = defineStore('timeline_store', {
             this.update = [];
         },
         initialLoad: async function() {
+            this.error = false;
             let state = this;
 
             if (! state.posts.length) {
                 await this.load().then(function(response) {
                     state.posts = response.data.data;
                 }).catch(function(error) {
+                    state.error = true;
                     state.posts = [];
                 });
             }
@@ -61,7 +64,12 @@ const useTimelineStore = defineStore('timeline_store', {
         loadNextPage: async function() {
             this.filter.page += 1;
 
-            return await this.load();
+            try {
+                return await this.load();
+            } catch (error) {
+                this.filter.page -= 1;
+                throw error;
+            }
         },
         load: async function() {
             return await colibriAPI().userTimeline().params({

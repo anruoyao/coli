@@ -1,17 +1,17 @@
 <template>
-	<div class="flex gap-4">
-		<span v-if="profileData.followers_count" v-on:click="openFollowers" class="cursor-pointer text-lab-sc text-par-n">
+	<div class="night-profile-metrics flex flex-wrap gap-4">
+		<button type="button" v-if="profileData.followers_count" v-on:click="openFollowers" class="cursor-pointer text-lab-sc text-par-n">
 			<span class="text-lab-pr2 font-mono">
 				{{ profileData.followers_count.formatted }}
 			</span>
 			{{ $t('labels.followers_count', profileData.followers_count.raw) }}
-		</span>
-		<span v-if="profileData.following_count" v-on:click="openFollowings" class="cursor-pointer text-lab-sc text-par-n">
+		</button>
+		<button type="button" v-if="profileData.following_count" v-on:click="openFollowings" class="cursor-pointer text-lab-sc text-par-n">
 			<span class="text-lab-pr2 font-mono">
 				{{ profileData.following_count.formatted }}
 			</span>
 			{{ $t('labels.following_count', profileData.following_count.raw) }}
-		</span>
+		</button>
 		<span v-if="profileData.publications_count" class="text-lab-sc text-par-n">
 			<span class="text-lab-pr2 font-mono">
 				{{ profileData.publications_count.formatted }}

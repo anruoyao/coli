@@ -1,19 +1,25 @@
 <template>
-	<div class="flex flex-col fixed inset-0 z-50 bg-bg-pr" v-bind:class="{ 'pb-5': $isStandalone() }">
+	<div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" v-bind:class="{ 'pb-5': $isStandalone() }">
 		<div class="shrink-0">
 			<Toolbar v-bind:title="$t('editor.new_post')" v-on:close="leaveEditor"></Toolbar>
 		</div>
 		<Border height="h-2" opacity="opacity-60"></Border>
-		<div class="flex-1 overflow-y-auto">
-			<div class="flex flex-col h-full">
-				<div class="flex-1">
-					<textarea ref="contentInput"
+        <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('cosplay.loading')" /></div>
+		<div v-else class="night-editor-scroll flex-1 overflow-y-auto">
+            <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
+			<div class="flex flex-col">
+                <section class="night-editor-section">
+                    <label class="night-editor-label" :for="contentId">{{ $t('pages.story_section') }}</label>
+					<textarea :id="contentId" :aria-invalid="!!fieldErrors.content" :aria-describedby="fieldErrors.content ? contentId + '-error' : undefined" :disabled="state.postSubmitting" ref="contentInput"
 						v-model="postData.content"
 						v-on:input="textInputHandler"
-						class="resize-none py-4 px-6 h-full w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
-					v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
-				</div>
-				<div class="px-6 pb-4"><CosplayArchiveFields v-model="cosplay" /></div>
+						class="resize-none w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
+                    v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
+                    <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
+                </section>
+                <section class="night-editor-section"><h2>{{ $t('pages.media_section') }}</h2>
+                    <button v-if="!postHasMedia" type="button" class="night-upload-trigger" :disabled="postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
+                </section>
 				<div class="shrink-0">
 					<template v-if="postHasMedia">
 						<template v-if="PostTypeUtils.isImage(postData.type)">
@@ -37,9 +43,11 @@
 						</div>
 					</div>
 				</div>
+                <section class="night-editor-section"><h2>{{ $t('pages.archive_section') }}</h2><CosplayArchiveFields v-model="cosplay" :errors="fieldErrors" /></section>
+
 			</div>
 		</div>
-		<div v-if="state.uploadProgress">
+		<div v-if="state.uploadProgress" role="progressbar" :aria-label="$t('labels.uploading')" :aria-valuenow="state.uploadProgress" aria-valuemin="0" aria-valuemax="100">
 			<div class="flex">
 				<div class="flex-1 bg-fill-tr h-1">
 					<div class="bg-green-900 min-w-10 h-full" v-bind:style="{ width: state.uploadProgress + '%' }"></div>
@@ -47,21 +55,25 @@
 			</div>
 		</div>
 		<div class="shrink-0 px-6 pt-4 pb-4 mb-safe-bottom">
-			<div class="flex gap-2 items-center mb-2 -translate-x-1.5">
-				<PrimaryIconButton v-on:click="selectImage" v-bind:disabled="postMediaButtonStatus(PostType.IMAGE)" iconName="image-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="selectVideo" v-bind:disabled="postMediaButtonStatus(PostType.VIDEO)" iconName="video-recorder" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="selectAudio" v-bind:disabled="postMediaButtonStatus(PostType.AUDIO)" iconName="music-note-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="createPoll" v-bind:disabled="postMediaButtonStatus(PostType.POLL)" iconName="bar-chart-12" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="toggleGifPicker" v-bind:disabled="postMediaButtonStatus(PostType.GIF)" iconName="gif" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton v-on:click="toggleMarksMenu" iconType="line" v-bind:buttonColor="(isSensitivePost || isAiGeneratedPost) ? 'text-brand-900' : 'text-lab-pr3'" iconName="circle-dots"></PrimaryIconButton>
+			<div class="night-editor-tools mb-2">
+				<PrimaryIconButton :aria-label="$t('editor.main_menu.image.title')" v-on:click="selectImage" v-bind:disabled="postMediaButtonStatus(PostType.IMAGE)" iconName="image-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('editor.main_menu.video.title')" v-on:click="selectVideo" v-bind:disabled="postMediaButtonStatus(PostType.VIDEO)" iconName="video-recorder" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('editor.main_menu.audio.title')" v-on:click="selectAudio" v-bind:disabled="postMediaButtonStatus(PostType.AUDIO)" iconName="music-note-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('editor.main_menu.poll.title')" v-on:click="createPoll" v-bind:disabled="postMediaButtonStatus(PostType.POLL)" iconName="bar-chart-12" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('editor.main_menu.gif.title')" v-on:click="toggleGifPicker" v-bind:disabled="postMediaButtonStatus(PostType.GIF)" iconName="gif" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('labels.text_formatting')" v-on:click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('pages.post_actions')" v-on:click="toggleMarksMenu" iconType="line" v-bind:buttonColor="(isSensitivePost || isAiGeneratedPost) ? 'text-brand-900' : 'text-lab-pr3'" iconName="circle-dots"></PrimaryIconButton>
 
-				<div class="ml-auto opacity-80">
-					<PrimaryIconButton v-bind:disabled="submitButtonStatus" v-on:click="submitForm" iconName="send-03" buttonColor="text-lab-pr2"></PrimaryIconButton>
-				</div>
+
 			</div>
 
-			<p class="text-par-s text-red-900 mb-2" v-if="validationError">
+			<div class="night-editor-actions">
+                <DsButton variant="secondary" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraft">{{ $t('pages.save_draft') }}</DsButton>
+                <DsButton :loading="state.postSubmitting" :disabled="state.isLoading || !!state.uploadProgress" @click="submitForm">{{ $t('editor.publish') }}</DsButton>
+                <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
+                <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
+            </div>
+            <p class="ds-field-error mb-2" role="alert" v-if="validationError">
 				{{ validationError }}
 			</p>
 
@@ -110,7 +122,7 @@
 				<h4 class="text-par-m font-semibold text-lab-pr2">
 					{{ $t('labels.text_formatting') }}
 				</h4>
-				<PrimaryIconButton v-on:click="toggleCheatSheet" iconName="x" buttonColor="text-lab-pr3"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('labels.text_formatting')" v-on:click="toggleCheatSheet" iconName="x" buttonColor="text-lab-pr3"></PrimaryIconButton>
 			</div>
 			<MarkdownCheatSheet></MarkdownCheatSheet>
 		</div>
@@ -119,8 +131,10 @@
 
 
 <script>
+    import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
+    import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
-	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted } from 'vue';
+	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, useId } from 'vue';
 	import { useRouter } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
@@ -147,7 +161,10 @@
 			const contentInput = ref(null);
 			const authStore = useAuthStore();
 			const router = useRouter();
-			const validationError = ref(null);
+            const validationError = ref(null);
+            const fieldErrors = ref({});
+            const contentId = `post-content-${useId()}`;
+            const { draftStatus, draftError, saveDraft, restoreDraft, clearDraft } = useEditorDraft(postEditorStore, authStore);
 			const { autoResize } = useInputHandlers();
             const timelineStore = useTimelineStore();
 
@@ -160,6 +177,7 @@
 			});
 
 			const state = reactive({
+                isLoading: true,
 				postSubmitting: false,
 				uploadProgress: 0,
 				isGifPickerOpen: false,
@@ -173,9 +191,6 @@
 
 				validationError.value = message;
 
-				debounce(() => {
-					validationError.value = null;
-				}, 3000);
 
 				try {
 					colibriSounds.uiFeedback();
@@ -205,12 +220,18 @@
 
 			onMounted(async function() {
                 await postEditorStore.fetchDraftPost();
+                restoreDraft();
+                state.isLoading = false;
             });
 
 			const uploadMedia = async (mediaFile, type = 'image') => {
+                if (!mediaFile || state.uploadProgress || state.postSubmitting) return;
+                validationError.value = '';
+                state.uploadProgress = 1;
 				// 本地预检测：超出后台配置的上传大小限制时立即提示，避免无谓上传
 				const sizeCheck = await checkFileSize(mediaFile, type);
 				if (! sizeCheck.ok) {
+                    state.uploadProgress = 0;
 					validatePost(sizeCheck.message);
 					return;
 				}
@@ -222,7 +243,7 @@
                     'Content-Type': 'multipart/form-data'
                 }).uploadProgress((progressEvent) => {
                     state.uploadProgress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-                }).sendTo(`media/${type}/upload`).then((response) => {
+                }).sendTo(`media/${type}/upload`).then(async (response) => {
 
                     // Preserve the user's typed content: fetchDraftPost()
                     // would otherwise overwrite it with the server draft
@@ -230,14 +251,14 @@
                         content: postData.value.content
                     };
 
-                    postEditorStore.fetchDraftPost();
+                    await postEditorStore.fetchDraftPost();
 
                     state.uploadProgress = 0;
 
                     resetFileInputTags();
 
                 }).catch((error) => {
-                    validatePost(error.response.data.message);
+                    validatePost(error.response?.data?.message || __t('pages.upload_failed'));
 
                     state.uploadProgress = 0;
 
@@ -246,9 +267,13 @@
             }
 
 			const submitForm = async () => {
+                if (state.postSubmitting || state.uploadProgress || state.isLoading) return;
                 state.postSubmitting = true;
+                validationError.value = '';
+                fieldErrors.value = {};
 
                 await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create').then((response) => {
+                    clearDraft();
 					postEditorStore.finishEditing();
 
 					autoResize(contentInput.value);
@@ -259,7 +284,8 @@
 
 					toastSuccess(__t('toast.post_published'));
                 }).catch((error) => {
-                    validatePost(error.response.data.message);
+                    fieldErrors.value = error.response?.data?.errors || {};
+                    validatePost(error.response?.data?.message || __t('pages.publish_failed'));
                 });
 
                 state.postSubmitting = false;
@@ -267,13 +293,16 @@
 
 			const resetFileInputTags = () => {
                 imageFileInput.value.value = '';
+                videoFileInput.value.value = '';
+                audioFileInput.value.value = '';
             }
 
 			const leaveEditor = () => {
                 router.go(-1);
             }
 
-			return {
+            return {
+                draftStatus, draftError, saveDraft, fieldErrors, contentId,
                 cosplay: computed({
                     get: () => postEditorStore.cosplay,
                     set: value => { postEditorStore.cosplay = value; }
@@ -350,7 +379,7 @@
 
 					postEditorStore.fetchDraftPost();
 				}).catch((error) => {
-					validatePost(error.response.data.message);
+					validatePost(error.response?.data?.message || __t('pages.upload_failed'));
 				});
 
 				state.isGifPickerOpen = false;
@@ -363,7 +392,7 @@
 
 					postEditorStore.fetchDraftPost();
 				}).catch((error) => {
-					validatePost(error.response.data.message);
+					validatePost(error.response?.data?.message || __t('pages.upload_failed'));
 				});
 			},
 				submitButtonStatus: computed(() => {
@@ -402,8 +431,11 @@
 							content: postData.value.content
 						};
 
-						postEditorStore.fetchDraftPost();
-					});
+                        postEditorStore.fetchDraftPost();
+                    }).catch(error => {
+                        mediaItem.deleted = false;
+                        validationError.value = error.response?.data?.message || __t('pages.media_delete_failed');
+                    });
 				},
 				toggleGifPicker: () => {
 					state.isGifPickerOpen = ! state.isGifPickerOpen;
@@ -411,7 +443,7 @@
 			};
 		},
 		components: {
-            CosplayArchiveFields,
+            CosplayArchiveFields, DsButton, DsSkeleton,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			ActionSheet: ActionSheet,

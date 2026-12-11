@@ -1,12 +1,13 @@
 <template>
     <SidedContentLayout>
         <template v-slot:content>
-            <TimelineContainer>
+            <TimelineContainer class="night-page night-page--desktop night-profile">
                 <div class="block">
                     <div v-if="state.isLoading" class="block">
                         <HeaderSkeleton></HeaderSkeleton>
                     </div>
-                    <div v-else class="block">
+                    <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchProfile">{{ $t('cosplay.retry') }}</DsButton></div>
+                    <div v-else class="night-profile-header">
                         <div class="block">
                             <ProfileCover></ProfileCover>
                         </div>
@@ -16,7 +17,7 @@
                                     <ProfileAvatar></ProfileAvatar>
                                 </div>
                                 <div class="shrink-0">
-                                    <ProfileControls></ProfileControls>
+                                    <ProfileControls :key="profileData.id"></ProfileControls>
                                 </div>
                             </div>
                             <ProfileName></ProfileName>
@@ -29,32 +30,19 @@
                         </div>
                     </div>
                 </div>
-                <div v-if="! state.isLoading" class="block">
-                    <ContentTabs v-bind:cols="4">
-                        <TabsLink v-bind:link="{ name: 'profile_posts' }">
-                            {{ $t('labels.posts') }}
-                        </TabsLink>
-                        <TabsLink v-bind:link="{ name: 'profile_media' }">
-                            {{ $t('labels.media') }}
-                        </TabsLink>
-                        <TabsLink v-if="! authStore.isGuest" v-bind:link="{ name: 'profile_info' }">
-                            {{ $t('labels.info') }}
-                        </TabsLink>
-                        <TabsLink v-bind:link="{ name: 'profile_collections' }">
-                            {{ $t('collection.title') }}
-                        </TabsLink>
-                    </ContentTabs>
+                <div v-if="!state.isLoading && !state.error" class="block">
+                    <ProfileTabs :guest="authStore.isGuest" />
                 </div>
                 <div class="block border-t border-t-bord-pr">
-                    <template v-if="! state.isLoading">
-                        <RouterView></RouterView>
+                    <template v-if="!state.isLoading && !state.error">
+                        <RouterView :key="$route.fullPath + profileData.id"></RouterView>
                     </template>
-                    <template v-else>
+                    <template v-else-if="state.isLoading">
                         <TimelinePublicationSkeleton v-for="i in 3" v-bind:key="i"></TimelinePublicationSkeleton>
                     </template>
                 </div>
 
-                <div v-if="! state.isLoading">
+                <div v-if="!state.isLoading && !state.error">
                     <div class="px-4 py-4 border-t border-t-bord-pr leading-zero">
                         <span class="text-cap-s text-lab-sc font-medium">{{ profileData.name }} @{{ profileData.username }}</span>
                     </div>
@@ -72,14 +60,14 @@
 </template>
 
 <script>
+    import DsButton from '@/kernel/vue/components/design/DsButton.vue';
+    import ProfileTabs from '@/kernel/vue/components/pages/ProfileTabs.vue';
     import { defineComponent, ref, reactive, provide, onMounted, onUnmounted, watch} from 'vue';
     import { useRoute, useRouter } from 'vue-router';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
 
-    import ContentTabs from '@D/components/general/tabs/content/ContentTabs.vue';
-    import TabsLink from '@D/components/general/tabs/content/parts/TabsLink.vue';
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
 
     import TimelinePublicationSkeleton from '@D/components/timeline/feed/TimelinePublicationSkeleton.vue';
@@ -104,17 +92,19 @@
             const authStore = useAuthStore();
 
             const state = reactive({
-                isLoading: true
+                isLoading: true,
+                error: false
             });
 
 			watch(() => { return route.params.id; }, () => {
-				if(route.params.id !== profileId.value) {
+				if(route.params.id && route.params.id !== profileId.value) {
 					profileId.value = route.params.id;
 					fetchProfile();
 				}
 			});
 
             const profileData = ref({});
+            let profileGeneration = 0;
 
             provide('profileData', profileData);
 
@@ -125,7 +115,9 @@
             });
 
 			const fetchProfile = async () => {
+                const token = ++profileGeneration;
 				state.isLoading = true;
+                state.error = false;
 
 				// 访客走访客 profile 端点
 				const request = authStore.isGuest
@@ -133,9 +125,14 @@
 					: colibriAPI().userProfile().params({ id: props.id }).getFrom('profile');
 
 				await request.then(function(response) {
+                    if (token !== profileGeneration) return;
                     profileData.value = response.data.data;
                     state.isLoading = false;
                 }).catch(function(error) {
+                    if (token !== profileGeneration) return;
+                    state.isLoading = false;
+                    state.error = true;
+                    if (error.response?.status !== 404) return;
                     router.push({
                         name: 'error_404',
                         params: {
@@ -155,18 +152,19 @@
             colibriEventBus.on('auth:login-succeeded', onLoginSucceeded);
 
             onUnmounted(function() {
+                profileGeneration++;
                 colibriEventBus.off('auth:login-succeeded', onLoginSucceeded);
             });
 
             return {
+                fetchProfile,
                 authStore: authStore,
                 state: state,
                 profileData: profileData
             };
         },
         components: {
-            ContentTabs: ContentTabs,
-            TabsLink: TabsLink,
+            ProfileTabs, DsButton,
             TimelineContainer: TimelineContainer,
             HeaderSkeleton: HeaderSkeleton,
             ProfileAvatar: ProfileAvatar,

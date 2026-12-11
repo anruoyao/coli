@@ -1,5 +1,5 @@
 <template>
-    <button v-bind:type="buttonType"
+    <button :disabled="disabled" v-bind:type="buttonType"
         v-bind:class="[disabled ? 'opacity-70 cursor-default' : 'cursor-pointer', hoverBg, buttonColor, hoverText, `size-${iconAreaSize}`]"
     class="outline-hidden transition-transform duration-300 inline-flex items-center justify-center rounded-full leading-none disabled:opacity-70 disabled:cursor-default">
         <SvgIcon 

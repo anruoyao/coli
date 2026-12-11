@@ -81,7 +81,7 @@ class Post extends Model
 
     public function scopeTimelineFormatPosts($query)
     {
-        return $query->active()->with(['user', 'cosplayWork', 'reactions', 'quotedPost', 'linkSnapshot', 'ad.media', 'comments' => function($query) {
+        return $query->active()->with(['user', 'cosplayWork.character', 'cosplayWork.series', 'reactions', 'quotedPost', 'linkSnapshot', 'ad.media', 'comments' => function($query) {
             $query->with('user:id,avatar')->limit(3);
         }]);
     }

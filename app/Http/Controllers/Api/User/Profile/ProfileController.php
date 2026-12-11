@@ -158,7 +158,7 @@ class ProfileController extends Controller
             'id' => ['required', 'integer', 'min:1'],
             'filter' => ['required', 'array'],
             'filter.cursor' => ['nullable', 'integer', 'min:0'],
-            'filter.type' => ['required', 'string', 'in:posts,media,activity']
+            'filter.type' => ['required', 'string', 'in:posts,media,works,activity']
         ]);
 
         if($validator->fails()) {
@@ -189,7 +189,7 @@ class ProfileController extends Controller
             ]);
         }
 
-        if($contentType == 'posts' || $contentType == 'media') {
+        if(in_array($contentType, ['posts', 'media', 'works'], true)) {
             $page = app(ProfilePostService::class)->page(
                 Post::timelineFormatPosts()->where('user_id', $profileId),
                 $contentType,

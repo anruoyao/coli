@@ -7,7 +7,7 @@ export function useProfilePosts(contentType, authStore) {
     const profileData = inject('profileData');
     const profilePosts = ref([]);
     const pinnedPosts = ref([]);
-    const state = reactive({ isLoading: true, isLoadingContent: false, noMoreContent: false });
+    const state = reactive({ isLoading: true, isLoadingContent: false, noMoreContent: false, error: false });
     let cursor = 0;
     let generation = 0;
     let loadingGeneration = -1;
@@ -17,6 +17,7 @@ export function useProfilePosts(contentType, authStore) {
         const currentGeneration = generation;
         loadingGeneration = currentGeneration;
         state.isLoadingContent = true;
+        state.error = false;
         try {
             const request = authStore.isGuest
                 ? colibriAPI().guest().params({ cursor, filter: { type: contentType } })
@@ -32,7 +33,7 @@ export function useProfilePosts(contentType, authStore) {
             state.noMoreContent = !meta?.has_more;
         } catch (error) {
             if (currentGeneration === generation) {
-                state.noMoreContent = true;
+                state.error = true;
                 toastError(error.response?.data?.message || error.message);
             }
         } finally {
@@ -64,7 +65,7 @@ export function useProfilePosts(contentType, authStore) {
         if (contentType === 'posts' && Number(profileData.value?.id) === Number(user_id)) reload();
     };
 
-    useInfiniteScroll({ callback: fetchPosts });
+    useInfiniteScroll({ callback: () => { if (!state.error) fetchPosts(); } });
     watch(() => profileData.value?.id, (id, previousId) => {
         if (previousId && id !== previousId) reload();
     });
@@ -77,5 +78,5 @@ export function useProfilePosts(contentType, authStore) {
         colibriEventBus.off('auth:login-succeeded', reload);
     });
 
-    return { profilePosts, pinnedPosts, state, removePost };
+    return { profilePosts, pinnedPosts, state, removePost, fetchPosts };
 }

@@ -1,16 +1,17 @@
 <template>
-	<div class="flex items-center leading-none gap-2">
-		<span v-on:click="goBack" class="flex items-center -translate-x-1.5 cursor-pointer">
-			<PrimaryIconButton iconName="chevron-left" buttonColor="text-lab-pr2"></PrimaryIconButton>
-			<span class="text-lab-pr2 font-medium text-par-l">
+	<div class="night-profile-toolbar flex items-center leading-none gap-2">
+		<div class="flex min-w-0 flex-1 items-center -translate-x-1.5">
+            <button type="button" class="ds-button ds-button--ghost ds-button--sm" :aria-label="$t('pages.back')" @click="goBack">←</button>
+			<span class="truncate text-lab-pr2 font-medium text-par-l">
 				{{ profileData.username	 }}
 			</span>
-		</span>
-		<div class="shrink-0 ml-auto">
+		</div>
+		<DsButton v-if="profileData.meta.is_owner" size="sm" variant="secondary" class="ml-auto" @click="state.editProfileMenu.open">{{ $t('labels.edit_profile') }}</DsButton>
+        <div v-if="!profileData.meta.is_owner" class="shrink-0 ml-auto">
 			<NotificationsButton></NotificationsButton>
 		</div>
 		<div class="shrink-0">
-			<PrimaryIconButton v-on:click.stop="state.mainMenu.open" iconName="circle-dots" iconType="line" buttonColor="text-lab-pr2"></PrimaryIconButton>
+			<PrimaryIconButton :aria-label="$t('pages.profile_actions')" v-on:click.stop="state.mainMenu.open" iconName="circle-dots" iconType="line" buttonColor="text-lab-pr2"></PrimaryIconButton>
 		</div>
 	</div>
 
@@ -65,6 +66,7 @@
 </template>
 
 <script>
+    import DsButton from '@/kernel/vue/components/design/DsButton.vue';
 	import { defineComponent, reactive, ref, onMounted, inject } from 'vue';
 	import { useRouter } from 'vue-router';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -168,6 +170,7 @@
 			}
 		},
 		components: {
+            DsButton,
 			DropdownButton: DropdownButton,
 			ActionSheet: ActionSheet,
 			ActionSheetItem: ActionSheetItem,

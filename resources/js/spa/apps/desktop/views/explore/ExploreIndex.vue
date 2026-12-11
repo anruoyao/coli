@@ -1,6 +1,10 @@
 <template>
-    <div>
-        <RouterLink v-if="$route.name !== 'explore_cosplay'" :to="{ name: 'explore_cosplay' }" class="block border-b border-bord-pr bg-bg-pr px-5 py-3 text-par-m text-brand-900">{{ $t('cosplay.title') }}</RouterLink>
+    <div class="night-page night-page--desktop">
+        <nav class="night-explore-nav" :aria-label="$t('labels.explore')">
+            <RouterLink :to="{ name: 'explore_posts' }">{{ $t('labels.posts') }}</RouterLink>
+            <RouterLink :to="{ name: 'explore_people' }">{{ $t('labels.people') }}</RouterLink>
+            <RouterLink :to="{ name: 'explore_cosplay' }">{{ $t('cosplay.characters') }}</RouterLink>
+        </nav>
         <RouterView />
     </div>
 </template>

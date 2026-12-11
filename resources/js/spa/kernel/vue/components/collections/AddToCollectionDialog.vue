@@ -1,11 +1,5 @@
 <template>
-    <div v-if="open" class="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3 sm:items-center" v-on:click.self="close">
-        <div class="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl border border-bord-pr bg-bg-pr shadow-2xl">
-            <div class="flex items-center justify-between border-b border-bord-pr px-4 py-3">
-                <h2 class="text-title-3 font-semibold text-lab-pr2">{{ $t('collection.add_to_collection') }}</h2>
-                <button type="button" class="text-lab-sc hover:text-lab-pr" v-on:click="close"><SvgIcon name="x" classes="size-5"></SvgIcon></button>
-            </div>
-
+    <DsModal :model-value="open" :title="$t('collection.add_to_collection')" :close-label="$t('collection.cancel')" :disabled="state.isSaving" @close="close">
             <div class="max-h-[65vh] overflow-y-auto p-4">
                 <div v-if="state.isLoading" class="space-y-2">
                     <div v-for="item in 3" v-bind:key="item" class="h-12 animate-pulse rounded-xl bg-fill-qt"></div>
@@ -27,7 +21,7 @@
                         v-on:click="addTo(item)"
                     >
                         <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-fill-qt text-brand-900">
-                            <img v-if="item.cover?.thumbnail_url || item.cover?.source_url" v-bind:src="item.cover.thumbnail_url || item.cover.source_url" loading="lazy" class="size-full object-cover" alt="Collection cover">
+                            <img v-if="item.cover?.thumbnail_url || item.cover?.source_url" v-bind:src="item.cover.thumbnail_url || item.cover.source_url" loading="lazy" class="size-full object-cover" alt="" width="40" height="40" decoding="async">
                             <SvgIcon v-else name="folder-code" classes="size-5"></SvgIcon>
                         </span>
                         <span class="min-w-0 flex-1">
@@ -40,7 +34,7 @@
                 </div>
 
                 <form v-if="state.isCreating" class="mt-4 space-y-3 rounded-xl border border-bord-pr p-3" v-on:submit.prevent="createAndAdd">
-                    <input v-model="state.title" type="text" maxlength="255" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.new_title_placeholder')" autofocus>
+                    <input v-model="state.title" :aria-label="$t('collection.new_title_placeholder')" type="text" maxlength="255" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.new_title_placeholder')" autofocus>
                     <div class="flex gap-2">
                         <button type="submit" class="rounded-full bg-brand-900 px-4 py-2 text-par-s font-semibold text-white disabled:opacity-60" v-bind:disabled="state.isSaving || ! state.title.trim()">{{ $t('collection.create_and_add') }}</button>
                         <button type="button" class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold text-lab-pr" v-on:click="state.isCreating = false">{{ $t('collection.cancel') }}</button>
@@ -50,17 +44,18 @@
                 <button v-if="! state.isCreating" type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-brand-900 px-3 py-3 text-par-s font-semibold text-brand-900" v-on:click="state.isCreating = true">
                     <SvgIcon name="plus" classes="size-4"></SvgIcon>{{ $t('collection.new_collection') }}
                 </button>
-                <p v-if="state.errorMessage" class="mt-3 text-par-s text-red-900">{{ state.errorMessage }}</p>
+                <p v-if="state.errorMessage" role="alert" class="mt-3 ds-field-error">{{ state.errorMessage }}</p>
             </div>
-        </div>
-    </div>
+    </DsModal>
 </template>
 
 <script>
+    import DsModal from '@/kernel/vue/components/design/DsModal.vue';
     import { defineComponent, reactive, watch } from 'vue';
     import { useCollectionsApi } from '@/kernel/vue/composables/collections/index.js';
 
     export default defineComponent({
+        components: { DsModal },
         emits: ['close', 'added'],
         props: {
             open: {

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Guest;
 
 use App\Support\Num;
+use App\Http\Resources\Cosplay\CosplayWorkResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -91,6 +92,10 @@ class GuestPostResource extends JsonResource
                 'url' => $this->linkSnapshot->url,
                 'metadata' => $this->linkSnapshot->metadata,
             ];
+        }
+
+        if ($this->relationLoaded('cosplayWork') && $this->cosplayWork) {
+            $data['relations']['cosplay_work'] = CosplayWorkResource::make($this->cosplayWork);
         }
 
         return $data;

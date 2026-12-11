@@ -1,24 +1,19 @@
 <template>
     <SidedContentLayout>
         <template v-slot:content>
-            <TimelineContainer>
+            <TimelineContainer class="night-page night-page--desktop night-post">
                 <PageHeader v-bind:hasBack="true" v-bind:titleText="$t('labels.publication_page_title')"></PageHeader>
                 <Border></Border>
-                <div v-if="state.isLoading" class="block">
-                    <ProfileSidebarSkeleton></ProfileSidebarSkeleton>
-                </div>
-                <div v-else class="block">
-                    <ProfileTimelineCard v-bind:profileData="postAuthor"></ProfileTimelineCard>
-                </div>
-                <Border height="h-3" opacity="opacity-70"></Border>
                 <div v-if="state.isLoading">
-                    <TimelinePublicationSkeleton v-for="i in 2"></TimelinePublicationSkeleton>
+                    <TimelinePublicationSkeleton v-for="i in 2" :key="i"></TimelinePublicationSkeleton>
                 </div>
+                <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchInitial">{{ $t('cosplay.retry') }}</DsButton></div>
                 <div v-else class="block">
                     <div class="block">
-                        <TimelinePublication v-bind:postData="postData" v-on:delete="handlePostDelete"></TimelinePublication>
+                        <TimelinePublication detail v-bind:postData="postData" v-on:delete="handlePostDelete"></TimelinePublication>
                     </div>
-                    <Border></Border>
+                    <PostArchive :post="postData" :guest="authStore.isGuest" />
+                    <h2 class="night-comment-heading">{{ $t('labels.comments') }}</h2>
                     <!-- 登录用户：评论编辑器 -->
                     <div v-if="! authStore.isGuest" class="sticky top-0 bg-bg-pr z-10">
                         <PublicationCommentEditor v-bind:postId="postData.id" v-on:add="handleCommentAdding"></PublicationCommentEditor>
@@ -59,15 +54,18 @@
                             </div>
                         </div>
                     </div>
-                    <div v-else class="block py-40 border-t border-bord-pr">
+                    <div v-else class="block py-12 border-t border-bord-pr">
                         <TimelineEmptyState v-bind:desc="$t('empty_state.comments.desc')"></TimelineEmptyState>
                     </div>
+                    <div v-if="state.commentsError" class="night-feedback night-feedback--error" role="alert">{{ $t('cosplay.error') }}</div>
+                    <div v-if="threads.length && !state.noMoreComments" class="night-load-more"><DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t(state.commentsError ? 'cosplay.retry' : 'cosplay.load_more') }}</DsButton></div>
                 </div>
             </TimelineContainer>
         </template>
 
         <!-- 登录用户侧栏；访客无侧栏 -->
         <template v-if="! authStore.isGuest" v-slot:sidebar>
+            <ProfileTimelineCard v-if="!state.isLoading && !state.error" :profileData="postAuthor" />
             <FollowRecommendationList></FollowRecommendationList>
 
             <AdGridItem></AdGridItem>
@@ -77,7 +75,9 @@
 </template>
 
 <script>
-    import { defineComponent, ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+    import PostArchive from '@/kernel/vue/components/pages/PostArchive.vue';
+    import { DsButton } from '@/kernel/vue/components/design/index.js';
+    import { defineComponent, ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 
     import { useRoute, useRouter } from 'vue-router';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
@@ -98,7 +98,6 @@
     import TimelineEmptyState from '@D/components/timeline/state/TimelineEmptyState.vue';
     import PublicationCommentEditor from '@D/views/publication/editor/PublicationCommentEditor.vue';
     import ProfileTimelineCard from '@D/components/profile/ProfileTimelineCard.vue';
-    import ProfileSidebarSkeleton from '@D/components/profile/parts/ProfileSidebarSkeleton.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
     import FollowRecommendationList from '@D/components/recommend/follow/list/FollowRecommendationList.vue';
     import AdGridItem from '@D/components/ads/AdGridItem.vue';
@@ -117,12 +116,15 @@
             const state = reactive({
                 isLoading: true,
                 isLoadingComments: false,
-                noMoreComments: false
+                noMoreComments: false,
+                commentsError: false,
+                error: false
             });
 
             const { postDeleter } = useDeletePost();
             const postData = ref({});
             const postAuthor = ref({});
+            let postGeneration = 0;
 
             // 树状评论线程（与 Flutter 端同一套 threaded API）
             const {
@@ -137,11 +139,14 @@
             } = useCommentThreads(computed(() => authStore.isGuest));
 
             const fetchComments = async () => {
+                if (state.isLoading) return;
+                const token = postGeneration;
                 if (threads.value.length && ! state.noMoreComments && ! state.isLoadingComments) {
                     const cursorId = Math.min(...threads.value.map((thread) => thread.root.id));
 
                     if (cursorId) {
                         state.isLoadingComments = true;
+                        state.commentsError = false;
 
                         // 访客走访客评论端点
                         const api = authStore.isGuest ? colibriAPI().guest() : colibriAPI().userTimeline();
@@ -150,6 +155,7 @@
                             cursor: cursorId,
                             threaded: 1
                         }).getFrom(`post/${route.params.hash_id}/comments`).then(function(response) {
+                            if (token !== postGeneration) return;
                             let comments = response.data.data;
 
                             if (comments.length) {
@@ -159,30 +165,42 @@
                                 state.noMoreComments = true;
                             }
                         }).catch(function(error) {
-                            state.noMoreComments = true;
+                            if (token !== postGeneration) return;
+                            state.commentsError = true;
                         });
 
-                        state.isLoadingComments = false;
+                        if (token === postGeneration) state.isLoadingComments = false;
                     }
                 }
             }
 
             useInfiniteScroll({
-				callback: fetchComments
+				callback: () => { if (!state.commentsError) fetchComments(); }
 			});
 
             const fetchInitial = function() {
+                const token = ++postGeneration;
+                state.isLoading = true;
+                state.error = false;
+                state.isLoadingComments = false;
+                state.noMoreComments = false;
+                state.commentsError = false;
                 // 访客走访客端点，登录用户走原端点；threaded=1 只回主评论 + 回复预览
                 const api = authStore.isGuest ? colibriAPI().guest() : colibriAPI().userTimeline();
 
                 api.params({
                     threaded: 1
                 }).getFrom(`post/${route.params.hash_id}`).then(function(response) {
+                    if (token !== postGeneration) return;
                     postData.value = response.data.data.post;
                     postAuthor.value = response.data.data.author;
                     setRoots(response.data.data.comments);
                     state.isLoading = false;
                 }).catch(function(error) {
+                    if (token !== postGeneration) return;
+                    state.isLoading = false;
+                    state.error = true;
+                    if (error.response?.status !== 404) return;
                     router.push({
                         name: 'error_404',
                         params: { pathMatch: route.path.substring(1).split('/') },
@@ -192,6 +210,7 @@
                 });
             };
 
+            watch(() => route.params.hash_id, hash => { if (hash) fetchInitial(); });
             onMounted(fetchInitial);
 
             // 访客登录成功后：无刷新以登录态重新加载
@@ -202,10 +221,12 @@
             colibriEventBus.on('auth:login-succeeded', onLoginSucceeded);
 
             onUnmounted(function() {
+                postGeneration++;
                 colibriEventBus.off('auth:login-succeeded', onLoginSucceeded);
             });
 
             return {
+                fetchInitial, fetchComments,
                 authStore: authStore,
                 requestGate: requestGate,
                 state: state,
@@ -272,6 +293,7 @@
             }
         },
         components: {
+            PostArchive, DsButton,
             TimelinePublication: TimelinePublication,
             CommentThread: CommentThread,
             PageHeader: PageHeader,
@@ -280,7 +302,6 @@
             PublicationCommentEditor: PublicationCommentEditor,
             TimelineEmptyState: TimelineEmptyState,
             ProfileTimelineCard: ProfileTimelineCard,
-            ProfileSidebarSkeleton: ProfileSidebarSkeleton,
             ScrollTopButton: ScrollTopButton,
             SidedContentLayout: SidedContentLayout,
             FollowRecommendationList: FollowRecommendationList,

@@ -1,7 +1,7 @@
 <template>
-	<ActionSheet v-on:close="$emit('close')">
+	<component :is="inline ? 'section' : ActionSheet" class="night-comment-list" :aria-label="$t('labels.comments')" v-on:close="$emit('close')">
 		<div class="h-full flex flex-col">
-			<div class="px-4 pb-4 border-b border-b-bord-pr text-center">
+			<div v-if="!inline" class="px-4 pb-4 border-b border-b-bord-pr text-center">
 				<SheetTitle v-bind:title="$t('labels.comments')"></SheetTitle>
 			</div>
 			<template v-if="state.isLoading">
@@ -29,20 +29,24 @@
 							<LoadmoreButton v-if="! state.noMoreComments" v-on:click="handleLoadMoreComments"></LoadmoreButton>
 						</template>
 					</div>
-					<div v-else class="py-42">
+					<div v-else-if="!state.error" class="py-12">
 						<TimelineEmptyState v-bind:desc="$t('empty_state.comments.desc')"></TimelineEmptyState>
 					</div>
 				</div>
 	
-				<div class="shrink-0 border-t border-t-bord-pr">
+                <div v-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchComments">{{ $t('cosplay.retry') }}</DsButton></div>
+				<div v-if="!authStore.isGuest" class="shrink-0 border-t border-t-bord-pr">
 					<CommentEditor v-on:created="handleCommentCreate" v-bind:postId="postData.id"></CommentEditor>
 				</div>
+                <DsButton v-else variant="secondary" class="m-4" @click="requestGate">{{ $t('auth.gate_caption') }}</DsButton>
 			</template>
 		</div>
-	</ActionSheet>
+	</component>
 </template>
 
 <script>
+    import { useAuthStore } from '@M/store/auth/auth.store.js';
+    import DsButton from '@/kernel/vue/components/design/DsButton.vue';
 	import { defineComponent, reactive, ref, computed, onMounted } from 'vue';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -59,6 +63,7 @@
 	export default defineComponent({
 		emits: ['close'],
 		props: {
+            inline: Boolean,
 			postData: {
 				type: Object,
 				required: true,
@@ -69,11 +74,13 @@
 				return props.postData;
 			});
 
+            const authStore = useAuthStore();
 			const timelineStore = useTimelineStore();
 			const state = reactive({
 				isLoading: true,
                 isLoadingComments: false,
-                noMoreComments: false
+                noMoreComments: false,
+                error: false
 			});
 
 			// 树状评论线程（与 Flutter 端同一套 threaded API）
@@ -86,7 +93,7 @@
 				applyCreated,
 				applyDeleted,
 				findComment
-			} = useCommentThreads(computed(() => false));
+			} = useCommentThreads(computed(() => authStore.isGuest));
 
 			const fetchComments = async () => {
                 if (! state.noMoreComments && ! state.isLoadingComments) {
@@ -96,9 +103,10 @@
 						cursorId = Math.min(...threads.value.map((thread) => thread.root.id));
 					}
 
+                    state.error = false;
 					state.isLoadingComments = true;
 
-					await colibriAPI().userTimeline().params({
+					await (authStore.isGuest ? colibriAPI().guest() : colibriAPI().userTimeline()).params({
 						cursor: cursorId,
 						threaded: 1
 					}).getFrom(`post/${postData.value.hash_id}/comments`).then(function(response) {
@@ -111,7 +119,7 @@
 							state.noMoreComments = true;
 						}
 					}).catch(function(error) {
-						state.noMoreComments = true;
+                        state.error = true;
 					});
 
 					state.isLoadingComments = false;
@@ -127,7 +135,11 @@
 			});
 			
 
-			return {
+            return {
+                authStore,
+                ActionSheet,
+                fetchComments,
+                requestGate: () => colibriEventBus.emit('auth-gate:request', {}),
 				state: state,
 				threads: threads,
 				toggleExpand: toggleExpand,
@@ -180,6 +192,7 @@
 			}
 		},
 		components: {
+            DsButton,
 			ActionSheet: ActionSheet,
 			CommentThread: CommentThread,
 			SheetTitle: SheetTitle,

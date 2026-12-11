@@ -44,9 +44,9 @@ class GuestProfileController extends GuestController
 
         $request->validate([
             'cursor' => ['nullable', 'integer', 'min:0'],
-            'type' => ['sometimes', 'in:posts,media'],
+            'type' => ['sometimes', 'in:posts,media,works'],
             'filter' => ['sometimes', 'array'],
-            'filter.type' => ['sometimes', 'in:posts,media'],
+            'filter.type' => ['sometimes', 'in:posts,media,works'],
         ]);
 
         $contentType = (string) $request->input('filter.type', $request->input('type', 'posts'));

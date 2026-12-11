@@ -18,6 +18,7 @@ namespace App\Http\Controllers\Api\User\Explore;
 use App\Models\Post;
 use App\Models\User;
 use App\Enums\Post\PostStatus;
+use App\Enums\Cosplay\EntryStatus;
 use Illuminate\Http\Request;
 use App\Actions\Ad\AdShowAction;
 use App\Database\Configs\Table;
@@ -72,13 +73,41 @@ class ExploreController extends Controller
 
     public function getPosts(Request $request)
     {
+        $request->validate([
+            'filter' => ['sometimes', 'array'],
+            'filter.query' => ['nullable', 'string', 'max:255'],
+            'filter.type' => ['nullable', 'in:text,image,video,gif,audio,document,poll'],
+            'filter.character_id' => ['nullable', 'integer', 'min:1'],
+            'filter.series_id' => ['nullable', 'integer', 'min:1'],
+            'filter.sort' => ['nullable', 'in:latest,popular'],
+            'filter.page' => ['sometimes', 'integer', 'between:1,1000000'],
+        ]);
         $filter = $request->array('filter');
+        $keyword = trim($filter['query'] ?? '');
+        $filtered = $keyword !== '' || !empty($filter['type']) || !empty($filter['character_id'])
+            || !empty($filter['series_id']) || isset($filter['sort']);
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
 
         $feedORMQuery = Post::timelineFormatPosts()
             ->excludeAds()
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($query) use ($keyword) {
+                    $query->whereLike('content', '%'.$keyword.'%')
+                        ->orWhereHas('user', fn ($user) => $user->whereLike('username', '%'.$keyword.'%')
+                            ->orWhereLike('first_name', '%'.$keyword.'%')->orWhereLike('last_name', '%'.$keyword.'%'))
+                        ->orWhereHas('cosplayWork.character', fn ($character) => $character->where('status', EntryStatus::ACTIVE)
+                            ->whereLike('name', '%'.$keyword.'%'))
+                        ->orWhereHas('cosplayWork.series', fn ($series) => $series->where('status', EntryStatus::ACTIVE)
+                            ->whereLike('name', '%'.$keyword.'%'));
+                });
+            })
+            ->when(!empty($filter['type']), fn ($query) => $query->where('type', $filter['type']))
+            ->when(!empty($filter['character_id']), fn ($query) => $query->whereHas('cosplayWork.character',
+                fn ($character) => $character->whereKey($filter['character_id'])->where('status', EntryStatus::ACTIVE)))
+            ->when(!empty($filter['series_id']), fn ($query) => $query->whereHas('cosplayWork.series',
+                fn ($series) => $series->whereKey($filter['series_id'])->where('status', EntryStatus::ACTIVE)))
             ->when(! empty($this->filter['onset']), function($query) {
                 $query->where('id', '>', $this->filter['onset']);
             })->when((! $this->me->isRoot()), function($query) {
@@ -93,21 +122,27 @@ class ExploreController extends Controller
             })->whereNotIn('user_id', function($query) {
                 $query->select('blocker_id')->from(Table::BLOCKS)->where('blocked_id', me()->id);
             })
+            ->when(($filter['sort'] ?? null) === 'popular', function ($query) {
+                $query->orderByDesc('comments_count')->orderByDesc('bookmarks_count')->orderByDesc('views_count');
+            })
             ->orderBy('created_at', 'desc')
             ->orderBy('comments_count', 'desc')
             ->orderBy('bookmarks_count', 'desc')
             ->orderBy('views_count', 'desc')
-            ->orderBy('quotes_count', 'desc');
+            ->orderBy('quotes_count', 'desc')->orderByDesc('id');
 
         // 与关注时间线一致：把自己的视频处理中帖子并入推荐流（前端显示“处理中”提示）
-        $processingPosts = $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)->get();
+        $processingPosts = !$filtered && $this->filter['page'] === 1
+            ? $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)->get()
+            : collect();
 
-        $timelinePosts = $feedORMQuery->simplePaginateManual(config('post.paginate_per'), $this->filter['page']);
+        $page = $feedORMQuery->simplePaginateManual(config('post.paginate_per'), $this->filter['page']);
+        $timelinePosts = $page->getCollection();
 
         $timelinePosts = $processingPosts->merge($timelinePosts);
 
         // 原生广告：推荐流同样槽位注入影子帖 + 曝光计费
-        $injectedAds = app(AdFeedInjectionService::class)->inject(
+        $injectedAds = $filtered ? collect() : app(AdFeedInjectionService::class)->inject(
             $timelinePosts,
             isOnset: ! empty($this->filter['onset'])
         );
@@ -117,7 +152,8 @@ class ExploreController extends Controller
         }
 
         return $this->responseSuccess([
-            'data' => TimelineCollection::make($timelinePosts)
+            'data' => TimelineCollection::make($timelinePosts),
+            'meta' => ['current_page' => $page->currentPage(), 'has_more' => $page->hasMorePages()]
         ]);
     }
 }

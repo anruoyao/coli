@@ -58,7 +58,7 @@
                     <div class="shrink-0 relative">
                         <PrimaryIconButton
                             iconSize="icon-small"
-                            v-on:click.stop="toggleLike"
+                            :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                             v-bind:buttonColor="commentLiked ? 'text-brand-900' : 'text-lab-sc'"
                             iconName="heart-rounded"
                             v-bind:iconType="commentLiked ? 'solid' : 'line'"></PrimaryIconButton>
@@ -66,7 +66,7 @@
                     <div class="shrink-0 relative">
                         <PrimaryIconButton
                             iconSize="icon-small"
-                            v-on:click.stop="openReactionsPicker"
+                            :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker"
                             buttonColor="text-lab-sc"
                             iconName="face-smile"
                             iconType="line"></PrimaryIconButton>
@@ -104,7 +104,7 @@
         <div v-if="! commentData.deleted && ! preview" class="absolute top-2 right-2.5 leading-none">
             <div class="relative">
                 <div class="opacity-30 hover:opacity-100">
-                    <DropdownButton v-on:click.stop="toggleMainDropdown"></DropdownButton>
+                    <DropdownButton :aria-label="$t('pages.comment_actions')" v-on:click.stop="toggleMainDropdown"></DropdownButton>
                 </div>
                 <div class="absolute top-full right-0 z-50" v-if="state.isDropdownOpen">
                     <DropdownMenu v-outside-click="toggleMainDropdown" v-on:click="toggleMainDropdown">

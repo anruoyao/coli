@@ -553,6 +553,11 @@ const Router = createRouter({
                     name: 'profile_info'
                 },
                 {
+                    path: 'works',
+                    component: () => import('@D/views/profile/parts/tabs/ProfileWorks.vue'),
+                    name: 'profile_works'
+                },
+                {
                     path: 'collections',
                     component: function() {
                         return import('@D/views/profile/parts/tabs/ProfileCollections.vue');
@@ -617,6 +622,7 @@ const GUEST_ALLOWED_ROUTES = new Set([
     'explore_cosplay',
     'collections_user',
     'profile_collections',
+    'profile_works',
 ]);
 
 Router.beforeEach(async (to) => {

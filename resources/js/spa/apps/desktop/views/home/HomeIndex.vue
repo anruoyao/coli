@@ -1,146 +1,39 @@
 <template>
-    <SidedContentLayout>
-        <template v-slot:content>
-            <TimelineContainer>
-                <HomeHeader v-if="! authStore.isGuest"></HomeHeader>
-
-                <!-- 登录用户：关注 / 推荐切换 -->
-                <template v-if="! authStore.isGuest">
-                    <div class="grid grid-cols-2">
-                        <div role="tab" v-bind:class="['cursor-pointer w-full flex-1 text-center overflow-hidden truncate leading-4 text-par-m px-3 py-5', (state.activeTab === 0 ? 'active-tab-link' : '')]" v-on:click="switchTab(0)">
-                            <span v-bind:class="['font-semibold', (state.activeTab === 0 ? 'text-lab-pr2' : 'text-lab-sc')]">
-                                {{ $t('labels.following') }}
-                            </span>
-                        </div>
-                        <div role="tab" v-bind:class="['cursor-pointer w-full flex-1 text-center overflow-hidden truncate leading-4 text-par-m px-3 py-5', (state.activeTab === 1 ? 'active-tab-link' : '')]" v-on:click="switchTab(1)">
-                            <span v-bind:class="['font-semibold', (state.activeTab === 1 ? 'text-lab-pr2' : 'text-lab-sc')]">
-                                {{ $t('labels.for_you') }}
-                            </span>
-                        </div>
-                    </div>
-                    <Border></Border>
-
-                    <div class="block" v-if="state.isLoading">
-                        <TimelinePublicationSkeleton v-for="i in 3" v-bind:key="i"></TimelinePublicationSkeleton>
-                    </div>
-                    <div class="block" v-else>
-                        <div class="pb-4 px-4">
-                            <StoriesFeed></StoriesFeed>
-                        </div>
-                        <Border></Border>
-                        <div class="block">
-                            <PublicationEditorTrigger></PublicationEditorTrigger>
-                        </div>
-                        <Border></Border>
-
-                        <!-- 全局置顶帖：关注 / 推荐两个标签页均置顶展示 -->
-                        <template v-if="globalPinnedPosts.length">
-                            <TimelinePublication
-                                v-for="pinnedPostData in globalPinnedPosts"
-                                v-bind:postData="pinnedPostData"
-                                v-bind:isPinned="true"
-                                v-on:delete="handlePostDelete(pinnedPostData)"
-                            v-bind:key="pinnedPostData.hash_id"></TimelinePublication>
-                        </template>
-
-                        <template v-if="state.activeTab === 0">
-                            <FeedUpdate v-if="timelineNewPosts.length" v-bind:posts="timelineNewPosts" v-on:click="applyTimelineUpdate"></FeedUpdate>
-                            <div v-if="timelinePosts.length">
-                                <TimelinePublication
-                                    v-for="postData in timelinePosts"
-                                    v-bind:postData="postData"
-                                    v-on:delete="handlePostDelete(postData)"
-                                v-bind:key="postData.hash_id"></TimelinePublication>
-
-                                <div v-if="state.isLoadingContent">
-                                    <div class="flex justify-center my-4">
-                                        <div class="colibri-primary-animation"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div v-else>
-                                <div class="block py-72">
-                                    <p class="text-lab-sc text-par-s text-center">
-                                        {{ $t('empty_state.home.posts') }}
-                                    </p>
-                                </div>
-                            </div>
-                        </template>
-
-                        <template v-else>
-                            <div v-if="state.isRecommendLoading">
-                                <TimelinePublicationSkeleton v-for="i in 3" v-bind:key="i"></TimelinePublicationSkeleton>
-                            </div>
-                            <template v-else>
-                                <FeedUpdate v-if="recommendedNewPosts.length" v-bind:posts="recommendedNewPosts" v-on:click="applyRecommendedUpdate"></FeedUpdate>
-                                <div v-if="recommendedPosts.length">
-                                    <TimelinePublication
-                                        v-for="postData in recommendedPosts"
-                                        v-bind:postData="postData"
-                                        v-on:delete="handlePostDelete(postData)"
-                                    v-bind:key="postData.id"></TimelinePublication>
-
-                                    <div v-if="state.isLoadingContent">
-                                        <div class="flex justify-center my-4">
-                                            <div class="colibri-primary-animation"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div v-else>
-                                    <div class="block py-72">
-                                        <p class="text-lab-sc text-par-s text-center">
-                                            {{ $t('empty_state.empty') }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </template>
-                        </template>
-                    </div>
-                </template>
-
-                <!-- 访客：仅精选公开流（无 tabs、故事、编辑器、置顶） -->
-                <template v-else>
-                    <Border></Border>
-                    <div class="block" v-if="guestState.isLoading">
-                        <TimelinePublicationSkeleton v-for="i in 4" v-bind:key="i"></TimelinePublicationSkeleton>
-                    </div>
-                    <div v-else>
-                        <div v-if="guestPosts.length">
-                            <TimelinePublication
-                                v-for="postData in guestPosts"
-                                v-bind:key="'g_'+postData.hash_id"
-                                v-bind:postData="postData">
-                            </TimelinePublication>
-
-                            <div v-if="guestState.isLoadingContent">
-                                <div class="flex justify-center my-4">
-                                    <div class="colibri-primary-animation"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <div class="block py-72">
-                                <p class="text-lab-sc text-par-s text-center">
-                                    {{ $t('empty_state.empty') }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-            </TimelineContainer>
+    <SidedContentLayout><template #content><TimelineContainer class="night-page night-page--desktop night-home">
+        <HomeSpotlight :posts="authStore.isGuest ? guestPosts : [...globalPinnedPosts, ...recommendedPosts, ...timelinePosts]" :loading="authStore.isGuest ? guestState.isLoading : state.isLoading" />
+        <template v-if="!authStore.isGuest">
+            <HomeHeader />
+            <div class="night-feed-tabs" :aria-label="$t('pages.feed')">
+                <button type="button" :aria-pressed="state.activeTab === 0" @click="switchTab(0)">{{ $t('labels.following') }}</button>
+                <button type="button" :aria-pressed="state.activeTab === 1" @click="switchTab(1)">{{ $t('labels.for_you') }}</button>
+            </div>
+            <div class="px-4 py-4"><StoriesFeed /></div>
+            <PublicationEditorTrigger />
+            <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton v-for="item in 3" :key="item" /></template>
+            <template v-else>
+                <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
+                <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
+                <TimelinePublication v-for="post in activePosts" :key="post.hash_id" :postData="post" @delete="handlePostDelete(post)" />
+                <DsEmptyState v-if="!activePosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
+                    <RouterLink :to="{ name: 'explore_cosplay' }" class="ds-button ds-button--secondary">{{ $t('cosplay.characters') }}</RouterLink>
+                </DsEmptyState>
+            </template>
         </template>
-
-        <!-- 登录用户侧栏推荐；访客不展示侧栏推荐位 -->
-        <template v-if="! authStore.isGuest" v-slot:sidebar>
-            <FollowRecommendationList></FollowRecommendationList>
-
-            <AdGridItem></AdGridItem>
+        <template v-else>
+            <TimelinePublicationSkeleton v-if="guestState.isLoading" />
+            <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
+            <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
         </template>
-    </SidedContentLayout>
-    <ScrollTopButton></ScrollTopButton>
+        <div v-if="feedError" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="retryFeed">{{ $t('cosplay.retry') }}</DsButton></div>
+        <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
+            <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePosts">{{ $t('cosplay.load_more') }}</DsButton>
+        </div>
+    </TimelineContainer></template><template v-if="!authStore.isGuest" #sidebar><FollowRecommendationList /><AdGridItem /></template></SidedContentLayout><ScrollTopButton />
 </template>
 
 <script>
+    import HomeSpotlight from '@/kernel/vue/components/pages/HomeSpotlight.vue';
+    import { DsButton, DsEmptyState } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, onMounted, onUnmounted, computed } from 'vue';
     import { useTimelineStore } from '@D/store/timeline/timeline.store.js';
     import { useGuestFeedStore } from '@D/store/timeline/guest-feed.store.js';
@@ -167,12 +60,13 @@
     export default defineComponent({
         setup: function() {
             const state = reactive({
-                isLoading: false,
+                isLoading: true,
                 isLoadingContent: false,
                 noMoreContent: false,
                 isUpdating: false,
                 activeTab: 0,
                 isRecommendLoading: false,
+                error: false,
                 noMoreRecommend: false,
                 filter: {
                     page: 1
@@ -181,7 +75,7 @@
 
             // 访客加载状态
             const guestState = reactive({
-                isLoading: false,
+                isLoading: true,
                 isLoadingContent: false,
                 noMore: false,
             });
@@ -218,10 +112,16 @@
             const guestPosts = computed(() => {
                 return guestFeedStore.posts;
             });
+            const activePosts = computed(() => state.activeTab === 0 ? timelinePosts.value : recommendedPosts.value);
+            const activeUpdates = computed(() => state.activeTab === 0 ? timelineNewPosts.value : recommendedNewPosts.value);
+            const displayedPosts = computed(() => authStore.isGuest ? guestPosts.value : activePosts.value);
+            const hasMore = computed(() => authStore.isGuest ? !guestState.noMore : state.activeTab === 0 ? !state.noMoreContent : !state.noMoreRecommend);
+
 
             onMounted(async () => {
                 // 访客：只加载公开精选流
                 if (authStore.isGuest) {
+                    state.isLoading = false;
                     guestState.isLoading = true;
 
                     await guestFeedStore.initialLoad();
@@ -233,7 +133,10 @@
 
                 state.isLoading = true;
 
-                await timelineStore.initialLoad();
+                await Promise.allSettled([
+                    timelineStore.initialLoad(),
+                    recommendedPosts.value.length ? Promise.resolve() : explorePostsStore.fetchPosts()
+                ]);
 
                 pinsStore.fetchGlobalPins();
 
@@ -291,15 +194,45 @@
                 colibriEventBus.off('auth:login-succeeded', onLoginSucceeded);
 			});
 
+            const retryFeed = async () => {
+                state.error = false;
+                const activePosts = authStore.isGuest ? guestPosts.value : state.activeTab === 0 ? timelinePosts.value : recommendedPosts.value;
+                if (activePosts.length) {
+                    guestState.noMore = false;
+                    state.noMoreContent = false;
+                    state.noMoreRecommend = false;
+                    guestFeedStore.error = false;
+                    explorePostsStore.error = false;
+                    await loadMorePosts();
+                    return;
+                }
+                state.isLoading = true;
+                try {
+                    if (authStore.isGuest) {
+                        guestState.noMore = false;
+                        await guestFeedStore.initialLoad();
+                    } else if (state.activeTab === 0) {
+                        state.noMoreContent = false;
+                        await timelineStore.initialLoad();
+                    } else await loadRecommended();
+                } catch {
+                    state.error = true;
+                } finally {
+                    state.isLoading = false;
+                }
+            };
+
             const loadRecommended = async () => {
                 state.isRecommendLoading = true;
 
+                state.error = false;
                 explorePostsStore.resetFilter();
 
                 const hasPosts = recommendedPosts.value.length;
 
                 if(! hasPosts) {
-                    await explorePostsStore.fetchPosts();
+                    try { await explorePostsStore.fetchPosts(); }
+                    catch { state.error = true; }
                 }
 
                 state.isRecommendLoading = false;
@@ -318,13 +251,15 @@
             };
 
             const loadMorePosts = async () => {
+                if (state.isLoading || state.isRecommendLoading || guestState.isLoading) return;
 				try {
 					// 访客：精选流下一页
 					if (authStore.isGuest) {
 						if (! guestState.isLoadingContent && ! guestState.noMore && guestPosts.value.length) {
 							guestState.isLoadingContent = true;
 
-							guestState.noMore = ! await guestFeedStore.loadNextPage();
+							const hasMore = await guestFeedStore.loadNextPage();
+                            guestState.noMore = !guestFeedStore.error && !hasMore;
 
 							guestState.isLoadingContent = false;
 						}
@@ -346,9 +281,7 @@
 									state.noMoreContent = true;
 								}
 							}).catch((error) => {
-								if(error.response) {
-									state.noMoreContent = true;
-								}
+                                state.error = true;
 							});
 
 							state.isLoadingContent = false;
@@ -360,21 +293,31 @@
 
 							explorePostsStore.filter.page += 1;
 
-							state.noMoreRecommend = (! await explorePostsStore.loadMorePosts());
+							const hasMore = await explorePostsStore.loadMorePosts();
+                            state.noMoreRecommend = !explorePostsStore.error && !hasMore;
 
 							state.isLoadingContent = false;
 						}
 					}
 				} catch (error) {
-					console.log(error);
-				}
-			}
+                    state.error = true;
+                } finally {
+                    state.isLoadingContent = false;
+                    guestState.isLoadingContent = false;
+                }
+            }
+
+            const feedError = computed(() => state.error || (authStore.isGuest ? guestFeedStore.error : (state.activeTab === 0 ? timelineStore.error : explorePostsStore.error)));
 
             useInfiniteScroll({
-                callback: loadMorePosts
+                callback: () => { if (!feedError.value) loadMorePosts(); }
             });
 
             return {
+                activePosts, activeUpdates, displayedPosts, hasMore,
+                retryFeed,
+                feedError,
+                loadMorePosts,
                 authStore: authStore,
                 guestState: guestState,
                 guestPosts: guestPosts,
@@ -399,6 +342,7 @@
             };
         },
         components: {
+            HomeSpotlight, DsButton, DsEmptyState,
             StoriesFeed: StoriesFeed,
             TimelinePublication: TimelinePublication,
             PublicationEditorTrigger: PublicationEditorTrigger,

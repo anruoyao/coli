@@ -1,9 +1,9 @@
 <template>
 	<div class="w-full overflow-x-auto hidden-scroll flex gap-px items-center">
-		<div v-for="mediaItem in postMedia"
+		<div v-for="mediaItem in postMedia" :key="mediaItem.id"
 			v-bind:class="[width, (mediaItem.deleted ? 'opacity-20' : '')]"
 		class="shrink-0 relative aspect-square bg-fill-tr overflow-hidden">
-			<img v-bind:src="mediaItem.source_url" class="size-full object-cover">
+			<img width="400" height="400" loading="lazy" decoding="async" :alt="$t('pages.upload_preview')" v-bind:src="mediaItem.source_url" class="size-full object-cover">
 
 			<div v-if="! mediaItem.deleted" class="absolute top-3 right-3 inline-block z-10">
 				<MediaDeleteButton v-on:click="$emit('delete', mediaItem)"></MediaDeleteButton>

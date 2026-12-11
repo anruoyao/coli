@@ -1,5 +1,5 @@
 <template>
-    <div class="flex pl-11 pr-3 pb-1">
+    <div class="night-comment-replies flex pl-11 pr-3 pb-1">
         <!-- 层级关系竖线 -->
         <div aria-hidden="true" class="w-[2.5px] shrink-0 rounded-full bg-brand-900/30 self-stretch my-1 mr-2"></div>
 
@@ -18,7 +18,7 @@
                         v-on:delete="(id) => $emit('delete', id)"></Comment>
                     </div>
                     <button type="button" class="flex items-center text-par-s font-semibold text-brand-900 leading-none pt-1 pb-0.5 px-0.5 active:opacity-70"
-                        v-on:click="$emit('toggle')">
+                        :aria-expanded="thread.expanded" v-on:click="$emit('toggle')">
                         {{ thread.total > thread.previews.length
                             ? $t('labels.total_replies', {n: thread.total})
                             : $t('labels.expand_replies') }}
@@ -29,7 +29,7 @@
                 <!-- 展开态：常驻收起头部 + 有界独立滚动列表 -->
                 <div v-else class="ct-fade-in">
                     <button type="button" class="w-full flex items-center gap-2 px-3 pt-2 pb-1 text-par-s font-semibold text-brand-900 leading-none active:opacity-70"
-                        v-on:click="$emit('toggle')">
+                        :aria-expanded="thread.expanded" v-on:click="$emit('toggle')">
                         <span>{{ $t('labels.all_replies', {n: thread.total}) }}</span>
                         <span class="ml-auto inline-flex items-center">
                             {{ $t('labels.collapse_replies') }}

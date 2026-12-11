@@ -1,5 +1,5 @@
 <template>
-    <div class="relative border-b border-b-bord-tr last:border-none">
+    <div :class="{ 'night-post-content': detail }" class="night-publication relative border-b border-b-bord-tr last:border-none">
         <div class="absolute overflow-hidden top-4 left-4">
             <AvatarSmall v-bind:avatarSrc="postData.relations.user.avatar_url" ></AvatarSmall>
         </div>
@@ -28,7 +28,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="max-w-full">
+                <div class="night-publication-body max-w-full">
                     <template v-if="postHasContent">
                         <div class="overflow-hidden mb-4">
                             <div v-if="postData.meta.is_translatable" class="leading-none mb-1">
@@ -52,9 +52,9 @@
                     <div v-if="postData.meta.is_ai_generated" class="overflow-hidden mb-3">
                         <AiGeneratedLabel></AiGeneratedLabel>
                     </div>
-                    <div class="overflow-hidden mb-2" v-if="postHasMedia">
+                    <div class="night-publication-media overflow-hidden mb-2" v-if="postHasMedia">
                         <template v-if="PostTypeUtils.isImage(postData.type)">
-                            <div v-on:click="lightboxImages" class="block cursor-pointer rounded-2xl overflow-hidden border border-bord-card">
+                            <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="block cursor-pointer rounded-2xl overflow-hidden border border-bord-card">
                                 <PublicationImage v-bind:key="postData.hash_id" v-bind:isSensitive="isSensitive" v-bind:postMedia="postMedia"></PublicationImage>
                             </div>
                         </template>
@@ -97,13 +97,13 @@
                             <div class="shrink-0 relative leading-zero">
                                 <PrimaryIconButton
                                     iconSize="icon-normal"
-                                    v-on:click.stop="toggleLike"
+                                    :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                                     v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr'"
                                     iconName="heart-rounded"
                                     v-bind:iconType="postLiked ? 'solid' : 'line'"></PrimaryIconButton>
                             </div>
                             <div class="shrink-0 relative leading-zero">
-                                <PrimaryIconButton iconSize="icon-normal" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
+                                <PrimaryIconButton iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
                                 <PrimaryTransition v-if="state.isReactionPickerOpen">
                                     <div class="absolute left-0 bottom-8 origin-top-left z-20">
                                         <ReactionsPicker
@@ -114,7 +114,7 @@
                             </div>
 
                             <div class="shrink-0 leading-zero relative">
-                                <PrimaryIconButton v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
+                                <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
 								<PrimaryTransition v-if="state.isSharePostOpen">
 									<div class="absolute left-0 bottom-8 origin-top-left z-20">
 										<PublicationShare v-outside-click="cancelSharePost" v-on:click.stop="cancelSharePost" v-bind:postLink="postLink"></PublicationShare>
@@ -163,7 +163,7 @@
         <div class="absolute top-2 right-2.5">
             <div class="relative leading-none">
                 <div class="opacity-30 hover:opacity-100">
-                    <DropdownButton v-on:click.stop="toggleMenu"></DropdownButton>
+                    <DropdownButton :aria-label="$t('pages.post_actions')" v-on:click.stop="toggleMenu"></DropdownButton>
                 </div>
 
                 <div class="absolute top-full right-0 z-50" v-if="state.isMenuOpen">
@@ -258,6 +258,7 @@
 
     export default defineComponent({
         props: {
+            detail: Boolean,
             isPinned: {
                 type: Boolean,
                 default: false

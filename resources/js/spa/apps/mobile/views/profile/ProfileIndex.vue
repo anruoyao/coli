@@ -1,11 +1,13 @@
 <template>
+    <div class="night-page night-page--mobile night-profile">
 	<template v-if="state.isLoading">
 		<HeaderSkeleton></HeaderSkeleton>
 	</template>
+    <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchProfile">{{ $t('cosplay.retry') }}</DsButton></div>
 	<template v-else>
-		<div class="pt-4 mb-2">
-			<div class="mb-4 px-4">
-				<ProfileControls></ProfileControls>
+		<div class="night-profile-header">
+			<div class="px-4 py-3">
+				<ProfileControls :key="profileData.id"></ProfileControls>
 			</div>
 			<ProfileAvatar></ProfileAvatar>
 		</div>
@@ -24,28 +26,18 @@
 		</div>
 
 		<div v-if="! state.isLoading" class="block sticky top-0 bg-bg-pr z-20">
-			<ContentTabs>
-				<TabsLink v-bind:link="{ name: 'profile_posts' }">
-					{{ $t('labels.posts') }}
-				</TabsLink>
-				<TabsLink v-bind:link="{ name: 'profile_media' }">
-					{{ $t('labels.media') }}
-				</TabsLink>
-				<TabsLink v-if="! authStore.isGuest" v-bind:link="{ name: 'profile_info' }">
-					{{ $t('labels.info') }}
-				</TabsLink>
-				<TabsLink v-bind:link="{ name: 'profile_collections' }">
-					{{ $t('collection.title') }}
-				</TabsLink>
-			</ContentTabs>
+            <ProfileTabs :guest="authStore.isGuest" />
 		</div>
 		<div class="block border-t border-t-bord-pr">
-			<RouterView></RouterView>
+			<RouterView :key="$route.fullPath + profileData.id"></RouterView>
 		</div>
 	</template>
+    </div>
 </template>
 
 <script>
+    import DsButton from '@/kernel/vue/components/design/DsButton.vue';
+    import ProfileTabs from '@/kernel/vue/components/pages/ProfileTabs.vue';
 	import { defineComponent, computed, ref, watch, provide, onMounted, onUnmounted, reactive } from 'vue';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -58,8 +50,6 @@
 	import ProfileControls from '@M/views/profile/parts/controls/ProfileControls.vue';
 	import ProfileOverview from '@M/views/profile/parts/ProfileOverview.vue';
 	import ProfileMetrics from '@M/views/profile/parts/ProfileMetrics.vue';
-	import ContentTabs from '@M/components/general/tabs/content/ContentTabs.vue';
-    import TabsLink from '@M/components/general/tabs/content/parts/TabsLink.vue';
 	import DropdownButton from '@M/components/general/dropdowns/DropdownButton.vue';
 	import ProfileActions from '@M/views/profile/parts/controls/ProfileActions.vue';
 
@@ -71,19 +61,21 @@
 			const authStore = useAuthStore();
 
 			const state = reactive({
-				isLoading: true
+				isLoading: true,
+                error: false
 			});
 
 			const profileId = ref(props.id);
 
 			watch(() => { return route.params.id; }, () => {
-				if(route.params.id !== profileId.value) {
+				if(route.params.id && route.params.id !== profileId.value) {
 					profileId.value = route.params.id;
 					fetchProfile();
 				}
 			});
 
-			const profileData = ref({});
+            const profileData = ref({});
+            let profileGeneration = 0;
 
 			provide('profileData', profileData);
 
@@ -94,7 +86,9 @@
             });
 
 			const fetchProfile = async () => {
+                const token = ++profileGeneration;
 				state.isLoading = true;
+                state.error = false;
 
 				// 访客走访客 profile 端点（路径参数 username），登录用户走原端点
 				const request = authStore.isGuest
@@ -102,8 +96,13 @@
 					: colibriAPI().userProfile().params({ id: props.id }).getFrom('profile');
 
 				await request.then(function(response) {
+                    if (token !== profileGeneration) return;
                     profileData.value = response.data.data;
                 }).catch(function(error) {
+                    if (token !== profileGeneration) return;
+                    state.isLoading = false;
+                    state.error = true;
+                    if (error.response?.status !== 404) return;
                     router.push({
                         name: 'error_404',
                         params: {
@@ -114,8 +113,8 @@
                     });
                 });
 
-				state.isLoading = false;
-			};
+                if (token === profileGeneration) state.isLoading = false;
+            };
 
 			// 访客登录成功后：无刷新以登录态重新加载主页
 			const onLoginSucceeded = function() {
@@ -125,23 +124,24 @@
 			colibriEventBus.on('auth:login-succeeded', onLoginSucceeded);
 
 			onUnmounted(function() {
+                profileGeneration++;
 				colibriEventBus.off('auth:login-succeeded', onLoginSucceeded);
 			});
 
 			return {
+                fetchProfile,
 				authStore: authStore,
 				state: state,
 				profileData: profileData
 			};
 		},
 		components: {
+            ProfileTabs, DsButton,
 			HeaderSkeleton: HeaderSkeleton,
 			ProfileAvatar: ProfileAvatar,
 			ProfileBio: ProfileBio,
 			ProfileOverview: ProfileOverview,
 			ProfileMetrics: ProfileMetrics,
-			ContentTabs: ContentTabs,
-			TabsLink: TabsLink,
 			ProfileActions: ProfileActions,
 			DropdownButton: DropdownButton,
 			ProfileControls: ProfileControls

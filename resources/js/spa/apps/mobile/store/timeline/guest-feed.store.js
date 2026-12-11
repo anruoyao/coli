@@ -11,6 +11,7 @@ const useGuestFeedStore = defineStore('mobile_guest_feed_store', {
     state: function() {
         return {
             posts: [],
+            error: false,
             filter: {
                 page: 1,
             },
@@ -18,6 +19,7 @@ const useGuestFeedStore = defineStore('mobile_guest_feed_store', {
     },
     actions: {
         initialLoad: async function() {
+            this.error = false;
             if (this.posts.length) return;
 
             try {
@@ -25,10 +27,12 @@ const useGuestFeedStore = defineStore('mobile_guest_feed_store', {
 
                 this.posts = response.data.data;
             } catch (error) {
+                this.error = true;
                 this.posts = [];
             }
         },
         loadNextPage: async function() {
+            this.error = false;
             this.filter.page += 1;
 
             try {
@@ -42,6 +46,7 @@ const useGuestFeedStore = defineStore('mobile_guest_feed_store', {
 
                 return content.length > 0;
             } catch (error) {
+                this.error = true;
                 this.filter.page -= 1;
 
                 return false;

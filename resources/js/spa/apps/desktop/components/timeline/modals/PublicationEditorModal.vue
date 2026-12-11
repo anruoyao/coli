@@ -1,7 +1,7 @@
 <template>
-    <ContentModal v-if="state.isOpen" v-on:close="closeEditor">
-        <PublicationEditor></PublicationEditor>
-    </ContentModal>
+    <DsModal v-if="state.isOpen" :model-value="state.isOpen" :title="$t('editor.new_post')" :close-label="$t('pages.close')" @close="closeEditor">
+        <PublicationEditor />
+    </DsModal>
 </template>
 
 <script>
@@ -10,7 +10,7 @@
 
     import { usePostEditorStore } from '@D/store/timeline/editor.store.js';
 
-    import ContentModal from '@D/components/general/modals/ContentModal.vue';
+    import DsModal from '@/kernel/vue/components/design/DsModal.vue';
     import PublicationEditor from '@D/components/timeline/editor/PublicationEditor.vue';
 
     export default defineComponent({
@@ -61,7 +61,7 @@
             };
         },
         components: {
-            ContentModal: ContentModal,
+            DsModal,
             PublicationEditor: PublicationEditor
         }
     });

@@ -26,3 +26,17 @@
 - Root, admin, and moderator accounts manage entries under `/api/v1/admin/series` and `/api/v1/admin/characters`. `PATCH /{id}` replaces `aliases` when supplied. `POST /{id}/merge` accepts `target_id`, transfers works and the source name, slug, and aliases, and soft deletes the source. Series merges also transfer characters. Character merges deduplicate followers and apply the target series to moved works when the target has one. Assigning a character to a series also updates its works.
 - The forward-only migration seeds six credit roles so post validation works after `migrate --force`. Catalog covers and avatars reference visible, processed images from active, non-sensitive posts by active authors.
 - Verification uses the configured MySQL database with rolled-back test transactions because the current database account cannot access the `testing` database. Runtime-only overrides select array cache and sessions and disable request logging for these checks.
+
+### D-Design · P03 · 2026-12-12
+
+- 方向一「影像档案馆」以大幅作品、细线分区、紫青点缀组织角色与制作档案。
+- 方向二「夜间编辑部」以横向专题、紧凑标题、杂志留白突出合集策展。
+- 方向三「创作工作台」以分区工具栏、结构化字段、清晰状态突出发布协作。
+- 选定「影像档案馆」。复用 P02 的暗色优先 tokens、按钮、输入框、Tab、骨架屏和空态组件，使用真实 API 作品与合集封面，采用小圆角与细线布局。
+- Desktop 与 mobile 保留各自入口和现有交互逻辑，共享影像展示、检索与档案组件。以 375px 为移动基线，宽屏增加影像留白和侧栏信息密度。
+- 保留已有路由、关注、互动、评论、合集和编辑发布协议。草稿保存使用现有草稿机制，并为当前浏览器补充文字与 cosplay 字段恢复。
+
+- P03 实现以服务端检索支持内容类型、角色、IP 和排序，并将筛选写入 URL。角色作品沿用个人主页分页协议，新增 works Tab。桌面发布沿用弹窗入口，并复用 DsModal 的焦点管理，移动端使用分区发布页。
+- 草稿中的文字、cosplay 字段和标记按账号保存在当前浏览器，媒体继续由原有服务端草稿持有。
+- 验证发现 P02 已有的 `2026_12_12_000002_add_cosplay_catalog_management` 仍为 pending，已执行其 up 方法，为 catalog 加入已有代码依赖的 SEO、featured_order 和 moderation 字段。
+- P03 回归使用现有配置数据库和回滚事务，缓存与 session 仅通过进程环境切换为 array。

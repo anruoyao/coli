@@ -1,5 +1,5 @@
 <template>
-    <div class="base-publication min-h-40 border-b border-b-bord-tr">
+    <div :class="{ 'night-post-content': detail }" class="night-publication base-publication min-h-40 border-b border-b-bord-tr">
         <div class="pt-4 max-w-full">
             <div class="flex overflow-hidden mb-2 px-4">
                 <div class="flex-1 pr-2">
@@ -8,12 +8,12 @@
                 <div class="shrink-0">
                     <div class="relative leading-none">
                         <div class="opacity-30 hover:opacity-100">
-                            <DropdownButton v-on:click.stop="state.mainMenu.open"></DropdownButton>
+                            <DropdownButton :aria-label="$t('pages.post_actions')" v-on:click.stop="state.mainMenu.open"></DropdownButton>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="max-w-full">
+            <div class="night-publication-body max-w-full">
                 <template v-if="postHasContent">
                     <div class="overflow-hidden mb-4 px-4">
                         <PublicationText v-bind:key="postContent" v-bind:postContent="postContent"></PublicationText>
@@ -29,9 +29,9 @@
                 <div v-if="postData.meta.is_ai_generated" class="overflow-hidden mb-3 px-4">
                     <AiGeneratedLabel></AiGeneratedLabel>
                 </div>
-                <div class="mb-2" v-if="PostTypeUtils.isMedia(postData.type)">
+                <div class="night-publication-media mb-2" v-if="PostTypeUtils.isMedia(postData.type)">
                     <template v-if="PostTypeUtils.isImage(postData.type)">
-                        <div v-on:click="lightboxImages" class="cursor-pointer">
+                        <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="cursor-pointer">
                             <PublicationImage v-bind:isSensitive="isSensitive" v-bind:key="postData.hash_id" v-bind:postMedia="postMedia"></PublicationImage>
                         </div>
                     </template>
@@ -73,7 +73,7 @@
                     <div class="flex items-center gap-1.5">
                         <div class="shrink-0 relative leading-zero">
                             <PrimaryIconButton
-                                v-on:click.stop="toggleLike"
+                                :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                                 v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr2'"
                                 iconName="heart-rounded"
                                 v-bind:iconType="postLiked ? 'solid' : 'line'"
@@ -81,15 +81,15 @@
                             ></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 relative leading-zero">
-                            <PrimaryIconButton v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
+                            <PrimaryIconButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 leading-zero relative">
-                            <PrimaryIconButton v-on:click.stop="state.shareMenu.open" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
+                            <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="state.shareMenu.open" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 leading-zero relative">
                             <div class="inline-flex items-center">
                                 <PrimaryIconButton
-                                    v-on:click.stop="openCommentsMenu"
+                                    :aria-label="$t('labels.comments')" v-on:click.stop="detail ? scrollToComments() : openCommentsMenu()"
                                     buttonColor="text-lab-pr2"
                                     iconSize="6"
                                     iconName="message-circle-02"
@@ -223,6 +223,7 @@
 
     export default defineComponent({
         props: {
+            detail: Boolean,
             isPinned: {
                 type: Boolean,
                 default: false
@@ -325,6 +326,7 @@
                 state: state,
                 openReactionMenu: openReactionMenu,
                 openCommentsMenu: openCommentsMenu,
+                scrollToComments: () => document.getElementById('post-comments')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }),
                 postHasContent: computed(() => {
                     return postData.value.content.length;
                 }),

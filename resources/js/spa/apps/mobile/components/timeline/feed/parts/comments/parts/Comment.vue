@@ -49,13 +49,13 @@
             <div v-if="! commentData.deleted && ! preview" class="flex items-center gap-1">
                 <PrimaryIconButton
                     iconSize="5"
-                    v-on:click.stop="toggleLike"
+                    :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                     v-bind:buttonColor="commentLiked ? 'text-brand-900' : 'text-lab-sc'"
                     iconName="heart-rounded"
                     v-bind:iconType="commentLiked ? 'solid' : 'line'"></PrimaryIconButton>
                 <PrimaryIconButton
                     iconSize="5"
-                    v-on:click.stop="openReactionsPicker"
+                    :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker"
                     buttonColor="text-lab-sc"
                     iconName="face-smile"
                     iconType="line"></PrimaryIconButton>
@@ -67,7 +67,7 @@
         </div>
 
         <div v-if="! preview" class="absolute top-1 right-4 opacity-40 active:opacity-100">
-            <DropdownButton v-on:click="toggleMenu"></DropdownButton>
+            <DropdownButton :aria-label="$t('pages.comment_actions')" v-on:click="toggleMenu"></DropdownButton>
         </div>
     </div>
 

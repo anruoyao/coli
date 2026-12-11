@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="night-comment-thread">
         <Comment
             variant="root"
             v-bind:commentData="thread.root"

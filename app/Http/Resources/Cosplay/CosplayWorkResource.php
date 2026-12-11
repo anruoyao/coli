@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Cosplay;
 
 use App\Http\Resources\Guest\GuestMediaResource;
+use App\Enums\Cosplay\EntryStatus;
 use App\Http\Resources\Guest\GuestUserPreviewResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -16,6 +17,10 @@ class CosplayWorkResource extends JsonResource
             'post_id' => $this->post_id,
             'character_id' => $this->character_id,
             'series_id' => $this->series_id,
+            'character' => $this->character?->status === EntryStatus::ACTIVE
+                ? $this->character->only(['id', 'name', 'slug']) : null,
+            'series' => $this->series?->status === EntryStatus::ACTIVE
+                ? $this->series->only(['id', 'name', 'slug']) : null,
             'costume_version' => $this->costume_version,
             'event_id' => $this->event_id,
             'event_name' => $this->event_name,

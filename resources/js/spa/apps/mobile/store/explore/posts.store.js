@@ -7,6 +7,7 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 		return {
 			updateAttempts: 0,
 			posts: [],
+            error: false,
 			update: [],
 			filter: {
 				page: 1
@@ -23,7 +24,7 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
                 this.update = response.data.data;
             }).catch((error) => {
                 if(error.response) {
-                    state.update = [];
+                    this.update = [];
                 }
             });
         },
@@ -47,11 +48,13 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 			}).sendTo('posts');
 		},
 		fetchPosts: async function() {
+            this.error = false;
 			await this.makeLoadRequest().then((response) => {
 				this.posts = response.data.data;
 			});
 		},
 		loadMorePosts: async function() {
+            this.error = false;
 			return await this.makeLoadRequest().then((response) => {
 				let posts = response.data.data;
 				
@@ -62,6 +65,8 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 
 				return false;
 			}).catch(() => {
+                this.error = true;
+                this.filter.page = Math.max(1, this.filter.page - 1);
 				return false;
 			});
 		},

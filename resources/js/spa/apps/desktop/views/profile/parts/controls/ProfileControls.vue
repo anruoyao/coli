@@ -2,7 +2,7 @@
 	<div class="flex items-center gap-2 leading-none">
 		<div class="w-8 shrink-0 relative">
 			<div class="opacity-30 hover:opacity-100">
-				<DropdownButton v-on:click.stop="toggleMainDropdown"></DropdownButton>
+				<DropdownButton :aria-label="$t('pages.profile_actions')" v-on:click.stop="toggleMainDropdown"></DropdownButton>
 			</div>
 			<div class="absolute top-full right-0 z-50" v-if="state.isDropdownOpen">
                 <DropdownMenu v-outside-click="toggleMainDropdown" v-on:click="toggleMainDropdown">

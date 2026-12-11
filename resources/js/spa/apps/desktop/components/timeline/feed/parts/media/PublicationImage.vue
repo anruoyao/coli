@@ -4,7 +4,9 @@
             <div v-for="imageItem in imageGroup" v-bind:key="imageItem.id" class="overflow-hidden" v-bind:class="[postMedia.length > 1 ? 'mt-0.5' : '' ]">
                 <ProgressiveImageLoader 
                     v-bind:base64Image="imageItem.lqip_base64"
-                    v-bind:src="imageItem.source_url"
+                    :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
+                        v-bind:src="imageItem.source_url"
                     v-bind:isSensitive="isSensitive"
                 class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
             </div>
@@ -14,6 +16,8 @@
                 <div v-for="imageItem in imageGroup" v-bind:key="imageItem.id" class="overflow-hidden max-h-96">
                     <ProgressiveImageLoader 
                         v-bind:base64Image="imageItem.lqip_base64"
+                        :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
                         v-bind:src="imageItem.source_url"
                         v-bind:isSensitive="isSensitive"
                     class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
@@ -29,6 +33,8 @@
 
                     <ProgressiveImageLoader 
                         v-bind:base64Image="imageItem.lqip_base64"
+                        :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
                         v-bind:src="imageItem.source_url"
                         v-bind:isSensitive="isSensitive"
                     class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
@@ -45,6 +51,8 @@
 
                     <ProgressiveImageLoader 
                         v-bind:base64Image="imageItem.lqip_base64"
+                        :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
                         v-bind:src="imageItem.source_url"
                         v-bind:isSensitive="isSensitive"
                     class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
@@ -60,6 +68,8 @@
 
                     <ProgressiveImageLoader 
                         v-bind:base64Image="imageItem.lqip_base64"
+                        :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
                         v-bind:src="imageItem.source_url"
                         v-bind:isSensitive="isSensitive"
                     class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
@@ -73,6 +83,8 @@
 
                     <ProgressiveImageLoader 
                         v-bind:base64Image="imageItem.lqip_base64"
+                        :width="imageItem.metadata?.width || 4"
+                        :height="imageItem.metadata?.height || 5"
                         v-bind:src="imageItem.source_url"
                         v-bind:isSensitive="isSensitive"
                     class="block size-full object-cover max-h-60" alt="Image"></ProgressiveImageLoader>
