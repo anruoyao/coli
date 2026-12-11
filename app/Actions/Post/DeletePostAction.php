@@ -20,6 +20,7 @@ use App\Actions\Media\DeleteMediaAction;
 use App\Enums\Post\PostStatus;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Collection\CollectionMembershipCleanup;
 
 class DeletePostAction
 {
@@ -77,7 +78,7 @@ class DeletePostAction
             'count_publication' => empty($this->postData->ad_id)
                 && in_array($this->postData->status, [PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO], true),
         ];
-        $this->postData->delete();
+        app(CollectionMembershipCleanup::class)->deletePost($this->postData);
     }
 
     /** @param array<int, array{id: int, user_id: int, count_publication: bool}> $deletedPosts */

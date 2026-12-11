@@ -29,6 +29,11 @@ return [
 		'post_mentioned' => '投稿であなたをメンションしました',
 		'story_mentioned' => 'ストーリーであなたをメンションしました',
 	],
+	'collection' => [
+		'published' => 'コレクション「:title」を公開しました',
+		'post_added' => '投稿をコレクション「:title」に追加しました',
+		'followed' => 'コレクション「:title」をフォローしました',
+	],
 	'important' => [
 		'account_linked' => 'あなたのアカウントを自分のアカウントにリンクしました',
 		'post_marked_nsfw' => 'あなたの投稿「:content」はセンシティブコンテンツを含むため、システムによって自動的にマークされました。誤りだと思われる場合は、管理者までお問い合わせください。',

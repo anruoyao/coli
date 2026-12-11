@@ -39,6 +39,7 @@ use App\Models\Post;
 use App\Models\Report;
 use App\Models\StoryView;
 use App\Models\User;
+use App\Services\Collection\CollectionMembershipCleanup;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -121,7 +122,7 @@ class DeleteUserAction
                 Storage::disk(static_storage_disk())->delete($this->userData->cover);
             }
 
-            return $this->userData->delete();
+            return app(CollectionMembershipCleanup::class)->deleteUser($this->userData);
         } catch (Throwable $th) {
             timeline_log($th->getMessage());
         }

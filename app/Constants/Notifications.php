@@ -31,6 +31,10 @@ class Notifications
 
 	public const STORY_MENTIONED = 'story.mentioned';
 
+	public const COLLECTION_PUBLISHED = 'collection.published';
+	public const COLLECTION_POST_ADDED = 'collection.post-added';
+	public const COLLECTION_FOLLOWED = 'collection.followed';
+
 	// Important notifications
 	public const ACCOUNT_LINKED = 'important.account-linked';
 	public const WALLET_DEPOSIT = 'important.wallet-deposit';

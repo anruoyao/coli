@@ -23,6 +23,9 @@ class Table
     public const POST_POLLS = 'post_polls';
     public const USERS = 'users';
     public const POSTS = 'posts';
+    public const COLLECTIONS = 'collections';
+    public const COLLECTION_POST = 'collection_post';
+    public const COLLECTION_FOLLOWERS = 'collection_followers';
     public const NOTIFICATIONS = 'notifications';
     public const BOOKMARKS = 'bookmarks';
     public const DATA_STATS = 'data_stats';

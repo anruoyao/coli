@@ -29,6 +29,11 @@ return [
 		'post_mentioned' => '在帖子中提到了您',
 		'story_mentioned' => '在故事中提到了您',
 	],
+	'collection' => [
+		'published' => '发布了合集“:title”',
+		'post_added' => '将帖子加入了合集“:title”',
+		'followed' => '关注了合集“:title”',
+	],
 	'important' => [
 		'account_linked' => '已将您的账号关联到他们的账号',
 		'post_marked_nsfw' => '您的帖子「:content」因包含敏感内容已被系统自动标记。如认为此为误判，请联系管理员申诉。',

@@ -29,6 +29,11 @@ return [
 		'post_mentioned' => 'has mentioned you in a post',
 		'story_mentioned' => 'has mentioned you in a story',
 	],
+	'collection' => [
+		'published' => 'published the collection ":title"',
+		'post_added' => 'added a post to the collection ":title"',
+		'followed' => 'started following the collection ":title"',
+	],
 	'important' => [
 		'account_linked' => 'has linked your account to their account',
 		'post_marked_nsfw' => 'Your post ":content" has been automatically marked as sensitive content by the system. If you believe this is a mistake, please contact the administrator.',
