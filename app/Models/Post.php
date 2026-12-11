@@ -114,7 +114,7 @@ class Post extends Model
 
     public function quotedPost()
     {
-        return $this->belongsTo(Post::class, 'quote_post_id', 'id');
+        return $this->belongsTo(Post::class, 'quote_post_id', 'id')->where('status', PostStatus::ACTIVE);
     }
 
     public function reports()

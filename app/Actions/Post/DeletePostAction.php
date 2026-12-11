@@ -54,7 +54,7 @@ class DeletePostAction
                 }
             });
 
-        if ($this->postData->quote_post_id) {
+        if ($this->postData->quote_post_id && ($this->postData->status !== PostStatus::DELETED || $this->postData->ad_id)) {
             Post::whereKey($this->postData->quote_post_id)
                 ->where('quotes_count', '>', 0)
                 ->decrement('quotes_count');

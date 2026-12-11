@@ -1,5 +1,5 @@
 @php
-    $displayStatus = $collection->status->value === 'archived' && data_get($collection->settings, 'moderation_action') === 'rejected'
+    $displayStatus = $collection->status->value === 'archived' && $collection->moderation_rejected_at
         ? 'rejected'
         : $collection->status->value;
     $statusVariant = match($displayStatus) {

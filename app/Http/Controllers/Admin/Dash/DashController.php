@@ -2,62 +2,19 @@
 
 namespace App\Http\Controllers\Admin\Dash;
 
-use App\Models\Ad;
-use App\Models\Post;
-use App\Models\User;
-use App\Support\Num;
-use App\Models\Product;
-use App\Models\JobListing;
-use App\Models\StoryFrame;
-use App\Services\User\PresenceService;
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminDashboard;
+use Illuminate\Http\Request;
 
 class DashController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request, AdminDashboard $dashboard)
     {
+        $days = $request->integer('days') === 30 ? 30 : 7;
+
         return view('admin::dash.index', [
-            'metrics' => $this->getMetrics()
+            'days' => $days,
+            'metrics' => $dashboard->metrics($days, $request->user()->can('admin.finance.view')),
         ]);
-    }
-
-    private function getMetrics()
-    {
-        $totalUsers = cache()->remember('admin:dash:total_users', 60, function () {
-            return User::onboarded()->count();
-        });
-
-        $totalPublications = cache()->remember('admin:dash:total_publications', 60, function () {
-            return Post::active()->count();
-        });
-
-        $totalProducts = cache()->remember('admin:dash:total_products', 60, function () {
-            return Product::approved()->count();
-        });
-
-        $totalJobs = cache()->remember('admin:dash:total_jobs', 60, function () {
-            return JobListing::approved()->count();
-        });
-
-        $totalAdvertising = cache()->remember('admin:dash:total_advertising', 60, function () {
-            return Ad::approved()->count();
-        });
-
-        $totalStories = cache()->remember('admin:dash:total_stories', 60, function () {
-            return StoryFrame::active()->count();
-        });
-
-        // 在线用户：Redis O(1) 实时计数（Redis 异常自动降级 DB），不做 60s 缓存
-        $online = app(PresenceService::class)->onlineCounts();
-
-        return [
-            'users' => Num::abbreviate($totalUsers),
-            'publications' => Num::abbreviate($totalPublications),
-            'products' => Num::abbreviate($totalProducts),
-            'jobs' => Num::abbreviate($totalJobs),
-            'advertising' => Num::abbreviate($totalAdvertising),
-            'stories' => Num::abbreviate($totalStories),
-            'online' => $online,
-        ];
     }
 }

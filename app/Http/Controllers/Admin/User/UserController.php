@@ -4,46 +4,17 @@ namespace App\Http\Controllers\Admin\User;
 
 use App\Models\User;
 use App\Enums\User\UserType;
-use App\Enums\User\UserStatus;
 use App\Support\Views\Flash;
 use Illuminate\Http\Request;
 use App\Enums\User\ASRStatus;
 use App\Http\Controllers\Controller;
 use App\Actions\User\DeleteUserAction;
-use App\Events\Admin\User\UserStatusChangedEvent;
+use App\Services\Admin\AdminAudit;
+use App\Services\Admin\AdminReviews;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
-    private $filters = [];
-
-    public function index(Request $request)
-    {
-        $type = $request->string('type')->value;
-        $type = in_array($type, ['all', 'author', 'reader']) ? $type : 'all';
-
-        $this->filters = [
-            'search' => $request->string('search')->value,
-            'type' => $type,
-        ];
-
-        $users = User::onboarded()->when((! empty($this->filters['search'])), function ($query) {
-            $query->where(function($query) {
-                $query->where('first_name', 'like', "%{$this->filters['search']}%")
-                ->orWhere('last_name', 'like', "%{$this->filters['search']}%")
-                ->orWhere('username', 'like', "%{$this->filters['search']}%")
-                ->orWhere('bio', 'like', "%{$this->filters['search']}%")
-                ->orWhere('email', 'like', "%{$this->filters['search']}%");
-            });
-        })->when(($this->filters['type'] != 'all'), function ($query) {
-            $query->where('type', ($this->filters['type'] == 'author') ? UserType::AUTHOR : UserType::READER);
-        })->latest()->paginate(10);
-
-        return view('admin::users.index.index', [
-            'users' => $users,
-            'filters' => $this->filters,
-        ]);
-    }
-
     public function show(int $userId)
     {
         $userData = $this->fetchUserById($userId);
@@ -69,120 +40,74 @@ class UserController extends Controller
     {
         $userData = $this->fetchUserById($userId);
 
-        if(me()->id == $userData->id) {
+        if (me()->id === $userData->id || $userData->isRoot() || $userData->isAdmin()) {
             return redirect()->route('admin.users.index')->with('flashMessage', (new Flash(content: __('admin/flash.user.delete_self')))->get());
         }
 
+        AdminAudit::record('users', 'delete_requested', 'user', $userId);
         (new DeleteUserAction($userData))->execute();
+        abort_if(User::whereKey($userId)->exists(), 409, 'Account deletion did not complete.');
+        AdminAudit::record('users', 'deleted', 'user', $userId);
 
         return redirect()->route('admin.users.index')->with('flashMessage', (new Flash(content: __('admin/flash.user.delete_success')))->get());
     }
 
     public function authorize(int $userId)
     {
-        $userData = $this->fetchUserById($userId);
-
-        $userData->update([
-            'type' => UserType::AUTHOR,
-        ]);
-
-        $userData->authorshipRequest()->delete();
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.authorize_success')))->get());
+        return $this->updateAccount($userId, 'authorize', 'authorize_success', ['type' => UserType::AUTHOR],
+            fn (User $user) => $user->authorshipRequest()->delete());
     }
 
     public function unauthorize(int $userId)
     {
-        $userData = $this->fetchUserById($userId);
-
-        $userData->update([
-            'type' => UserType::READER,
-        ]);
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.unauthorize_success')))->get());
+        return $this->updateAccount($userId, 'unauthorize', 'unauthorize_success', ['type' => UserType::READER]);
     }
 
     public function rejectAuthorization(int $userId)
     {
-        $userData = $this->fetchUserById($userId);
-
-        $userData->update([
-            'type' => UserType::READER,
-        ]);
-
-        $userData->authorshipRequest()->update([
-            'status' => ASRStatus::REJECTED
-        ]);
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.authorize_reject')))->get());
+        return $this->updateAccount($userId, 'reject_authorship', 'authorize_reject', ['type' => UserType::READER],
+            fn (User $user) => $user->authorshipRequest()->update(['status' => ASRStatus::REJECTED]));
     }
 
     public function verify(int $userId)
     {
-        $userData = $this->fetchUserById($userId);
-
-        $userData->update([
-            'verified' => true,
-        ]);
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.verify_success')))->get());
+        return $this->updateAccount($userId, 'verify', 'verify_success', ['verified' => true]);
     }
 
     public function unverify(int $userId)
     {
-        $userData = $this->fetchUserById($userId);
-
-        $userData->update([
-            'verified' => false,
-        ]);
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.unverify_success')))->get());
+        return $this->updateAccount($userId, 'unverify', 'unverify_success', ['verified' => false]);
     }
 
-    /**
-     * 封禁用户：status=blocked + 原因，并通过 Reverb 私有频道推送 main.command(blocked)
-     * 让在线 App 秒级进入封禁页。
-     *
-     * 注意：保留 Sanctum token 不删除 —— 全局 user.status 中间件会拦截该用户所有
-     * API 请求并返回 403 + X-User-Status 头，App 据此展示封禁页且不自动登出
-     * （刷新/重启都不会退回登录页）；解封后原 token 直接恢复可用，App 收到
-     * main.command(active) 实时回到主界面。
-     */
-    public function block(Request $request, int $userId)
+    public function block(Request $request, int $userId, AdminReviews $reviews)
     {
-        $userData = $this->fetchUserById($userId);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+        $applied = $reviews->submit('account_status', ['ids' => [$userId], 'decision' => 'ban', 'reason' => $data['reason'] ?? 'Admin ban']);
 
-        if (me()->id == $userData->id || $userData->isRoot() || $userData->isAdmin()) {
-            return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.block_self')))->get());
-        }
-
-        $reason = $request->string('reason')->value;
-
-        $userData->update([
-            'status' => UserStatus::BLOCKED,
-            'status_reason' => $reason ?: null,
-        ]);
-
-        event(new UserStatusChangedEvent($userData, UserStatus::BLOCKED, $reason));
-
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.block_success')))->get());
+        return redirect()->route('admin.users.overview', $userId)->with('admin_notice', $applied ? 'Account banned.' : 'Submitted for second review.');
     }
 
-    /**
-     * 解封用户：status=active，清空原因，广播 main.command(active) 恢复在线 App。
-     */
-    public function unblock(int $userId)
+    public function unblock(int $userId, AdminReviews $reviews)
     {
-        $userData = $this->fetchUserById($userId);
+        $applied = $reviews->submit('account_status', ['ids' => [$userId], 'decision' => 'unban', 'reason' => 'Admin unban']);
 
-        $userData->update([
-            'status' => UserStatus::ACTIVE,
-            'status_reason' => null,
-        ]);
+        return redirect()->route('admin.users.overview', $userId)->with('admin_notice', $applied ? 'Account unbanned.' : 'Submitted for second review.');
+    }
 
-        event(new UserStatusChangedEvent($userData, UserStatus::ACTIVE, null));
+    private function updateAccount(int $userId, string $action, string $message, array $attributes, ?callable $after = null)
+    {
+        DB::transaction(function () use ($userId, $action, $attributes, $after) {
+            $user = User::onboarded()->lockForUpdate()->findOrFail($userId);
+            abort_if(! me()->isRoot() && ($user->isRoot() || ($user->isAdmin() && ! me()->isAdmin())), 403);
+            $before = $user->only(array_keys($attributes));
+            $user->update($attributes);
+            if ($after) {
+                $after($user);
+            }
+            AdminAudit::record('users', $action, 'user', $userId, ['before' => $before, 'after' => $attributes]);
+        }, 3);
 
-        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.unblock_success')))->get());
+        return redirect()->route('admin.users.show', $userId)->with('flashMessage', (new Flash(content: __('admin/flash.user.'.$message)))->get());
     }
 
     private function fetchUserById(int $userId)

@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Admin\Cashout;
 use App\Enums\Wallet\CashoutStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Cashout;
-use App\Services\Wallet\CashoutService;
-use App\Services\Wallet\WalletService;
+use App\Services\Admin\AdminReviews;
 use App\Support\Views\Flash;
 use Illuminate\Http\Request;
 
@@ -54,53 +53,30 @@ class CashoutController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, int $cashoutId)
+    public function destroy(int $cashoutId, AdminReviews $reviews)
     {
-        $cashoutData = $this->getCashoutData($cashoutId);
-
-        if($cashoutData->status->isPending()) {
-            // Return the amount to the user's wallet.
-
-            (new CashoutService($cashoutData->user))
-                ->returnAmountToWallet($cashoutData->amount);
-        }
-
-        // TODO: Move logic to CashoutService.
-        $cashoutData->delete();
-
-        return redirect()->route('admin.cashouts.index')->with('flashMessage', (new Flash(content: __('admin/flash.cashout.deleted_success')))->get());
+        return $this->decide($reviews, $cashoutId, 'delete', 'deleted_success');
     }
 
-    public function reject(Request $request, int $cashoutId)
+    public function reject(int $cashoutId, AdminReviews $reviews)
     {
-        $cashoutData = $this->getCashoutData($cashoutId);
-
-        if($cashoutData->status->isPending()) {
-            (new CashoutService($cashoutData->user))
-                ->rejectCashout($cashoutId);
-
-            // Return the amount to the user's wallet.
-            (new CashoutService($cashoutData->user))
-                ->returnAmountToWallet($cashoutData->amount);
-
-            return redirect()->route('admin.cashouts.show', $cashoutId)->with('flashMessage', (new Flash(content: __('admin/flash.cashout.rejected_success')))->get());
-        }
-
-        abort(404);
+        return $this->decide($reviews, $cashoutId, 'reject', 'rejected_success');
     }
 
-    public function markAsPaid(Request $request, int $cashoutId)
+    public function markAsPaid(int $cashoutId, AdminReviews $reviews)
     {
-        $cashoutData = $this->getCashoutData($cashoutId);
+        return $this->decide($reviews, $cashoutId, 'paid', 'marked_as_paid_success');
+    }
 
-        if($cashoutData->status->isPending()) {
-            (new CashoutService($cashoutData->user))
-                ->markAsPaid($cashoutId);
-
-            return redirect()->route('admin.cashouts.show', $cashoutId)->with('flashMessage', (new Flash(content: __('admin/flash.cashout.marked_as_paid_success')))->get());
+    private function decide(AdminReviews $reviews, int $id, string $decision, string $message)
+    {
+        $this->getCashoutData($id);
+        if (! $reviews->submit('withdrawal', compact('id', 'decision'))) {
+            return back()->with('admin_notice', 'Submitted for second review.');
         }
+        $destination = $decision === 'delete' ? redirect()->route('admin.cashouts.index') : redirect()->route('admin.cashouts.show', $id);
 
-        abort(404);
+        return $destination->with('flashMessage', (new Flash(content: __('admin/flash.cashout.'.$message)))->get());
     }
 
     private function getCashoutData(int $cashoutId)

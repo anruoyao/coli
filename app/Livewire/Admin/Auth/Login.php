@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Auth;
 
 use App\Enums\User\UserRole;
+use App\Enums\User\UserStatus;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -30,8 +31,10 @@ class Login extends Component
             'authCreds.password' => __('auth.enter_password'),
         ]);
 
-        $userData = User::where('email', $this->authCreds['login'])
-            ->orWhere('username', $this->authCreds['login'])->where('role', UserRole::ADMIN)->first();
+        $login = $this->authCreds['login'];
+        $userData = User::where(fn ($query) => $query->where('email', $login)->orWhere('username', $login))
+            ->whereIn('role', [UserRole::ROOT, UserRole::ADMIN, UserRole::MODERATOR])
+            ->where('status', UserStatus::ACTIVE)->first();
 
         if(! $userData || ! Hash::check($this->authCreds['password'], $userData->password)) {
             $this->addError('authCreds.login', __('auth.failed'));
@@ -44,7 +47,7 @@ class Login extends Component
             request()->session()->regenerate();
         }
 
-        return redirect()->route('admin.dash.index');
+        return redirect()->route($userData->can('admin.dashboard.view') ? 'admin.dash.index' : 'admin.operations.index');
     }
 
     public function render()

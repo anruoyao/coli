@@ -90,9 +90,8 @@ class ConvertAndCompressPostVideo implements ShouldQueue
                 $postMedia->status = MediaStatus::PROCESSED;
                 $postMedia->save();
 
-                $this->postData->status = PostStatus::ACTIVE;
-
-                $this->postData->save();
+                Post::whereKey($this->postData->id)->where('status', PostStatus::PROCESSING_VIDEO)
+                    ->update(['status' => PostStatus::ACTIVE]);
 
                 if(config('logging.debugging.video_process_logging')) {
                     $fileNewExists = file_exists($videoNewAbsLocalPath) ? 'Yes' : 'No';

@@ -2,6 +2,7 @@
 
 @section('pageContent')
     <x-page-title titleText=" {{ $collection->title }}"></x-page-title>
+    @include('admin::operations.enqueue', ['kind' => 'collection', 'entry' => $collection])
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div class="xl:col-span-2 space-y-6">
@@ -116,7 +117,7 @@
                 <div class="mt-5 grid grid-cols-2 gap-3">
                     <div class="rounded-xl bg-fill-fv p-4">
                         <span class="block text-par-s text-lab-sc">{{ __('admin/collections.stats.status') }}</span>
-                        <span class="block mt-1 text-par-m text-lab-pr2 font-medium">{{ __('admin/collections.statuses.' . ($collection->status->value === 'archived' && data_get($collection->settings, 'moderation_action') === 'rejected' ? 'rejected' : $collection->status->value)) }}</span>
+                        <span class="block mt-1 text-par-m text-lab-pr2 font-medium">{{ __('admin/collections.statuses.' . ($collection->status->value === 'archived' && $collection->moderation_rejected_at ? 'rejected' : $collection->status->value)) }}</span>
                     </div>
                     <div class="rounded-xl bg-fill-fv p-4">
                         <span class="block text-par-s text-lab-sc">{{ __('admin/collections.stats.visibility') }}</span>
@@ -178,7 +179,7 @@
                             @csrf
                             <x-ui.buttons.pill size="xs" type="submit" variant="outline" btnText="{{ __('admin/collections.moderation.unpublish') }}"></x-ui.buttons.pill>
                         </form>
-                    @else
+                    @elseif(!$collection->moderation_rejected_at)
                         <form action="{{ route('admin.collections.publish', $collection->id) }}" method="POST">
                             @csrf
                             <x-ui.buttons.pill size="xs" type="submit" variant="outline" btnText="{{ __('admin/collections.moderation.publish') }}"></x-ui.buttons.pill>

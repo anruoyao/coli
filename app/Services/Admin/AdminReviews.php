@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Enums\User\UserRole;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class AdminReviews
+{
+    private const PERMISSIONS = [
+        'moderation' => 'admin.moderation.decide',
+        'account_status' => 'admin.users.manage',
+        'appeal' => 'admin.users.manage',
+        'permissions' => 'admin.permissions.manage',
+        'withdrawal' => 'admin.finance.manage',
+    ];
+
+    public function __construct(
+        private ModerationQueue $moderation,
+        private AccountOperations $accounts,
+        private AdminPermissions $permissions,
+        private WithdrawalOperations $withdrawals,
+    ) {}
+
+    public function submit(string $action, array $data): bool
+    {
+        Gate::authorize(self::PERMISSIONS[$action]);
+
+        return DB::transaction(function () use ($action, $data) {
+            if (! config('admin_operations.dual_review')) {
+                $this->apply($action, $data);
+
+                return true;
+            }
+            $id = DB::table('admin_reviews')->insertGetId([
+                'action' => $action, 'payload' => json_encode($data, JSON_THROW_ON_ERROR),
+                'requester_id' => me()->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            AdminAudit::record('reviews', 'submitted', 'review', $id, ['action' => $action]);
+
+            return false;
+        }, 3);
+    }
+
+    public function pending()
+    {
+        $actions = array_filter(self::PERMISSIONS, fn ($permission) => Gate::allows($permission));
+
+        return DB::table('admin_reviews')->leftJoin('users', 'users.id', '=', 'admin_reviews.requester_id')
+            ->where('state', 'pending')->whereIn('action', array_keys($actions))
+            ->select('admin_reviews.*', 'users.username')->orderBy('admin_reviews.id')->paginate(20);
+    }
+
+    public function resolve(int $id, bool $approve, string $reason): void
+    {
+        DB::transaction(function () use ($id, $approve, $reason) {
+            $query = DB::table('admin_reviews')->where('id', $id);
+            $review = (clone $query)->lockForUpdate()->first();
+            abort_unless($review && $review->state === 'pending', 404);
+            $permission = self::PERMISSIONS[$review->action];
+            Gate::authorize($permission);
+            abort_if($review->requester_id === me()->id, 403, 'A different administrator must review this request.');
+            if ($approve) {
+                $actor = User::active()->find($review->requester_id);
+                abort_unless($actor && $actor->can($permission), 409, 'The requester no longer has permission.');
+                $this->apply($review->action, json_decode($review->payload, true, flags: JSON_THROW_ON_ERROR));
+            }
+            $state = $approve ? 'approved' : 'rejected';
+            $query->update(['state' => $state, 'reviewer_id' => me()->id, 'updated_at' => now()]);
+            AdminAudit::record('reviews', $state, 'review', $id, ['action' => $review->action, 'requester_id' => $review->requester_id, 'reason' => $reason]);
+        }, 3);
+    }
+
+    private function apply(string $action, array $data): void
+    {
+        match ($action) {
+            'moderation' => $this->moderation->decide($data['items'], $data['decision'], $data['level'], $data['category'], $data['reason']),
+            'account_status' => $this->accounts->changeStatus($data['ids'], $data['decision'], $data['reason']),
+            'appeal' => $this->accounts->resolveAppeal($data['user'], $data['id'], $data['decision'], $data['reason']),
+            'permissions' => $this->permissions->replace(UserRole::from($data['role']), $data['permissions'], $data['expected']),
+            'withdrawal' => $this->withdrawals->decide($data['id'], $data['decision']),
+        };
+    }
+}

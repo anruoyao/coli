@@ -3,6 +3,7 @@
 namespace App\Actions\Cosplay;
 
 use App\Database\Configs\Table;
+use App\Enums\Cosplay\EntryStatus;
 use App\Models\AdminConfigChangeLog;
 use App\Models\Character;
 use App\Models\Series;
@@ -22,11 +23,20 @@ class ManageEntries
                         throw ValidationException::withMessages(['series_id' => 'The selected series is unavailable.']);
                     }
 
+                    $before = $id === null ? null : $entry->getAttributes();
+                    abort_if(config('admin_operations.dual_review') && $entry instanceof Character
+                        && $entry->status === EntryStatus::DRAFT && isset($data['status']) && $data['status'] !== EntryStatus::DRAFT->value,
+                        409, 'Decide this character review in the moderation workbench.');
+
                     $entry->fill($data)->save();
 
                     if ($entry instanceof Character && $entry->wasChanged('series_id') && $entry->series_id !== null) {
                         $entry->works()->update(['series_id' => $entry->series_id]);
                     }
+
+                    AdminConfigChangeLog::record('cosplay', $id === null ? 'created' : 'updated', [
+                        'catalog' => $entry->getTable(), 'entry_id' => $entry->id, 'before' => $before, 'after' => $entry->getAttributes(),
+                    ], $entry instanceof Character ? 'character' : 'series', $entry->id);
 
                     return $entry;
                 }, 3);
@@ -69,6 +79,9 @@ class ManageEntries
             if (! $target) {
                 throw ValidationException::withMessages(['target_id' => 'The target entry is unavailable.']);
             }
+
+            abort_if(config('admin_operations.dual_review') && $source instanceof Character && $source->status === EntryStatus::DRAFT,
+                409, 'Decide this character review in the moderation workbench first.');
 
             $impact = $this->preview($source, $target);
 

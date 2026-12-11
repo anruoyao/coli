@@ -5,6 +5,7 @@ namespace App\Services\User;
 use App\Models\PresenceSession;
 use App\Models\PresenceSnapshot;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
@@ -39,6 +40,14 @@ class PresenceService
             ->where('user_id', $user->id)
             ->where('client_id', $clientId)
             ->first();
+
+        if (! $background && ($session?->last_seen_at?->toDateString() !== $now->toDateString() || $session->is_background)) {
+            try {
+                DB::table('user_activity_days')->insertOrIgnore(['day' => $now->toDateString(), 'user_id' => $user->id]);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
 
         // 节流：同状态且窗口内不重复写（前后台状态变化时跳过，保证立即生效）
         $throttle = (int) config('user.presence_throttle_seconds', 60);

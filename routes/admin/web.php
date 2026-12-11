@@ -1,12 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\Operations\ModerationController;
+use App\Http\Controllers\Admin\Operations\OperationsController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [App\Http\Controllers\Admin\Dash\DashController::class, 'dashboard'])->name('admin.dash.index');
+Route::get('/', [App\Http\Controllers\Admin\Dash\DashController::class, 'dashboard'])->middleware('can:admin.dashboard.view')->name('admin.dash.index');
 
 Route::view('/lab', 'admin::lab.index')->name('admin.lab.index');
 
-Route::get('/cache/reset', [App\Http\Controllers\Admin\Cache\CacheController::class, 'reset'])->name('admin.cache.reset');
+Route::post('/cache/reset', [App\Http\Controllers\Admin\Cache\CacheController::class, 'reset'])->middleware('can:admin.cache.manage')->name('admin.cache.reset');
 
 Route::view('/coming', 'apps.mpa.admin.coming.index')->name('admin.coming.index');
 
@@ -14,9 +16,9 @@ Route::prefix('users')->group(base_path('routes/admin/users/web.php'));
 
 Route::prefix('presence')->group(base_path('routes/admin/presence/web.php'));
 
-Route::prefix('posts')->group(base_path('routes/admin/posts/web.php'));
+Route::prefix('posts')->middleware('can:admin.posts.manage')->group(base_path('routes/admin/posts/web.php'));
 
-Route::prefix('collections')->group(base_path('routes/admin/collections/web.php'));
+Route::prefix('collections')->middleware('can:admin.collections.manage')->group(base_path('routes/admin/collections/web.php'));
 
 Route::prefix('ads')->group(base_path('routes/admin/ads/web.php'));
 
@@ -28,11 +30,11 @@ Route::prefix('jobs')->group(base_path('routes/admin/jobs/web.php'));
 
 Route::prefix('config')->group(base_path('routes/admin/config/web.php'));
 
-Route::prefix('payments')->group(base_path('routes/admin/payments/web.php'));
+Route::prefix('payments')->middleware('can:admin.finance.view')->group(base_path('routes/admin/payments/web.php'));
 
 Route::prefix('acquiring')->group(base_path('routes/admin/acquiring/web.php'));
 
-Route::prefix('reports')->group(base_path('routes/admin/reports/web.php'));
+Route::prefix('reports')->middleware('can:admin.moderation.view')->group(base_path('routes/admin/reports/web.php'));
 
 Route::prefix('lang')->group(base_path('routes/admin/lang/web.php'));
 
@@ -50,10 +52,33 @@ Route::prefix('pages')->group(base_path('routes/admin/pages/web.php'));
 
 Route::prefix('chats')->group(base_path('routes/admin/chats/web.php'));
 
-Route::prefix('cashouts')->group(base_path('routes/admin/cashouts/web.php'));
+Route::prefix('cashouts')->middleware('can:admin.finance.view')->group(base_path('routes/admin/cashouts/web.php'));
 
 Route::prefix('marketing')->group(base_path('routes/admin/marketing/web.php'));
 
 Route::prefix('throttle')->group(base_path('routes/admin/throttle/web.php'));
 
 Route::prefix('cosplay')->group(base_path('routes/admin/cosplay/web.php'));
+
+Route::prefix('moderation')->name('admin.moderation.')->controller(ModerationController::class)->group(function () {
+    Route::middleware('can:admin.moderation.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/export', 'export')->name('export');
+        Route::get('/{kind}/{id}/reports', 'related')->whereIn('kind', ['report', 'post', 'collection', 'character'])->whereNumber('id')->name('reports');
+    });
+    Route::post('/decide', 'decide')->middleware('can:admin.moderation.decide')->name('decide');
+    Route::post('/queue/{kind}/{id}', 'enqueue')->whereIn('kind', ['post', 'collection'])->whereNumber('id')
+        ->middleware('can:admin.operations.access')->name('queue');
+});
+
+Route::controller(OperationsController::class)->name('admin.')->group(function () {
+    Route::get('/operations', 'index')->middleware('can:admin.operations.access')->name('operations.index');
+    Route::post('/preferences/theme', 'theme')->middleware('can:admin.operations.access')->name('theme');
+    Route::get('/system', 'system')->middleware('can:admin.system.view')->name('system.index');
+    Route::get('/permissions', 'permissions')->middleware('can:admin.permissions.manage')->name('permissions.index');
+    Route::post('/permissions', 'savePermissions')->middleware('can:admin.permissions.manage')->name('permissions.save');
+    Route::get('/audit', 'audit')->middleware('can:admin.audit.view')->name('audit.index');
+    Route::get('/audit/export', 'exportAudit')->middleware('can:admin.audit.view')->name('audit.export');
+    Route::get('/reviews', 'reviews')->middleware('can:admin.reviews.access')->name('reviews.index');
+    Route::post('/reviews/{id}', 'resolveReview')->whereNumber('id')->middleware('can:admin.reviews.access')->name('reviews.resolve');
+});

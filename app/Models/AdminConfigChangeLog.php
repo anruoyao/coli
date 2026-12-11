@@ -27,15 +27,15 @@ class AdminConfigChangeLog extends Model
     /**
      * 记录一次后台配置修改。
      */
-    public static function record(string $configKey, string $action, array $changes = []): self
+    public static function record(string $configKey, string $action, array $changes = [], ?string $subjectType = null, ?int $subjectId = null): self
     {
-        return static::create([
+        return static::create(array_merge([
             'admin_id' => auth_check() ? me()->id : null,
             'config_key' => $configKey,
             'action' => $action,
             'changes' => $changes ?: null,
             'ip_address' => request()?->ip(),
             'created_at' => now(),
-        ]);
+        ], $subjectType === null ? [] : ['subject_type' => $subjectType, 'subject_id' => $subjectId]));
     }
 }

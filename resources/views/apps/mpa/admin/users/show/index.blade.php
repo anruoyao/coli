@@ -14,7 +14,8 @@
 				name="{{ $userData->name }}"
 			caption="{{ $userData->caption }}">
 
-				<x-slot:controlOptions>
+				@can('admin.users.manage')
+                <x-slot:controlOptions>
 					<x-ui.dropdown.dropdown>
 						<x-slot:dropdownButton>
 							<span class="opacity-50 hover:opacity-100">
@@ -56,11 +57,13 @@
 							</x-slot:itemIcon>
 						</x-ui.dropdown.item>
 						<x-div></x-div>
+                        @can('admin.finance.view')
 						<x-ui.dropdown.item tag="a" href="{{ route('admin.users.wallet', $userData->id) }}" itemText="{{ __('admin/dd.user.wallet') }}">
 							<x-slot:itemIcon>
 								<x-ui-icon type="line" name="credit-card-02"></x-ui-icon>
 							</x-slot:itemIcon>
 						</x-ui.dropdown.item>
+                        @endcan
                         <x-div></x-div>
                         <x-ui.dropdown.item :danger="true" x-on:click="deleteUser" itemText="{{ __('admin/dd.user.delete') }}">
 							<x-slot:itemIcon>
@@ -83,10 +86,11 @@
 						@endif
 					</x-ui.dropdown.dropdown>
 				</x-slot:controlOptions>
+                @endcan
 			</x-entity.header>
 		</div>
 
-		@if($authorshipRequest)
+		@if($authorshipRequest && me()->can('admin.users.manage'))
 			<div class="mb-6">
 				<div class="mb-6">
 					<div class="p-4 bg-input-pr rounded-2xl">
@@ -111,7 +115,7 @@
 		@endif
 
 		<div class="mb-4">
-			<x-entity.title title="{{ __('admin/users.about_user') }}" caption="{{ __('table.labels.last_seen') }}: {{ $userData->getLastActive()->getFormatted() }}"></x-entity.title>
+			<x-entity.title title="{{ __('admin/users.about_user') }}" caption="{{ __('table.labels.last_seen') }}: {{ ($userData->last_active ? $userData->getLastActive()->getFormatted() : '—') }}"></x-entity.title>
 		</div>
 		<div class="mb-6">
 			<x-counter.counter>
@@ -183,7 +187,7 @@
 						{{ __('table.labels.last_seen') }}
 					</x-slot:labelText>
 					<x-slot:labelValue>
-						{{ $userData->getLastActive()->getFormatted() }}
+						{{ ($userData->last_active ? $userData->getLastActive()->getFormatted() : '—') }}
 					</x-slot:labelValue>
 				</x-line-table.row>
 				<x-line-table.row>
@@ -255,14 +259,16 @@
 					#{{ $userData->id }}
 				</x-slot:labelValue>
 			</x-striped-table.row>
+            @can('admin.finance.view')
 			<x-striped-table.row>
 				<x-slot:labelText>
 					{{ __('table.labels.wallet_balance') }}
 				</x-slot:labelText>
 				<x-slot:labelValue>
-					{{ $userData->wallet->balance->getFormattedAmount() }}
+					{{ $userData->wallet?->balance->getFormattedAmount() ?? '—' }}
 				</x-slot:labelValue>
 			</x-striped-table.row>
+            @endcan
 		</x-striped-table.table>
 	</x-sided-content>
 
@@ -274,7 +280,7 @@
 					@csrf
 					<h3 class="text-par-m font-semibold mb-1">{{ __('admin/prompt.block_user.title') }}</h3>
 					<p class="text-par-n text-lab-sc mb-4">{{ __('admin/prompt.block_user.description') }}</p>
-					<textarea name="reason" rows="3" class="w-full bg-input-pr rounded-xl p-3 text-par-n outline-hidden resize-none" placeholder="{{ __('admin/prompt.block_user.reason_placeholder') }}"></textarea>
+					<textarea name="reason" maxlength="255" rows="3" class="w-full bg-input-pr rounded-xl p-3 text-par-n outline-hidden resize-none" placeholder="{{ __('admin/prompt.block_user.reason_placeholder') }}"></textarea>
 					<div class="mt-4 flex items-center justify-end gap-2">
 						<button type="button" x-on:click="blockModalOpen = false" class="cursor-pointer text-par-n text-lab-sc hover:text-lab-pr px-4 py-2 rounded-lg">{{ __('buttons.cancel') }}</button>
 						<x-ui.buttons.pill variant="danger" size="sm" type="submit" btnText="{{ __('admin/prompt.block_user.confirm_btn_text') }}"></x-ui.buttons.pill>

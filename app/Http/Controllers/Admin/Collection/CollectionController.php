@@ -16,6 +16,9 @@ use App\Models\CollectionFollower;
 use App\Models\CollectionPost;
 use App\Models\Media;
 use App\Models\User;
+use App\Services\Admin\AdminList;
+use App\Services\Admin\AdminReviews;
+use App\Services\Admin\ModerationQueue;
 use App\Services\Collection\CollectionPosts;
 use App\Support\Views\Flash;
 use App\Services\Filesystem\RoundRobin\RoundRobinService;
@@ -64,54 +67,23 @@ class CollectionController extends Controller
     public function export(Request $request)
     {
         $this->authorizeAdminCollections();
-
         $filters = $this->filters($request);
         $query = $this->applySorting(
-            $this->collectionQuery($filters)
-                ->with(['owner', 'cover'])
-                ->withCount([
-                    'posts as actual_posts_count',
-                    'followers as actual_followers_count',
-                ]),
+            $this->collectionQuery($filters)->with('owner:id,username')->withCount([
+                'posts as actual_posts_count', 'followers as actual_followers_count',
+            ]),
             $filters['sort'],
         );
-        $filename = 'collections-' . now()->format('Ymd-His') . '.csv';
+        AdminConfigChangeLog::record('collections', 'exported');
+        $columns = ['id', 'title', 'author', 'status', 'visibility', 'posts', 'followers', 'featured', 'created_at'];
 
-        return response()->streamDownload(function () use ($query) {
-            $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, [
-                __('admin/collections.export.id'),
-                __('admin/collections.export.title'),
-                __('admin/collections.export.author'),
-                __('admin/collections.export.status'),
-                __('admin/collections.export.visibility'),
-                __('admin/collections.export.posts'),
-                __('admin/collections.export.followers'),
-                __('admin/collections.export.featured'),
-                __('admin/collections.export.created_at'),
-            ]);
-
-            foreach ($query->cursor() as $collection) {
-                $collection->loadMissing(['owner', 'cover']);
-                fputcsv($output, [
-                    $collection->id,
-                    $collection->title,
-                    $collection->owner?->username ?: $collection->user_id,
-                    $collection->status->value,
-                    $collection->visibility->value,
-                    $collection->actual_posts_count ?? $collection->posts_count,
-                    $collection->actual_followers_count ?? $collection->followers_count,
-                    $this->isFeatured($collection) ? '1' : '0',
-                    $collection->created_at?->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($output);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Cache-Control' => 'no-store',
-        ]);
+        return AdminList::csv('collections-'.now()->format('Ymd-His').'.csv',
+            array_map(fn ($column) => __('admin/collections.export.'.$column), $columns),
+            $query->lazy(250)->map(fn (Collection $collection) => [
+                $collection->id, $collection->title, $collection->owner?->username ?: $collection->user_id,
+                $collection->status->value, $collection->visibility->value, $collection->actual_posts_count,
+                $collection->actual_followers_count, (int) $this->isFeatured($collection), $collection->created_at?->toDateTimeString(),
+            ]));
     }
 
     public function show(int $collectionId)
@@ -188,23 +160,27 @@ class CollectionController extends Controller
 
     public function approve(Request $request, int $collectionId)
     {
-        return $this->moderate($request, $collectionId, CollectionStatus::PUBLISHED, 'approved');
+        return $this->moderate($request, $collectionId, 'approve');
     }
 
     public function reject(Request $request, int $collectionId)
     {
-        return $this->moderate($request, $collectionId, CollectionStatus::ARCHIVED, 'rejected');
+        return $this->moderate($request, $collectionId, 'reject');
     }
 
     public function publish(Request $request, int $collectionId)
     {
         $this->authorizeAdminCollections();
 
-        $collection = Collection::findOrFail($collectionId);
-        $collection->update(['status' => CollectionStatus::PUBLISHED]);
-        $this->recordAudit('published', $collection);
+        DB::transaction(function () use ($collectionId) {
+            $collection = Collection::lockForUpdate()->findOrFail($collectionId);
+            $this->ensureOutsideReview($collection);
+            abort_if($collection->moderation_rejected_at, 409, 'Approve this collection in the moderation workbench first.');
+            $collection->update(['status' => CollectionStatus::PUBLISHED]);
+            $this->recordAudit('published', $collection);
+        }, 3);
 
-        return redirect()->route('admin.collections.show', $collection->id)
+        return redirect()->route('admin.collections.show', $collectionId)
             ->with('flashMessage', (new Flash(content: __('admin/flash.collection.published')))->get());
     }
 
@@ -212,11 +188,14 @@ class CollectionController extends Controller
     {
         $this->authorizeAdminCollections();
 
-        $collection = Collection::findOrFail($collectionId);
-        $collection->update(['status' => CollectionStatus::DRAFT]);
-        $this->recordAudit('unpublished', $collection);
+        DB::transaction(function () use ($collectionId) {
+            $collection = Collection::lockForUpdate()->findOrFail($collectionId);
+            $this->ensureOutsideReview($collection);
+            $collection->update(['status' => CollectionStatus::DRAFT]);
+            $this->recordAudit('unpublished', $collection);
+        }, 3);
 
-        return redirect()->route('admin.collections.show', $collection->id)
+        return redirect()->route('admin.collections.show', $collectionId)
             ->with('flashMessage', (new Flash(content: __('admin/flash.collection.unpublished')))->get());
     }
 
@@ -258,6 +237,7 @@ class CollectionController extends Controller
 
         [$source, $target, $movedPosts, $movedFollowers] = DB::transaction(function () use ($sourceId, $targetId) {
             $source = Collection::query()->lockForUpdate()->findOrFail($sourceId);
+            $this->ensureOutsideReview($source);
             $target = Collection::query()->lockForUpdate()->findOrFail($targetId);
             $targetItems = $this->collectionPosts->ordered($target);
             $sourceItems = $this->collectionPosts->ordered($source);
@@ -382,34 +362,38 @@ class CollectionController extends Controller
     {
         $this->authorizeAdminCollections();
 
-        $collection = Collection::findOrFail($collectionId);
-        $collection->delete();
-        $this->recordAudit('deleted', $collection, ['deleted_at' => now()->toIso8601String()]);
+        DB::transaction(function () use ($collectionId) {
+            $collection = Collection::lockForUpdate()->findOrFail($collectionId);
+            $this->ensureOutsideReview($collection);
+            $collection->delete();
+            $this->recordAudit('deleted', $collection, ['deleted_at' => now()->toIso8601String()]);
+        }, 3);
 
         return redirect()->route('admin.collections.index')
             ->with('flashMessage', (new Flash(content: __('admin/flash.collection.deleted')))->get());
     }
 
-    private function moderate(Request $request, int $collectionId, CollectionStatus $status, string $action)
+    private function moderate(Request $request, int $collectionId, string $decision)
     {
         $this->authorizeAdminCollections();
+        Gate::authorize('admin.moderation.decide');
+        $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
+        $applied = DB::transaction(function () use ($collectionId, $decision, $data) {
+            app(ModerationQueue::class)->enqueue('collection', $collectionId);
 
-        $data = $request->validate([
-            'reason' => ['required', 'string', 'max:2000'],
-        ]);
-        $collection = Collection::findOrFail($collectionId);
-        $settings = $collection->settings ?: [];
-        $settings['moderation_reason'] = $data['reason'];
-        $settings['moderation_action'] = $action;
-        $settings['moderated_at'] = now()->toIso8601String();
-        $collection->update([
-            'status' => $status,
-            'settings' => $settings,
-        ]);
-        $this->recordAudit($action, $collection, ['reason' => $data['reason']]);
+            return app(AdminReviews::class)->submit('moderation', [
+                'items' => ['collection:'.$collectionId], 'decision' => $decision,
+                'level' => 1, 'category' => 'policy', 'reason' => $data['reason'],
+            ]);
+        }, 3);
 
-        return redirect()->route('admin.collections.show', $collection->id)
-            ->with('flashMessage', (new Flash(content: __('admin/flash.collection.' . $action)))->get());
+        return back()->with('admin_notice', $applied ? 'Decision recorded.' : 'Submitted for second review.');
+    }
+
+    private function ensureOutsideReview(Collection $collection): void
+    {
+        abort_if(config('admin_operations.dual_review') && $collection->moderation_queued_at, 409,
+            'Decide this review in the moderation workbench first.');
     }
 
     private function uploadCover(Collection $collection, Request $request): Media
@@ -444,15 +428,11 @@ class CollectionController extends Controller
             ->when($filters['status'] !== 'all', function (Builder $query) use ($filters) {
                 if ($filters['status'] === 'rejected') {
                     return $query->where('status', CollectionStatus::ARCHIVED)
-                        ->where('settings->moderation_action', 'rejected');
+                        ->whereNotNull('moderation_rejected_at');
                 }
 
                 if ($filters['status'] === 'archived') {
-                    return $query->where('status', CollectionStatus::ARCHIVED)
-                        ->where(function (Builder $query) {
-                            $query->whereNull('settings->moderation_action')
-                                ->orWhere('settings->moderation_action', '!=', 'rejected');
-                        });
+                    return $query->where('status', CollectionStatus::ARCHIVED)->whereNull('moderation_rejected_at');
                 }
 
                 return $query->where('status', $filters['status']);
@@ -558,8 +538,6 @@ class CollectionController extends Controller
 
     private function recordAudit(string $action, Collection $collection, array $changes = []): void
     {
-        AdminConfigChangeLog::record('collections', $action, array_merge([
-            'collection_id' => $collection->id,
-        ], $changes));
+        AdminConfigChangeLog::record('collections', $action, ['collection_id' => $collection->id] + $changes, 'collection', $collection->id);
     }
 }

@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('headerButtons')
-    <x-header-btn link="{{ route('admin.cache.reset') }}" btnText="{{ __('admin/labels.reset_cache') }}" iconName="data" iconType="solid"></x-header-btn>
+    @include('admin::operations.reset-cache')
 @endsection
 
 @section('pageContent')

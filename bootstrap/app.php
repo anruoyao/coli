@@ -16,6 +16,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))->withRouting(
@@ -131,4 +132,8 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
             $schedule->command('marketing:send')->everyMinute()->withoutOverlapping();
             // API 限流事件裁剪（保留 security.throttle_events.retention_days 天）
             $schedule->command('colibri:prune-throttle-events')->dailyAt('03:00');
+            $schedule->call(fn () => DB::table('webhook_delivery_summaries')
+                ->where('minute', '<', now()->subDays(30))->delete())->daily();
+            $schedule->call(fn () => DB::table('user_activity_days')
+                ->where('day', '<', today()->subDays(90)->toDateString())->delete())->daily();
         })->create();

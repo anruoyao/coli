@@ -10,7 +10,8 @@
 					avatarUrl="{{ $cashoutData->user->avatar_url }}"
 					name="{{ $cashoutData->user->name }}"
 				caption="{{ $cashoutData->user->caption }}">
-					<x-slot:controlOptions>
+					@can('admin.finance.manage')
+                    <x-slot:controlOptions>
 						<x-ui.dropdown.dropdown>
 							<x-slot:dropdownButton>
 								<span class="opacity-50 hover:opacity-100">
@@ -45,6 +46,7 @@
 							</x-ui.dropdown.item>
 						</x-ui.dropdown.dropdown>
 					</x-slot:controlOptions>
+                    @endcan
 				</x-entity.header>
 			</div>
 			<div class="mb-4">

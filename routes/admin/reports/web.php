@@ -19,8 +19,8 @@ Route::get('/', [App\Http\Controllers\Admin\Report\ReportController::class, 'ind
 
 Route::middleware('sided.layout')->get('/show/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'show'])->name('admin.reports.show');
 
-Route::post('/ignore/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'markAsIgnored'])->name('admin.reports.ignore');
+Route::post('/ignore/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'markAsIgnored'])->middleware('can:admin.moderation.decide')->name('admin.reports.ignore');
 
-Route::post('/delete/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'destroy'])->name('admin.reports.delete');
+Route::post('/delete/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'destroy'])->middleware('can:admin.moderation.decide')->name('admin.reports.delete');
 
-Route::post('/processed/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'markAsProcessed'])->name('admin.reports.processed');
+Route::post('/processed/{reportId}', [App\Http\Controllers\Admin\Report\ReportController::class, 'markAsProcessed'])->middleware('can:admin.moderation.decide')->name('admin.reports.processed');

@@ -91,9 +91,8 @@ class ConvertAndCompressPostAudio implements ShouldQueue
                 $postMedia->size = $audioFileSize;
                 $postMedia->save();
 
-                $this->postData->status = PostStatus::ACTIVE;
-
-                $this->postData->save();
+                Post::whereKey($this->postData->id)->where('status', PostStatus::PROCESSING_VIDEO)
+                    ->update(['status' => PostStatus::ACTIVE]);
 
                 if(config('logging.debugging.audio_process_logging')) {
                     $fileNewExists = file_exists($audioNewAbsLocalPath) ? 'Yes' : 'No';

@@ -5,6 +5,7 @@ namespace App\Jobs\User\Timeline;
 use App\Models\Post;
 use App\Models\Media;
 use App\Enums\Media\MediaType;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Queue\Queueable;
@@ -67,8 +68,20 @@ class DetectPostNsfwContent implements ShouldQueue
             });
 
         if ($flagged) {
-            $post->is_sensitive = true;
-            $post->save();
+            $post = DB::transaction(function () use ($post) {
+                $post = Post::active()->lockForUpdate()->find($post->id);
+                if (! $post || $post->is_sensitive) {
+                    return null;
+                }
+                $post->is_sensitive = true;
+                $post->moderation_queued_at ??= now();
+                $post->save();
+
+                return $post;
+            }, 3);
+            if (! $post) {
+                return;
+            }
 
             if (config('features.nsfw_detection.notify_author', true)) {
                 $post->user?->notify(new PostMarkedNsfwNotification($post));

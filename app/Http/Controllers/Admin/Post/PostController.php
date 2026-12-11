@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin\Post;
 
 use App\Models\Post;
+use App\Services\Admin\AdminAudit;
+use Illuminate\Support\Facades\DB;
 use App\Enums\Pin\PinType;
 use App\Support\Views\Flash;
 use Illuminate\Http\Request;
@@ -37,40 +39,35 @@ class PostController extends Controller
     {
         $postData = Post::active()->findOrFail($postId);
 
+        abort_if(config('admin_operations.dual_review') && $postData->moderation_queued_at, 409, 'Decide this review in the moderation workbench first.');
+        AdminAudit::record('posts', 'delete_requested', 'post', $postId, ['user_id' => $postData->user_id]);
         $deletedPosts = (new DeletePostAction($postData))->execute();
         DeletePostAction::decrementPublicationCounts($deletedPosts);
+        AdminAudit::record('posts', 'deleted', 'post', $postId, ['user_id' => $postData->user_id, 'deleted_count' => count($deletedPosts)]);
 
         return redirect()->route('admin.posts.index')->with('flashMessage', (new Flash(content: __('admin/flash.post.delete_success')))->get());
     }
 
     public function pin(int $postId)
     {
-        $postData = $this->fetchPostDataOrFail($postId);
-        $isPinnedGlobal = $postData->isPinnedGlobal();
-
-        // Abort if the post is already pinned globally
-        if($isPinnedGlobal) {
-            abort(404);
-        }
-
-        // Pin the post globally
-        $postData->pins()->create([
-            'type' => PinType::GLOBAL,
-            'user_id' => me()->id,
-            'content_type' => PinContent::POST,
-        ]);
+        DB::transaction(function () use ($postId) {
+            $post = Post::active()->lockForUpdate()->findOrFail($postId);
+            abort_if($post->isPinnedGlobal(), 404);
+            $post->pins()->create(['type' => PinType::GLOBAL, 'user_id' => me()->id, 'content_type' => PinContent::POST]);
+            AdminAudit::record('posts', 'pinned', 'post', $postId);
+        }, 3);
 
         return redirect()->route('admin.posts.show', $postId)->with('flashMessage', (new Flash(content: __('admin/flash.post.pin_success')))->get());
     }
 
     public function unpin(int $postId)
     {
-        $postData = $this->fetchPostDataOrFail($postId);
-
-        // Unpin the post globally without checking if it is pinned globally.
-        // Because only admin can unpin a post globally and it's pinned only once per post.
-
-        $postData->pins()->where('type', PinType::GLOBAL)->delete();
+        DB::transaction(function () use ($postId) {
+            $post = Post::active()->lockForUpdate()->findOrFail($postId);
+            if ($post->pins()->where('type', PinType::GLOBAL)->delete()) {
+                AdminAudit::record('posts', 'unpinned', 'post', $postId);
+            }
+        }, 3);
 
         return redirect()->route('admin.posts.show', $postId)->with('flashMessage', (new Flash(content: __('admin/flash.post.unpin_success')))->get());
     }

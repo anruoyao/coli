@@ -73,15 +73,7 @@ class CatalogController extends Controller
         $request->merge(['aliases' => $aliases]);
         $data = $request->validate(SaveEntryRequest::createFrom($request)->rules());
         $model = $this->model($request);
-        $entry = DB::transaction(function () use ($model, $id, $data) {
-            $before = $id ? $model::lockForUpdate()->findOrFail($id)->getAttributes() : null;
-            $entry = $this->entries->save($model, $id, $data);
-            AdminConfigChangeLog::record('cosplay', $id ? 'updated' : 'created', [
-                'catalog' => $entry->getTable(), 'entry_id' => $entry->id, 'before' => $before, 'after' => $entry->getAttributes(),
-            ]);
-
-            return $entry;
-        }, 3);
+        $entry = $this->entries->save($model, $id, $data);
 
         return redirect()->route('admin.cosplay.'.$this->kind($request).'.edit', $entry->id)->with($this->saved());
     }

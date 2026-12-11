@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Admin\AdminPermissions;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +14,7 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(AdminPermissions::class);
     }
 
     /**
@@ -21,12 +22,13 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('admin.cosplay.manage', function (User $user): bool {
-            return $user->isAdmin() || $user->isModerator() || $user->isRoot();
-        });
-
-        Gate::define('admin.collections.manage', function (User $user): bool {
-            return $user->isAdmin() || $user->isModerator() || $user->isRoot();
-        });
+        foreach (array_keys(config('admin_operations.permissions')) as $permission) {
+            Gate::define('admin.'.$permission, fn (User $user): bool => app(AdminPermissions::class)->allows($user, $permission));
+        }
+        Gate::define('admin.operations.access', fn (User $user): bool => $user->isRoot() || $user->isAdmin() || $user->isModerator());
+        Gate::define('admin.reviews.access', fn (User $user): bool => $user->canAny([
+            'admin.moderation.decide', 'admin.users.manage', 'admin.permissions.manage', 'admin.finance.manage',
+        ]));
+        Gate::define('admin.permissions.manage', fn (User $user): bool => $user->isRoot());
     }
 }

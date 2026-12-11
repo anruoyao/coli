@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Cache;
 
+use App\Services\Admin\AdminAudit;
 use App\Support\Views\Flash;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Artisan;
@@ -10,6 +11,7 @@ class CacheController extends Controller
 {
     public function reset()
     {
+        AdminAudit::record('system', 'cache_reset_requested');
         defer(function () {
             Artisan::call('cache:clear');
             Artisan::call('config:clear');
