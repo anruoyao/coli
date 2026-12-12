@@ -3,7 +3,7 @@
     <x-sidebar.navbar>
         <div class="mb-12">
             <a href="{{ route(me()->can('admin.dashboard.view') ? 'admin.dash.index' : 'admin.operations.index') }}" class="flex items-center gap-2">
-                <img class="h-5" src="{{ $logotypeUrl }}" alt="Image">
+                <img class="h-5" src="{{ $logotypeUrl }}" alt="{{ config('app.name') }}">
                 <span class="font-bold text-lab-pr">
                     {{ __('admin/labels.admin_panel') }}
                 </span>

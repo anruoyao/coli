@@ -1,7 +1,7 @@
 <template>
     <SidedContentLayout>
         <template #content>
-            <TimelineContainer>
+            <TimelineContainer class="night-page night-page--desktop night-collection">
                 <PageHeader v-bind:hasBack="true" v-bind:titleText="title"></PageHeader>
                 <div v-if="state.isLoading" class="px-4"><CollectionSkeleton></CollectionSkeleton></div>
                 <div v-else-if="state.error" class="mx-4 rounded-2xl border border-bord-pr bg-bg-pr px-6 py-16 text-center">

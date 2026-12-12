@@ -1,7 +1,7 @@
 <template>
 	<div class="block relative mb-4">
 		<div class="h-32 skeleton-square mb-4"></div>
-		<div class="relative z-10 border-4 border-bg-pr skeleton-circle rounded-full backdrop-blur-2xl size-large-avatar -mt-14 ml-4">
+		<div class="relative z-10 border-4 border-bg-pr skeleton-circle rounded-full size-large-avatar -mt-14 ml-4">
 		</div>
 		<div class="px-4 mt-2">
 			<div class="w-10/12 h-4 skeleton mb-2"></div>

@@ -1,7 +1,7 @@
 <template>
     <Teleport to="body">
-        <div v-if="toastNotifications.length" v-cloak class="fixed bottom-6 z-50 left-6 right-6 sticky-bar-bottom-fix">
-            <div v-for="toastData in toastNotifications" class="flex justify-end mb-2 last:mb-0">
+        <div v-if="toastNotifications.length" v-cloak class="app-toast-region fixed bottom-6 z-50 left-6 right-6 sticky-bar-bottom-fix" role="region" :aria-label="$t('notifs.notifications_title')">
+            <div v-for="toastData in toastNotifications" :key="toastData.id" class="app-toast-row mb-2 last:mb-0">
                 <ToastItem v-on:dismiss="dismissMessage" v-bind:key="toastData.id" v-bind:toastData="toastData"></ToastItem>
             </div>
         </div>

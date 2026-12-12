@@ -48,6 +48,12 @@
 
 <script>
     window.addEventListener('load', () => {
+        const palette = {
+            brandSolid: getComputedStyle(document.documentElement).getPropertyValue('--ds-brand-solid').trim(),
+            brand: getComputedStyle(document.documentElement).getPropertyValue('--ds-brand').trim(),
+            borderStrong: getComputedStyle(document.documentElement).getPropertyValue('--ds-border-strong').trim(),
+            textMuted: getComputedStyle(document.documentElement).getPropertyValue('--ds-text-muted').trim(),
+        };
         const hourlyEl = document.querySelector('#presence-hourly-chart');
         if (hourlyEl) {
             new ApexCharts(hourlyEl, {
@@ -58,13 +64,13 @@
                     { name: 'Android', data: @json($hourlyAndroid) },
                     { name: 'iOS', data: @json($hourlyIos) },
                 ],
-                colors: ['#40E378', '#3B82F6', '#8B5CF6', '#F59E0B'],
+                colors: [palette.brandSolid, palette.brand, palette.borderStrong, palette.textMuted],
                 stroke: { width: 2, curve: 'smooth' },
-                fill: { type: 'gradient', gradient: { opacityFrom: 0.18, opacityTo: 0.02, stops: [0, 90] } },
+                fill: { type: 'solid', opacity: 0.08 },
                 dataLabels: { enabled: false },
                 xaxis: { categories: @json($hourlyLabels), labels: { rotate: -45 } },
                 legend: { position: 'top', horizontalAlign: 'right' },
-                grid: { borderColor: 'var(--border)', strokeDashArray: 3 },
+                grid: { borderColor: 'var(--ds-border)', strokeDashArray: 3 },
                 tooltip: { shared: true, intersect: false },
             }).render();
         }
@@ -77,12 +83,12 @@
                     { name: @json(__('admin/presence.analytics.series_daily_total')), data: @json($dailyTotal) },
                     { name: @json(__('admin/presence.analytics.series_daily_peak')), data: @json($dailyPeak) },
                 ],
-                colors: ['#40E378', '#3B82F6'],
+                colors: [palette.brandSolid, palette.borderStrong],
                 plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
                 dataLabels: { enabled: false },
                 xaxis: { categories: @json($dailyLabels) },
                 legend: { position: 'top', horizontalAlign: 'right' },
-                grid: { borderColor: 'rgba(163,163,163,0.28)', strokeDashArray: 3 },
+                grid: { borderColor: 'var(--ds-border)', strokeDashArray: 3 },
             }).render();
         }
     });

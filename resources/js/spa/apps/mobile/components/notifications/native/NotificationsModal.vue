@@ -1,5 +1,5 @@
 <template>
-	<div class="fixed inset-0 z-100 popup-background-tr">
+	<section class="notification-center fixed inset-0 z-100" role="dialog" aria-modal="true" :aria-label="$t('notifs.notifications_title')">
 		<div class="h-full flex flex-col">
 			<div class="border-b border-b-bord-pr">
 				<Toolbar v-bind:title="$t('notifs.notifications_title')" v-on:close="closeModal"></Toolbar>
@@ -18,9 +18,12 @@
 					</button>
 				</div>
 			</div>
-			<div class="flex-1 overflow-y-auto">
+			<div class="flex-1 overflow-y-auto" :aria-busy="state.isLoading">
 				<template v-if="state.isLoading">
 					<NotificationItemSkeleton v-for="i in 7"></NotificationItemSkeleton>
+				</template>
+				<template v-else-if="state.error">
+					<div class="notification-empty" role="alert"><p>{{ $t('pages.error') }}</p><button type="button" @click="loadNotifications">{{ $t('pages.retry') }}</button></div>
 				</template>
 				<template v-else>
 					<template v-if="isEmpty">
@@ -48,7 +51,7 @@
 				</template>
 			</div>
 		</div>
-	</div>
+	</section>
 </template>
 
 <script>
@@ -66,7 +69,8 @@
 		setup: function() {
 			const state = reactive({
 				tab: 'all',
-				isLoading: true
+				isLoading: true,
+                error: false
 			});
 
 			const router = useRouter();
@@ -76,15 +80,26 @@
                 return notificationsStore.notifications;
             });
 
+            const loadNotifications = async () => {
+                state.isLoading = true;
+                state.error = false;
+                try {
+                    const loaded = await notificationsStore.fetchNotifications(state.tab);
+                    state.error = !loaded;
+                } catch {
+                    state.error = true;
+                } finally {
+                    state.isLoading = false;
+                }
+            };
+
 			const handleNotificationReceived = async () => {
 				state.tab = 'all';
-				await notificationsStore.fetchNotifications(state.tab);
+				await loadNotifications();
 			};
             
             onMounted(async () => {
-                await notificationsStore.fetchNotifications(state.tab);
-
-				state.isLoading = false;
+                await loadNotifications();
 
                 notificationsStore.fetchUnreadCount();
 
@@ -101,9 +116,7 @@
 
 			const handleTabChange = async (tab) => {
 				state.tab = tab;
-				state.isLoading = true;
-				await notificationsStore.fetchNotifications(state.tab);
-				state.isLoading = false;
+				await loadNotifications();
 			};
 
 			const closeModal = () => {
@@ -162,6 +175,7 @@
 
 			return {
 				notificationsStore,
+                loadNotifications,
 				markRead: (ids) => notificationsStore.markRead(ids),
 				state: state,
 				groupedNotifications: groupedNotifications,

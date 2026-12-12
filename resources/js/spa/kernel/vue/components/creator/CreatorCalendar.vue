@@ -1,5 +1,5 @@
 <template>
-    <div class="night-page mx-auto max-w-5xl px-4 py-5">
+    <div class="night-page night-creator night-creator-calendar mx-auto max-w-5xl px-4 py-5">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <p class="night-eyebrow">Creator studio</p>
@@ -15,13 +15,13 @@
             </div>
         </div>
 
-        <div v-if="state.error" class="night-feedback night-feedback--error">Unable to load calendar.</div>
-        <div v-else-if="state.loading" class="py-12 text-center text-lab-sc">Loading…</div>
-        <div v-else-if="view === 'month'" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <section v-for="day in days" :key="day.date" class="min-h-32 rounded-xl border border-bord-pr p-3">
+        <div v-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>Unable to load calendar.</p><button type="button" class="ds-button ds-button--secondary" @click="fetchCalendar">Retry</button></div>
+        <div v-else-if="state.loading" class="creator-calendar-grid" aria-label="Loading calendar" aria-busy="true"><div v-for="n in 14" :key="n" class="creator-calendar-day-skeleton"></div></div>
+        <div v-else-if="view === 'month'" class="creator-calendar-grid">
+            <section v-for="day in days" :key="day.date" class="creator-calendar-day">
                 <h2 class="mb-2 text-par-m font-semibold text-lab-pr2">{{ day.label }}</h2>
                 <CalendarItem v-for="item in day.items" :key="item.id" :item="item" @edit="editItem" @cancel="cancelItem" @publish="publishItem" />
-                <p v-if="!day.items.length" class="text-par-s text-lab-sc">No content</p>
+                <p v-if="!day.items.length" class="creator-calendar-empty">—</p>
             </section>
         </div>
         <div v-else class="space-y-2">
@@ -70,11 +70,18 @@ export default defineComponent({
                 if (! grouped.has(item.date)) grouped.set(item.date, []);
                 grouped.get(item.date).push(item);
             });
-            return [...grouped.entries()].map(([date, dayItems]) => ({
-                date,
-                label: new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
-                items: dayItems
-            }));
+            const year = currentMonth.value.getFullYear();
+            const month = currentMonth.value.getMonth();
+            const dayCount = new Date(year, month + 1, 0).getDate();
+
+            return Array.from({ length: dayCount }, (_, index) => {
+                const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`;
+                return {
+                    date,
+                    label: new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }),
+                    items: grouped.get(date) || []
+                };
+            });
         });
 
         const fetchCalendar = async () => {
@@ -120,7 +127,7 @@ export default defineComponent({
 
         onMounted(fetchCalendar);
 
-        return { currentMonth, view, items, days, monthLabel, state, moveMonth, editItem, cancelItem, publishItem };
+        return { currentMonth, view, items, days, monthLabel, state, fetchCalendar, moveMonth, editItem, cancelItem, publishItem };
     }
 });
 </script>

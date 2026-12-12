@@ -8,7 +8,7 @@
                         <div class="flex items-center gap-2">
                             <div class="block">
                                 <RouterLink v-bind:to="{ name: 'home_index' }">
-                                    <img class="h-7" v-bind:src="$embedder('assets.logos.url')" alt="Logo">
+                                    <img class="h-7" v-bind:src="$embedder('assets.logos.url')" :alt="$config('app.name')">
                                 </RouterLink>
                             </div>
                         </div>

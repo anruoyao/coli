@@ -1,0 +1,377 @@
+@import "./tokens.css";
+
+.admin-ui {
+    --color-bg-pr: var(--ds-bg-0);
+    --color-bg-sc: var(--ds-bg-1);
+    --color-input-pr: var(--ds-bg-2);
+    --color-badge-pr: var(--ds-brand-subtle);
+    --color-lab-pr: var(--ds-text-primary);
+    --color-lab-pr2: var(--ds-text-primary);
+    --color-lab-pr3: var(--ds-text-secondary);
+    --color-lab-sc: var(--ds-text-secondary);
+    --color-lab-tr: var(--ds-text-muted);
+    --color-lab-qt: var(--ds-text-muted);
+    --color-bord-pr: var(--ds-border);
+    --color-bord-sc: var(--ds-border);
+    --color-bord-tr: var(--ds-border);
+    --color-bord-card: var(--ds-border);
+    --color-edge-pr: var(--ds-border-strong);
+    --color-edge-sc: var(--ds-border);
+    --color-edge-tr: var(--ds-border);
+    --color-icon-pr: var(--ds-brand);
+    --color-brand-900: var(--ds-brand);
+    --color-red-900: var(--ds-danger);
+    --color-green-900: var(--ds-success);
+    --color-fill-pr: color-mix(in srgb, var(--ds-text-primary) 10%, transparent);
+    --color-fill-sc: color-mix(in srgb, var(--ds-text-primary) 8%, transparent);
+    --color-fill-tr: color-mix(in srgb, var(--ds-text-primary) 6%, transparent);
+    --color-fill-qt: color-mix(in srgb, var(--ds-text-primary) 4%, transparent);
+    --color-fill-fv: color-mix(in srgb, var(--ds-text-primary) 2%, transparent);
+    --shadow-vertical-tr: var(--ds-shadow-2);
+    --shadow-vertical-qt: var(--ds-shadow-1);
+    color: var(--ds-text-primary);
+    font-family: var(--ds-font-sans);
+}
+
+.admin-ui :is(.bg-brand-900, .hover\:bg-brand-900:hover) {
+    background-color: var(--ds-brand-solid);
+    color: var(--ds-on-brand);
+}
+
+.admin-ui :is(.bg-green-900, .hover\:bg-green-900:hover) {
+    background-color: var(--ds-success-solid);
+    color: var(--ds-on-success);
+}
+
+.admin-ui :is(.bg-red-900, .hover\:bg-red-900:hover) {
+    background-color: var(--ds-danger-solid);
+    color: var(--ds-on-danger);
+}
+
+body.admin-ui {
+    background: var(--ds-bg-0);
+    color: var(--ds-text-primary);
+    font-family: var(--ds-font-sans);
+}
+
+body.admin-ui .bg-black {
+    background-color: var(--ds-bg-0);
+}
+
+body.admin-ui :is(button, input:not([type="checkbox"]):not([type="radio"]), select, .admin-ops-button) {
+    min-height: 44px;
+}
+
+body.admin-ui :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible {
+    outline: var(--ds-focus-width) solid var(--ds-focus-ring);
+    outline-offset: var(--ds-focus-offset);
+}
+
+body.admin-ui :is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+    border-radius: var(--ds-radius-lg);
+}
+
+body.admin-ui :is(button, a).rounded-full {
+    border-radius: var(--ds-radius-md);
+}
+
+body.admin-ui .admin-ops-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ds-text-primary);
+    font-size: var(--ds-font-caption);
+}
+
+body.admin-ui .admin-ops-table :is(th, td) {
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-bottom: 1px solid var(--ds-border);
+    text-align: start;
+    vertical-align: middle;
+}
+
+body.admin-ui .admin-ops-table tbody tr {
+    min-height: 40px;
+}
+
+body.admin-ui .admin-ops-table th {
+    color: var(--ds-text-secondary);
+    font-weight: var(--ds-weight-semibold);
+}
+
+body.admin-ui .admin-ops-table img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+}
+
+body.admin-ui .admin-ops-dialog::backdrop {
+    background: var(--ds-overlay);
+}
+
+body.admin-ui .admin-ops-dialog.admin-ops-drawer {
+    inset: 0 0 0 auto;
+    width: min(100vw, 40rem);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: 0;
+}
+
+body.admin-ui .admin-ops-dialog {
+    max-width: min(40rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--ds-space-5);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+    box-shadow: var(--ds-shadow-3);
+}
+
+.admin-ui .admin-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+}
+
+.admin-ui .admin-overview-grid > div {
+    min-width: 0;
+    padding: var(--ds-space-4);
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.admin-ui .admin-overview-grid dt,
+.admin-ui .admin-attention-list span,
+.admin-ui .admin-funnel-list span {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-caption);
+}
+
+.admin-ui .admin-overview-grid dd {
+    margin: var(--ds-space-1) 0 0;
+    overflow-wrap: anywhere;
+    color: var(--ds-text-primary);
+    font-size: var(--ds-font-h4);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ds-weight-semibold);
+}
+
+.admin-ui .admin-overview-grid small {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-caption);
+}
+
+.admin-ui .admin-attention-list,
+.admin-ui .admin-funnel-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--ds-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-ui .admin-attention-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    min-height: 52px;
+    padding-block: var(--ds-space-2);
+    border-bottom: 1px solid var(--ds-border);
+    color: var(--ds-text-primary);
+    text-decoration: none;
+}
+
+.admin-ui .admin-attention-list a:hover span {
+    color: var(--ds-brand);
+}
+
+.admin-ui .admin-attention-list strong,
+.admin-ui .admin-funnel-list strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-ui .admin-funnel-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-ui .admin-funnel-list li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: var(--ds-space-1) var(--ds-space-3);
+    padding: var(--ds-space-3) 0;
+    border-top: 1px solid var(--ds-border);
+}
+
+.admin-ui .admin-funnel-list li span:first-child {
+    grid-column: 1 / -1;
+}
+
+.admin-ui .admin-trend {
+    min-width: 0;
+}
+
+.admin-ui :is(.admin-ops-input, .admin-ops-button) {
+    border-radius: var(--ds-radius-md);
+}
+
+@media (max-width: 767px) {
+    body.admin-ui.pt-20 {
+        padding-top: 112px;
+    }
+
+    body.admin-ui aside.fixed.left-0 {
+        top: 0;
+        right: 0;
+        bottom: auto;
+        width: 100%;
+        height: 48px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border-right: 0;
+        border-bottom: 1px solid var(--ds-border);
+        background: var(--ds-bg-1);
+    }
+
+    body.admin-ui aside.fixed.left-0 > .flex {
+        width: max-content;
+        min-width: 100%;
+        height: 48px;
+    }
+
+    body.admin-ui aside.fixed.left-0 > .flex > div {
+        height: 48px;
+        padding: 0 var(--ds-space-2);
+        overflow: visible;
+    }
+
+    body.admin-ui aside.fixed.left-0 .flex.flex-col {
+        flex-direction: row;
+        align-items: center;
+        height: 48px;
+        padding-block: 0;
+        gap: var(--ds-space-2);
+    }
+
+    body.admin-ui aside.fixed.left-0 .mb-12 {
+        flex: 0 0 auto;
+        margin: 0;
+    }
+
+    body.admin-ui aside.fixed.left-0 .flex.flex-col > .flex.flex-col {
+        flex-direction: row;
+        align-items: center;
+        height: 48px;
+        margin: 0;
+        gap: var(--ds-space-2);
+    }
+
+    body.admin-ui aside.fixed.left-0 .flex.flex-col > .flex.flex-col > .ml-8,
+    body.admin-ui aside.fixed.left-0 .pl-icon-normal.pr-6 {
+        display: none;
+    }
+
+    body.admin-ui aside.fixed.left-0 .flex.flex-col > .flex.flex-col > a {
+        flex: 0 0 auto;
+        width: max-content;
+        min-height: 44px;
+        padding-inline: var(--ds-space-2);
+        border-radius: var(--ds-radius-md);
+    }
+
+    body.admin-ui header.left-72 {
+        top: 48px;
+        inset-inline-start: 0;
+    }
+
+    body.admin-ui .ml-72 {
+        margin-inline-start: 0;
+        padding-inline: var(--ds-space-4);
+    }
+
+    body.admin-ui .left-80 {
+        inset-inline-start: 0;
+        padding-inline: var(--ds-space-4);
+    }
+
+    .admin-ui .admin-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-ui .admin-attention-list,
+    .admin-ui .admin-funnel-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.admin-ui .admin-ops-dialog::backdrop {
+    background: var(--ds-overlay);
+}
+
+body.admin-ui .admin-ops-dialog.admin-ops-drawer {
+    inset: 0 0 0 auto;
+    width: min(100vw, 40rem);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: 0;
+}
+
+body.admin-ui .admin-ops-dialog {
+        width: calc(100vw - 1.5rem);
+        max-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - max(1.5rem, env(safe-area-inset-bottom)));
+        padding: var(--ds-space-4);
+    }
+}
+
+
+.admin-ui .admin-queue-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-4) var(--ds-space-8);
+    margin: 0 0 var(--ds-space-5);
+    padding: 0 0 var(--ds-space-4);
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.admin-ui .admin-queue-summary > div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-space-2);
+    min-height: 44px;
+}
+
+.admin-ui .admin-queue-summary dt {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-caption);
+}
+
+.admin-ui .admin-queue-summary dd {
+    margin: 0;
+    color: var(--ds-text-primary);
+    font-size: var(--ds-font-h4);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ds-weight-semibold);
+}
+
+.admin-ui :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .dark\:text-red-300) {
+    color: var(--ds-danger);
+}
+
+.admin-ui :is(.text-green-700, .text-green-800, .text-green-900, .dark\:text-green-300) {
+    color: var(--ds-success);
+}
+
+.admin-ui :is(.text-amber-500, .text-amber-600, .text-amber-700, .dark\:text-amber-300) {
+    color: var(--ds-warning);
+}
+
+
+@media (max-width: 767px) {
+    .admin-ui .admin-queue-summary {
+        gap: var(--ds-space-2) var(--ds-space-4);
+    }
+}

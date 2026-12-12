@@ -1,5 +1,5 @@
 <template>
-	<div class="fixed bottom-0 left-0 right-0 z-50 bg-bg-pr" v-bind:class="{ 'pb-5': $isStandalone() }">
+	<div class="app-mobile-navbar fixed bottom-0 left-0 right-0 z-50 bg-bg-pr" v-bind:class="{ 'pb-5': $isStandalone() }">
 		<ToastNotification></ToastNotification>
 		<StoryFileUploader v-if="! authStore.isGuest"></StoryFileUploader>
 

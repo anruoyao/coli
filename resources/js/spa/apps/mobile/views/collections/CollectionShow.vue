@@ -1,5 +1,5 @@
 <template>
-    <TimelineContainer>
+    <TimelineContainer class="night-page night-page--mobile night-collection">
         <Toolbar v-on:close="$router.back" v-bind:title="$t('collection.title')"></Toolbar>
         <div v-if="accessState === 'loading'" class="p-4"><CollectionSkeleton v-bind:count="1"></CollectionSkeleton></div>
         <div v-else-if="accessState === 'guest'" class="p-4"><div class="rounded-lg border border-bord-pr bg-bg-pr px-5 py-14 text-center"><div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-fill-qt text-brand-900"><SvgIcon name="lock-03" classes="size-6"></SvgIcon></div><h1 class="text-title-3 font-semibold text-lab-pr2">{{ $t('collection.guest_title') }}</h1><p class="mt-2 text-par-s text-lab-sc">{{ $t('collection.guest_description') }}</p><button type="button" class="mt-5 min-h-11 rounded-lg bg-brand-900 px-5 text-par-s font-semibold text-white" v-on:click="requestAuth">{{ $t('buttons.login') }}</button></div></div>

@@ -9,7 +9,8 @@ const useNotificationsStore = defineStore('notifications_store', {
 				formatted: 0,
 				raw: 0
 			},
-			notifications: []
+			notifications: [],
+            loadError: false
 		}
 	},
     actions: {
@@ -20,11 +21,16 @@ const useNotificationsStore = defineStore('notifications_store', {
 			this.isOpen = false;
 		},
 		fetchNotifications: async function(type = 'all') {
-			await colibriAPI().notifications().getFrom(type).then((response) => {
-				this.notifications = response.data.data;
-			}).catch(() => {
-				this.notifications = [];
-			});
+            this.loadError = false;
+            try {
+                const response = await colibriAPI().notifications().getFrom(type);
+                this.notifications = response.data.data;
+            } catch (error) {
+                this.notifications = [];
+                this.loadError = true;
+                return false;
+            }
+            return true;
 		},
 		fetchUnreadCount: function() {
 			colibriAPI().notifications().getFrom('unread/count').then((response) => {

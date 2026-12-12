@@ -103,7 +103,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--ds-space-2);
-    min-height: var(--ds-control-md);
+    min-height: max(44px, var(--ds-control-md));
     padding: var(--ds-space-2) var(--ds-space-4);
     border: var(--ds-border-width) solid transparent;
     border-radius: var(--ds-radius-md);
@@ -112,7 +112,7 @@
     line-height: var(--ds-leading-caption);
     cursor: pointer;
     text-decoration: none;
-    transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+    transition: color var(--ds-duration-fast) var(--ds-ease-standard), background-color var(--ds-duration-fast) var(--ds-ease-standard), border-color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
 .ds-button--primary {
@@ -159,8 +159,8 @@
 }
 
 .ds-button--sm {
-    min-height: var(--ds-control-sm);
-    padding: var(--ds-space-1) var(--ds-space-3);
+    min-height: 44px;
+    padding: var(--ds-space-2) var(--ds-space-3);
 }
 
 .ds-button--lg {
@@ -179,13 +179,14 @@
 }
 
 .ds-icon-button {
-    width: var(--ds-control-md);
+    width: 44px;
+    min-height: 44px;
     padding: var(--ds-space-2);
     flex-shrink: 0;
 }
 
 .ds-icon-button.ds-button--sm {
-    width: var(--ds-control-sm);
+    width: 44px;
 }
 
 .ds-icon-button.ds-button--lg {
@@ -325,7 +326,7 @@
 }
 
 .ds-card {
-    padding: var(--ds-space-6);
+    padding: var(--ds-space-4);
     border: var(--ds-border-width) solid var(--ds-border);
     border-radius: var(--ds-radius-lg);
     background: var(--ds-surface);
@@ -434,9 +435,9 @@
 
 .ds-tab {
     flex-shrink: 0;
-    min-height: var(--ds-control-md);
+    min-height: 44px;
     padding: var(--ds-space-2) var(--ds-space-4);
-    border-radius: var(--ds-radius-sm);
+    border-radius: var(--ds-radius-md);
     background: transparent;
     color: var(--ds-text-secondary);
     font-weight: var(--ds-weight-medium);
@@ -496,7 +497,7 @@
 .ds-menu-item {
     display: block;
     width: 100%;
-    min-height: var(--ds-control-md);
+    min-height: 44px;
     padding: var(--ds-space-2) var(--ds-space-3);
     border-radius: var(--ds-radius-sm);
     text-align: start;
@@ -531,7 +532,8 @@
     align-items: center;
     justify-content: center;
     overflow-y: auto;
-    padding: var(--ds-space-4);
+    overscroll-behavior: contain;
+    padding: max(var(--ds-space-4), env(safe-area-inset-top)) max(var(--ds-space-4), env(safe-area-inset-right)) max(var(--ds-space-4), env(safe-area-inset-bottom)) max(var(--ds-space-4), env(safe-area-inset-left));
 }
 
 .ds-modal-panel {
@@ -539,6 +541,8 @@
     max-width: 36rem;
     max-height: calc(100dvh - var(--ds-space-8));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--ds-space-4);
     padding: var(--ds-space-6);
     border: var(--ds-border-width) solid var(--ds-border);
     border-radius: var(--ds-radius-lg);
@@ -570,11 +574,11 @@
 .ds-toast-region {
     position: fixed;
     z-index: var(--ds-z-toast);
-    bottom: var(--ds-space-6);
-    inset-inline-end: var(--ds-space-6);
+    bottom: max(var(--ds-space-4), env(safe-area-inset-bottom));
+    inset-inline-end: max(var(--ds-space-4), env(safe-area-inset-right));
     display: grid;
     gap: var(--ds-space-3);
-    width: min(24rem, calc(100vw - var(--ds-space-12)));
+    width: min(24rem, calc(100vw - var(--ds-space-8)));
     pointer-events: none;
 }
 
@@ -733,7 +737,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ds-button, .ds-switch-thumb {
+    .ds-scope *, .ds-button, .ds-switch-thumb, .ds-tab, .ds-modal-panel, .ds-toast {
         transition: none;
     }
     .ds-skeleton::after, .ds-spinner {
@@ -741,35 +745,7 @@
     }
 }
 
-/* Bridge existing Tailwind utilities to the active SPA theme, including
-   server-rendered dark bundles and system changes after page load. */
-[data-theme] {
-    --color-bg-pr: var(--ds-bg-1);
-    --color-bg-sc: var(--ds-bg-2);
-    --color-input-pr: var(--ds-bg-2);
-    --color-badge-pr: var(--ds-brand-subtle);
-    --color-lab-pr: var(--ds-text-primary);
-    --color-lab-pr2: var(--ds-text-secondary);
-    --color-lab-pr3: var(--ds-text-muted);
-    --color-lab-sc: var(--ds-text-muted);
-    --color-lab-tr: var(--ds-text-muted);
-    --color-lab-qt: var(--ds-border);
-    --color-bord-pr: var(--ds-border);
-    --color-bord-sc: var(--ds-border);
-    --color-bord-tr: var(--ds-border);
-    --color-bord-card: var(--ds-border);
-    --color-edge-pr: var(--ds-border-strong);
-    --color-edge-sc: var(--ds-border);
-    --color-edge-tr: var(--ds-border);
-    --color-icon-pr: var(--ds-brand);
-    --color-brand-900: var(--ds-brand-solid);
-    --color-red-900: var(--ds-danger);
-    --color-green-900: var(--ds-success);
-    --color-fill-pr: color-mix(in srgb, var(--ds-text-primary) 18%, transparent);
-    --color-fill-sc: color-mix(in srgb, var(--ds-text-primary) 14%, transparent);
-    --color-fill-tr: color-mix(in srgb, var(--ds-text-primary) 10%, transparent);
-    --color-fill-qt: color-mix(in srgb, var(--ds-text-primary) 6%, transparent);
-    --color-fill-fv: color-mix(in srgb, var(--ds-text-primary) 4%, transparent);
-    --shadow-vertical-tr: var(--ds-shadow-2);
-    --shadow-vertical-qt: var(--ds-shadow-1);
+
+.ds-overlay-layer {
+    background: var(--ds-overlay);
 }

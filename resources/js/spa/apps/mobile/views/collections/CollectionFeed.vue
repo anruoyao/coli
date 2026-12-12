@@ -1,5 +1,5 @@
 <template>
-    <TimelineContainer>
+    <TimelineContainer class="night-page night-page--mobile night-collection">
         <Toolbar v-on:close="$router.back" v-bind:title="$t('collection.feed')"></Toolbar>
         <p class="px-4 pb-4 text-par-s text-lab-sc">{{ $t('collection.feed_description') }}</p>
         <div v-if="state.isLoading" class="px-4"><CollectionSkeleton></CollectionSkeleton></div>
