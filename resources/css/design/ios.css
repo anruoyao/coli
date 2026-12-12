@@ -489,7 +489,6 @@
 .night-home.night-page--desktop { width: min(100%, 720px); margin-inline: auto; }
 .night-home .ios-post-caption { order: -2; }
 .night-home .night-publication-media { order: -1; }
-.night-home .ios-post-badges { order: -3; }
 .night-home .night-publication { padding-bottom: 4px; }
 .night-home .ios-story-rail { padding: 8px 16px; }
 .ios-composer .ios-icon-button { color: var(--ds-accent); }

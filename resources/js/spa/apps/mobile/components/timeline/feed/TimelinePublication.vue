@@ -5,10 +5,12 @@
                 <div class="flex-1 pr-2">
                     <PublicationHeader v-bind:postData="postData" v-bind:isPinned="isPinned"></PublicationHeader>
                 </div>
+                <PostComplianceBadges v-if="compact" :rating="postData.content_rating"
+                    :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
                 <div class="shrink-0">
                     <div class="relative leading-none">
                         <div class="feed-more">
-                            <DropdownButton :aria-label="$t('pages.post_actions')" v-on:click.stop="state.mainMenu.open"></DropdownButton>
+                            <DropdownButton :aria-label="$t('pages.post_actions')" :title="$t('pages.post_actions')" v-on:click.stop="state.mainMenu.open"></DropdownButton>
                         </div>
                     </div>
                 </div>
@@ -46,7 +48,7 @@
                     <PublicationQuote v-if="quotedPost" v-bind:quotedPost="quotedPost" v-bind:key="postData.id"></PublicationQuote>
                     <PublicationQuotePlaceholder v-else></PublicationQuotePlaceholder>
                 </div>
-                <PostComplianceBadges class="ios-post-badges mb-3 px-4" :rating="postData.content_rating"
+                <PostComplianceBadges v-if="!compact" class="ios-post-badges mb-3 px-4" :rating="postData.content_rating"
                     :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
                 <PostMetadataPanel class="feed-metadata" :post-data="postData" />
                 <template v-if="postHasContent">
@@ -75,27 +77,28 @@
                     <div class="ios-post-actions flex items-center" role="group" :aria-label="$t('pages.post_actions')">
                         <div class="shrink-0 relative leading-zero">
                             <PrimaryIconButton
-                                :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
+                                :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" v-on:click.stop="toggleLike"
                                 v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr2'"
                                 iconName="heart-rounded"
                                 v-bind:iconType="postLiked ? 'solid' : 'line'"
                                 iconSize="6"
                             >
-                                <span v-if="likeTotal" class="feed-count">{{ likeTotal }}</span>
+                                <FeedCount v-if="likeTotal" :value="likeTotal" />
                             </PrimaryIconButton>
                         </div>
                         <div class="feed-reaction-trigger shrink-0 relative leading-zero">
                             <PrimaryIconButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
                         </div>
-                        <PrimaryIconButton :aria-label="$t('labels.comments')" @click.stop="detail ? scrollToComments() : openCommentsMenu()"
+                        <PrimaryIconButton :aria-label="$t('labels.comments')" :title="$t('labels.comments')" @click.stop="detail ? scrollToComments() : openCommentsMenu()"
                             class="feed-comments" iconSize="6" iconName="message-circle-02" iconType="line">
-                            <span v-if="postData.comments_count.raw" class="text-sm">{{ postData.comments_count.formatted }}</span>
+                            <FeedCount v-if="compact && postData.comments_count.raw" :value="postData.comments_count.raw" :formatted="postData.comments_count.formatted" />
+                            <span v-else-if="postData.comments_count.raw" class="text-sm">{{ postData.comments_count.formatted }}</span>
                         </PrimaryIconButton>
-                        <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
+                        <PrimaryIconButton :aria-label="$t('dd.post.share')" :title="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
                         <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
                             :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
-                            @click.stop="bookmarkPost" />
-                        <div class="ios-post-views shrink-0 ml-auto">
+                            :title="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')" @click.stop="bookmarkPost" />
+                        <div class="ios-post-views shrink-0 ml-auto" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
                             <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
                         </div>
                     </div>
@@ -210,6 +213,7 @@
     import LinkSnapshot from '@M/components/media/links/LinkSnapshot.vue';
     import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
     import ViewsCounter from '@/kernel/vue/components/general/counters/ViewsCounter.vue';
+    import FeedCount from '@/kernel/vue/components/timeline/FeedCount.vue';
     import ActionSheet from '@M/components/general/sheets/ActionSheet.vue';
     import ActionSheetItem from '@M/components/general/sheets/ActionSheetItem.vue';
     import ActionSheetGroup from '@M/components/general/sheets/ActionSheetGroup.vue';
@@ -223,6 +227,7 @@
     export default defineComponent({
         props: {
             detail: Boolean,
+            compact: Boolean,
             isPinned: {
                 type: Boolean,
                 default: false
@@ -353,7 +358,8 @@
                     return postData.value.relations.link_snapshot;
                 }),
                 postReactions: computed(() => {
-                    return postData.value.relations.reactions;
+                    const reactions = postData.value.relations.reactions;
+                    return props.compact ? reactions.filter(item => item.unified_id !== likeUnifiedId) : reactions;
                 }),
                 likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
                 postLiked: computed(() => {
@@ -477,6 +483,7 @@
             LinkSnapshot: LinkSnapshot,
             PrimaryIconButton: PrimaryIconButton,
             ViewsCounter: ViewsCounter,
+            FeedCount,
             ActionSheet: ActionSheet,
             ActionSheetItem: ActionSheetItem,
             ActionSheetGroup: ActionSheetGroup,

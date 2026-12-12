@@ -13,10 +13,10 @@
 
             <FeedPlaceholder v-if="state.isLoading || state.isRecommendLoading" />
             <template v-else>
-                <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
+                <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" compact :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
                 <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
                 <template v-for="(post, index) in activePosts" :key="post.hash_id">
-                    <TimelinePublication :postData="post" @delete="handlePostDelete(post)" />
+                    <TimelinePublication compact :postData="post" @delete="handlePostDelete(post)" />
                     <FollowRecommendation v-if="(index + 1) % 35 === 0" />
                 </template>
                 <DsEmptyState v-if="!activePosts.length && !globalPinnedPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
@@ -28,7 +28,7 @@
         <template v-else>
             <FeedPlaceholder v-if="guestState.isLoading || state.isLoading" />
             <template v-else>
-                <TimelinePublication v-for="post in guestPosts" :key="post.hash_id" :postData="post" />
+                <TimelinePublication v-for="post in guestPosts" :key="post.hash_id" compact :postData="post" />
                 <DsEmptyState v-if="!guestPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
                     <template #icon><SvgIcon name="message-circle-02" type="line" classes="size-7" /></template>
                 </DsEmptyState>

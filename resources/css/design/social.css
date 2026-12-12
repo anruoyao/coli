@@ -604,44 +604,66 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         background: var(--ds-bg-0);
         backdrop-filter: none;
     }
-    .night-publication { min-height: 0; transition: background-color 180ms ease-out; }
+    .night-publication {
+        min-height: 0;
+        @media (prefers-reduced-motion: no-preference) { transition: background-color 180ms ease-out; }
+    }
     @media (hover: hover) {
         .night-publication:hover { background: color-mix(in srgb, var(--ds-surface) 42%, var(--ds-bg-0)); }
     }
     .night-publication > .pt-4 { padding-top: 12px; }
     .night-publication > .absolute.top-4 { top: 12px; }
     .night-publication > .feed-more { top: 12px; right: 16px; }
+    .feed-more button[aria-label] { color: var(--ds-text-secondary); }
+    .feed-more button[aria-label] svg { width: 18px; height: 18px; }
+    .feed-more button[aria-label]:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--ds-accent); }
     :is(.absolute.top-4, .ios-post-author) .size-small-avatar { width: var(--avatar); height: var(--avatar); }
     &.night-page--desktop .night-publication > .px-4 { padding-inline: var(--post-inset) 16px; }
     &.night-page--desktop .night-publication-body { padding: 0; }
-    &.night-page--desktop .ios-post-author { padding: 0 44px 0 0; margin-top: 0; }
+    &.night-page--desktop .ios-post-author {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(36%);
+        gap: 8px;
+        padding: 0 44px 0 0;
+        margin-top: 0;
+    }
     .ios-post-author {
-        min-height: 24px;
+        min-height: 44px;
         margin-bottom: 4px;
         background: none;
         backdrop-filter: none;
         border: none;
         border-radius: 0;
     }
+    .ios-post-author .ios-post-badges { min-width: 0; gap: 2px 4px; justify-content: end; }
+    .ios-post-author .post-label { padding: 1px 4px; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+    .ios-post-author .post-label:not(.ios-badge--warning, .ios-badge--accent) { border-color: transparent; background: var(--ds-surface); }
+    &.night-page--mobile .ios-post-badges { max-width: 28%; flex-shrink: 0; }
     .ios-post-author .flex-1 { min-width: 0; }
     .ios-post-author :is(h3, .text-par-m, .text-lab-sc) { font-size: 15px; line-height: 20px; }
     .ios-post-author .text-lab-sc { font-weight: 400; color: var(--ds-text-secondary); }
+    .ios-post-author :is(a > .text-lab-sc, p > span).shrink-0 {
+        max-width: 64%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .ios-post-author :is(svg, span:has(> svg)) { flex: none; width: 16px; height: 16px; }
     .ios-post-author a { align-items: center; min-height: 44px; }
     .ios-post-author h3 { max-width: 50%; font-weight: 600; color: var(--ds-text-primary); }
     &.night-page--mobile .ios-post-author h3 { max-width: 100%; }
     @media (max-width: 639px) {
-        &.night-page--desktop .ios-post-author { min-height: 44px; padding-left: 48px; }
+        &.night-page--desktop .ios-post-author { padding-left: 48px; }
         &.night-page--desktop .ios-post-author a {
             display: grid;
-            grid-template-columns: minmax(0, max-content) auto 1fr;
+            grid-template-columns: minmax(0, max-content) minmax(0, auto) 1fr;
             gap: 0 4px;
             align-content: center;
         }
         &.night-page--desktop .ios-post-author h3 { grid-column: 1 / -1; max-width: 100%; }
-        &.night-page--desktop .ios-post-author a > .text-lab-sc { grid-row: 2; }
-        &.night-page--desktop .ios-post-author .size-icon-x-small { grid-area: 1 / 3; justify-self: end; }
-        &.night-page--desktop .ios-post-author a:has(.size-icon-x-small) h3 { padding-right: 20px; }
+        &.night-page--desktop .ios-post-author a > .text-lab-sc { grid-row: 2; max-width: 100%; }
+        &.night-page--desktop .ios-post-author a > .size-icon-x-small { grid-area: 1 / 3; justify-self: end; }
+        &.night-page--desktop .ios-post-author a:has(> .size-icon-x-small) h3 { padding-right: 20px; }
     }
     .night-publication button { min-height: 44px; min-width: 44px; }
     .post-popover {
@@ -679,8 +701,9 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         overflow-wrap: anywhere;
     }
     .ios-post-caption a { display: inline; color: var(--ds-accent); font: inherit; font-weight: 400; border: 0; background: none; padding: 0; white-space: normal; overflow-wrap: anywhere; }
-    .feed-translation, .feed-translation button { font-size: 13px; line-height: 18px; color: var(--ds-accent); }
-    .ios-post-caption, .ios-post-badges { margin-bottom: 6px; }
+    .feed-translation, .feed-translation :is(button, .text-cap-s) { font-size: 13px; line-height: 18px; color: var(--ds-accent); }
+    .ios-post-caption { margin-bottom: 8px; }
+    .ios-post-caption:has(.feed-translation) { margin-bottom: 0; }
     .night-publication-media { margin-bottom: 4px; }
     .night-publication-body a[rel~="sponsored"] { min-height: 44px; overflow-wrap: anywhere; }
     &.night-page--mobile :is(.night-publication-media, .feed-metadata) { margin-inline: 16px; }
@@ -690,7 +713,10 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .feed-metadata dl { margin: 0 0 12px; }
     .night-publication-media :is([role="button"], .rounded-2xl.border) { border: 1px solid var(--ds-border); border-radius: 16px; }
     .night-publication-media .grid { gap: 2px; }
+    .night-publication-media .grid.mb-px { margin-bottom: 2px; }
+    .night-publication-media .mt-px { margin-top: 2px; }
     .night-publication-media .grid [aria-busy] { height: 100%; }
+    .night-publication-media [aria-busy] > .ds-skeleton { height: 100%; border-radius: 0; }
     .night-publication-media [aria-busy] > img { height: 100%; object-fit: cover; }
     &.night-page--mobile .ios-post-action-wrap { margin: 0 16px; padding: 0; }
     &.night-page--desktop .ios-post-action-wrap { margin: 0; }
@@ -721,16 +747,23 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .ios-post-actions > :is(a, button), .ios-post-actions > div > button {
         background: transparent;
         border: none;
+        border-radius: 8px;
         padding: 0;
         color: var(--ds-text-secondary);
         @media (prefers-reduced-motion: no-preference) {
-            transition: color 160ms ease-out, transform 160ms ease-out;
+            transition: color 160ms ease-out, background-color 160ms ease-out, transform 160ms ease-out;
+            &:active { transform: scale(.98); }
         }
-        &:is(:hover, [aria-pressed="true"]) { color: var(--ds-accent); }
-        &:active { transform: scale(.98); }
+        @media (prefers-reduced-motion: reduce) { transition: none; transform: none; }
+        &:is([aria-pressed="true"], [aria-expanded="true"]) { color: var(--ds-accent); }
+        &:is(:focus-visible, :active) { color: var(--ds-accent); background: var(--ds-accent-subtle); }
+        @media (hover: hover) {
+            &:hover { color: var(--ds-accent); background: var(--ds-accent-subtle); }
+        }
     }
     .ios-post-actions svg:not(.post-popover svg) { flex: none; width: 18px; height: 18px; }
     .ios-post-actions :is(.feed-count, .text-sm, .font-mono) {
+        min-width: 0;
         font: 400 13px/18px var(--ds-font-sans);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;

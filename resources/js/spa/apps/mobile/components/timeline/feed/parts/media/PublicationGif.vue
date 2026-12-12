@@ -1,6 +1,7 @@
 <template>
     <div class="min-h-44 bg-fill-qt relative cursor-pointer overflow-hidden rounded-2xl border border-bord-card">
-        <img v-bind:src="mediaItem.source_url" class="block size-full object-cover" alt="Image"/>
+        <img :src="mediaItem.source_url" :width="mediaItem.metadata?.width || 16" :height="mediaItem.metadata?.height || 9"
+            class="block size-full object-cover" alt="GIF" />
 
         <div class="absolute bottom-2 left-2 inline-block z-10">
             <GiphyAttribution></GiphyAttribution>

@@ -9,7 +9,7 @@
                     <div class="flex items-center overflow-hidden">
                         <div class="leading-4 flex-1 overflow-hidden">
                             <RouterLink v-bind:to="{ name: 'profile_index', params: { id: postData.relations.user.username } }" class="flex cursor-pointer gap-1">
-                                <h3 class="text-par-m text-lab-pr2 truncate">
+                                <h3 class="text-par-m text-lab-pr2 truncate" :title="postData.relations.user.name">
                                     <span class="flex items-center gap-1">
                                         <span class="truncate font-semibold">
                                             {{ postData.relations.user.name }}
@@ -18,7 +18,7 @@
                                         <span v-if="postData.is_ad" class="shrink-0 leading-none bg-fill-tr text-lab-sc text-cap-s px-1.5 py-1 rounded">{{ $t('labels.ad') }}</span>
                                     </span>
                                 </h3>
-                                <span class="text-par-n text-lab-sc truncate">@{{ postData.relations.user.username }}</span>
+                                <span class="text-par-n text-lab-sc truncate" :title="`@${postData.relations.user.username}`">@{{ postData.relations.user.username }}</span>
                                 <span class="text-par-n text-lab-sc shrink-0">· {{ postData.date.time_ago }}</span>
                                 <span v-if="isPinned || postData.meta.profile_pinned" class="size-icon-x-small inline-block text-brand-900 ml-1">
                                     <SvgIcon name="pin-02"></SvgIcon>
@@ -26,6 +26,8 @@
                             </RouterLink>
                         </div>
                     </div>
+                    <PostComplianceBadges v-if="compact" :rating="postData.content_rating"
+                        :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
                 </div>
                 <div class="night-publication-body max-w-full">
                     <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3" />
@@ -60,7 +62,7 @@
                             <LinkSnapshot v-bind:linkSnapshot="postLinkSnapshot"></LinkSnapshot>
                         </a>
                     </div>
-                    <PostComplianceBadges class="ios-post-badges mb-3" :rating="postData.content_rating"
+                    <PostComplianceBadges v-if="!compact" class="ios-post-badges mb-3" :rating="postData.content_rating"
                         :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
                     <PostMetadataPanel class="feed-metadata" :post-data="postData" />
                     <template v-if="postHasContent">
@@ -98,11 +100,11 @@
                             <div class="shrink-0 relative leading-zero">
                                 <PrimaryIconButton
                                     iconSize="icon-normal"
-                                    :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
+                                    :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" v-on:click.stop="toggleLike"
                                     v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr'"
                                     iconName="heart-rounded"
                                     v-bind:iconType="postLiked ? 'solid' : 'line'">
-                                    <span v-if="likeTotal" class="feed-count">{{ likeTotal }}</span>
+                                    <FeedCount v-if="likeTotal" :value="likeTotal" />
                                 </PrimaryIconButton>
                             </div>
                             <div class="feed-reaction-picker shrink-0 relative leading-zero">
@@ -116,14 +118,14 @@
                                 </PrimaryTransition>
                             </div>
 
-                            <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
+                            <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')" :title="$t('labels.comments')"
                                 :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
                                 <SvgIcon name="message-circle-02" type="line" classes="size-5" />
-                                <span class="feed-count" v-if="postData.comments_count.raw">{{ postData.comments_count.formatted }}</span>
+                                <FeedCount v-if="postData.comments_count.raw" v-bind:value="postData.comments_count.raw" :formatted="postData.comments_count.formatted" />
                             </RouterLink>
                             <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
                             <div class="feed-share shrink-0 leading-zero relative">
-                                <PrimaryIconButton :aria-label="$t('dd.post.share')" :aria-expanded="state.isSharePostOpen" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
+                                <PrimaryIconButton :aria-label="$t('dd.post.share')" :title="$t('dd.post.share')" :aria-expanded="state.isSharePostOpen" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
 								<PrimaryTransition v-if="state.isSharePostOpen">
 									<div class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
 										<PublicationShare v-outside-click="cancelSharePost" v-on:click.stop="cancelSharePost" v-bind:postLink="postLink"></PublicationShare>
@@ -152,8 +154,8 @@
                             </div>
                             <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
                                 :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
-                                @click.stop="bookmarkPost" />
-                            <div class="ios-post-views shrink-0">
+                                :title="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')" @click.stop="bookmarkPost" />
+                            <div class="ios-post-views shrink-0" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
                                 <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
                             </div>
                         </div>
@@ -165,7 +167,7 @@
         <div class="feed-more absolute top-2 right-2.5" @keydown.esc="state.isMenuOpen && toggleMenu()">
             <div class="relative leading-none">
                 <div>
-                    <DropdownButton :aria-label="$t('pages.post_actions')" :aria-expanded="state.isMenuOpen" v-on:click.stop="toggleMenu"></DropdownButton>
+                    <DropdownButton :aria-label="$t('pages.post_actions')" :title="$t('pages.post_actions')" :aria-expanded="state.isMenuOpen" v-on:click.stop="toggleMenu"></DropdownButton>
                 </div>
 
                 <div class="post-popover absolute top-full right-0 z-50" v-if="state.isMenuOpen">
@@ -249,6 +251,7 @@
     import DropdownMenuItem from '@D/components/general/dropdowns/parts/DropdownMenuItem.vue';
     import DropdownReactions from '@D/components/general/dropdowns/parts/DropdownReactions.vue';
     import ViewsCounter from '@/kernel/vue/components/general/counters/ViewsCounter.vue';
+    import FeedCount from '@/kernel/vue/components/timeline/FeedCount.vue';
     import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
     import PostMetadataPanel from '@/kernel/vue/components/posts/PostMetadataPanel.vue';
     import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
@@ -265,6 +268,7 @@
     export default defineComponent({
         props: {
             detail: Boolean,
+            compact: Boolean,
             isPinned: {
                 type: Boolean,
                 default: false
@@ -389,7 +393,8 @@
                 }),
 				postLink: postLink,
                 postReactions: computed(() => {
-                    return postData.value.relations.reactions;
+                    const reactions = postData.value.relations.reactions;
+                    return props.compact ? reactions.filter(item => item.unified_id !== likeUnifiedId) : reactions;
                 }),
                 likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
                 postLiked: computed(() => {
@@ -544,6 +549,7 @@
                 return import('@/kernel/vue/components/reactions/ReactionsViewer.vue');
             }),
             ViewsCounter: ViewsCounter,
+            FeedCount,
             TranslationService: TranslationService,
             ReactionsPicker: defineAsyncComponent(() => {
                 return import('@D/components/reactions/ReactionsPicker.vue');
