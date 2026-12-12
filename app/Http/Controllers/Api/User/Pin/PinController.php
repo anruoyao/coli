@@ -14,10 +14,10 @@ class PinController extends Controller
 
     public function getGlobalPinnedPosts(Request $request)
     {
-        $pinedPosts = Pin::query()->globalPinnedPosts()->with(['pinnable' => function($query) {
+        $pinedPosts = Pin::query()->globalPinnedPosts()->with(['pinnable' => function($query) use ($request) {
             // 原生广告影子帖不参与全局置顶
-            $query->timelineFormatPosts()->excludeAds();
-        }])->latest()->get();
+            $query->timelineFormatPosts()->excludeAds()->visibleContent($request);
+        }])->latest()->get()->filter(fn ($pin) => $pin->pinnable)->values();
 
         return $this->responseSuccess([
             'data' => $pinedPosts->map(function($pin) {

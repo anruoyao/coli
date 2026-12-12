@@ -16,8 +16,10 @@
 namespace App\Http\Controllers\Api\User\Timeline;
 
 use App\Models\Post;
+use App\Support\ContentFilters;
 use Illuminate\Http\Request;
 use App\Enums\Post\PostStatus;
+use App\Http\Middleware\EnsureAgeVerified;
 use App\Database\Configs\Table;
 use App\Actions\Ad\AdShowAction;
 use App\Http\Controllers\Controller;
@@ -43,15 +45,21 @@ class FeedController extends Controller
 
     public function getFeed()
     {
-        $filter = request()->array('filter');
+        $request = request();
+        $filter = $request->array('filter');
+        $contentFilters = ContentFilters::validate($request);
+        $filteredContent = isset($contentFilters['rating']) || isset($contentFilters['ai_generated']);
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
 
-        $processingPosts = $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)->get();
+        $processingPosts = $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)
+            ->visibleContent($request)->filterContent($contentFilters)
+            ->get();
 
         $feedORMQuery = Post::timelineFormatPosts()
             ->excludeAds()
+            ->visibleContent($request)->filterContent($contentFilters)
             ->when(! empty($this->filter['onset']), function($query) {
                 $query->where('id', '>', $this->filter['onset']);
             })->when((! $this->me->isRoot()), function($query) {
@@ -74,7 +82,7 @@ class FeedController extends Controller
         $timelinePosts = $processingPosts->merge($timelinePosts);
 
         // 原生广告：槽位注入影子帖 + 曝光计费（defer，沿用 charge_interval 去重语义）
-        $injectedAds = app(AdFeedInjectionService::class)->inject(
+        $injectedAds = $filteredContent ? [] : app(AdFeedInjectionService::class)->inject(
             $timelinePosts,
             isOnset: ! empty($this->filter['onset'])
         );
@@ -159,6 +167,10 @@ class FeedController extends Controller
 
         if (empty($postData)) {
             return $this->responseResourceNotFoundError('Post', $rootComment->post_id);
+        }
+
+        if ($gate = EnsureAgeVerified::requireForPost($request, $postData)) {
+            return $gate;
         }
 
         $result = $threads->repliesForRoot(

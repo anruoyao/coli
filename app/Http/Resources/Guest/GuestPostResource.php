@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * 访客版帖子：结构与登录态 TimelineResource 对齐（前端组件可复用），
  * 但去除所有身份相关字段——permissions 全 false、不输出 activity；
- * 内容可见性边界（ACTIVE/非敏感）由查询层保证。
+ * 内容可见性边界由查询层保证。
  */
 class GuestPostResource extends JsonResource
 {
@@ -25,6 +25,8 @@ class GuestPostResource extends JsonResource
             'type' => $this->type,
             'text_language' => $this->text_language,
             'hash_id' => $this->hash_id,
+            'content_rating' => $this->content_rating?->value ?? 'general',
+            'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
             'is_ad' => $isAdPost,
             'relations' => [
                 'user' => GuestUserPreviewResource::make($this->user),
@@ -58,7 +60,10 @@ class GuestPostResource extends JsonResource
                 'is_translatable' => $this->isContentTranslatable(),
                 'is_quoting' => $this->is_quoting,
                 'is_sensitive' => false,
-                'is_ai_generated' => $this->is_ai_generated,
+                'content_rating' => $this->content_rating?->value ?? 'general',
+                'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
+                'is_ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
+                'ai_badge_visible' => (bool) config('content.ai_generated.show_badge', true),
             ],
         ];
 

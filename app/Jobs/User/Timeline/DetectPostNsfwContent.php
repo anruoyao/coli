@@ -5,6 +5,7 @@ namespace App\Jobs\User\Timeline;
 use App\Models\Post;
 use App\Models\Media;
 use App\Enums\Media\MediaType;
+use App\Enums\Post\ContentRating;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,7 @@ use App\Services\Nsfw\NsfwDetectionService;
  * 视频由转码完成的 MediaProcessedEvent（DetectPostNsfwOnMediaProcessed）触发，
  * 保证检测时媒体已 PROCESSED 且文件在最终磁盘。
  *
- * 命中后自动标记 post.is_sensitive 并通知作者；检测服务异常直接抛出交队列
+ * 命中后将内容分级设为 NSFW 并通知作者；检测服务异常直接抛出交队列
  * 重试，绝不因失败标记敏感。用户已手动标记（is_sensitive=true）的帖子跳过。
  */
 class DetectPostNsfwContent implements ShouldQueue
@@ -73,6 +74,7 @@ class DetectPostNsfwContent implements ShouldQueue
                 if (! $post || $post->is_sensitive) {
                     return null;
                 }
+                $post->content_rating = ContentRating::NSFW;
                 $post->is_sensitive = true;
                 $post->moderation_queued_at ??= now();
                 $post->save();

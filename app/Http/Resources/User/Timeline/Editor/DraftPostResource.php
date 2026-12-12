@@ -35,6 +35,8 @@ class DraftPostResource extends JsonResource
             'id' => $this->resource->id,
             'content' => $this->resource->content,
             'type' => $this->resource->type,
+            'content_rating' => $this->resource->content_rating?->value ?? 'general',
+            'ai_generated' => (bool) ($this->resource->ai_generated ?? $this->resource->is_ai_generated),
             'relations' => [
                 'media' => $this->resource->media->map(function($item) {
                     return MediaResource::make($item);

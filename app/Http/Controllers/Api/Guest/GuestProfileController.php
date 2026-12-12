@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Guest;
 
 use App\Models\User;
+use App\Support\ContentFilters;
 use App\Services\Profile\ProfilePostService;
 use App\Http\Resources\Guest\GuestPostCollection;
 use App\Http\Resources\Guest\GuestProfileResource;
@@ -42,16 +43,15 @@ class GuestProfileController extends GuestController
             return $this->responseResourceNotFoundError('User', $username);
         }
 
-        $request->validate([
+        $contentFilters = ContentFilters::validate($request, [
             'cursor' => ['nullable', 'integer', 'min:0'],
             'type' => ['sometimes', 'in:posts,media,works'],
-            'filter' => ['sometimes', 'array'],
             'filter.type' => ['sometimes', 'in:posts,media,works'],
         ]);
 
         $contentType = (string) $request->input('filter.type', $request->input('type', 'posts'));
         $page = app(ProfilePostService::class)->page(
-            GuestContentScope::posts()->where('user_id', $user->id),
+            GuestContentScope::posts()->filterContent($contentFilters)->where('user_id', $user->id),
             $contentType,
             $request->integer('cursor')
         );

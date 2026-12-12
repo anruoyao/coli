@@ -15,6 +15,7 @@
 
 namespace App\Http\Controllers\Api\User\Timeline;
 
+use App\Http\Middleware\EnsureAgeVerified;
 use App\Models\PostPoll;
 use Illuminate\Support\Arr;
 use App\Enums\Post\PostType;
@@ -77,7 +78,10 @@ class PostPollController extends Controller
         $pollId = $request->get('poll_id');
         $choiceIndex = $request->get('choice_id');
 
-        $pollData = PostPoll::where('id', $pollId)->first();
+        $pollData = PostPoll::with('post')->whereHas('post', fn ($query) => $query->active())->find($pollId);
+        if ($pollData && ($gate = EnsureAgeVerified::requireForPost($request, $pollData->post))) {
+            return $gate;
+        }
 
         if(isset($pollData->choices[$choiceIndex])) {
 

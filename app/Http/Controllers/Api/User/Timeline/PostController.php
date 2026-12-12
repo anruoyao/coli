@@ -18,6 +18,7 @@ namespace App\Http\Controllers\Api\User\Timeline;
 use App\Actions\Cosplay\SaveCosplayWork;
 use App\Actions\Post\DeletePostAction;
 use App\Enums\Post\PostStatus;
+use App\Enums\Post\ContentRating;
 use App\Events\User\Timeline\PostCreatedEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\Timeline\PublishPostRequest;
@@ -64,7 +65,7 @@ class PostController extends Controller
             }
 
             $quotedPostId = $request->integer('quoted_post_id', null);
-            $quotedPost = $quotedPostId ? Post::activeById($quotedPostId)->first() : null;
+            $quotedPost = $quotedPostId ? Post::activeById($quotedPostId)->visibleContent($request)->first() : null;
             if ($quotedPost) {
                 $this->draftPost->quote_post_id = $quotedPost->id;
                 $this->draftPost->is_quoting = true;
@@ -72,11 +73,21 @@ class PostController extends Controller
             }
 
             $postMarks = $request->array('marks', []);
-            if (! empty($postMarks['is_ai_generated'])) {
-                $this->draftPost->is_ai_generated = true;
+            $rating = $request->input('content_rating', $postMarks['content_rating'] ?? null);
+            if ($rating === null && ! empty($postMarks['is_sensitive'])) {
+                $rating = ContentRating::SENSITIVE->value;
             }
-            if (! empty($postMarks['is_sensitive'])) {
-                $this->draftPost->is_sensitive = true;
+            if ($rating !== null) {
+                $this->draftPost->content_rating = $rating;
+                $this->draftPost->is_sensitive = $rating !== ContentRating::GENERAL->value;
+            }
+
+            if ($request->has('ai_generated') || array_key_exists('is_ai_generated', $postMarks)) {
+                $aiGenerated = $request->has('ai_generated')
+                    ? $request->boolean('ai_generated')
+                    : (bool) $postMarks['is_ai_generated'];
+                $this->draftPost->ai_generated = $aiGenerated;
+                $this->draftPost->is_ai_generated = $aiGenerated;
             }
 
             $this->draftPost->save();
@@ -112,9 +123,20 @@ class PostController extends Controller
                 if ($post->isDirty('content')) {
                     $post->text_language = $post->content ? $post->getContentLanguage() : '';
                     $post->edited = true;
-                    $post->save();
                 }
             }
+
+            if (array_key_exists('content_rating', $data)) {
+                $post->content_rating = $data['content_rating'];
+                $post->is_sensitive = $data['content_rating'] !== ContentRating::GENERAL->value;
+            }
+
+            if (array_key_exists('ai_generated', $data)) {
+                $post->ai_generated = (bool) $data['ai_generated'];
+                $post->is_ai_generated = (bool) $data['ai_generated'];
+            }
+
+            $post->save();
 
             if (array_key_exists('cosplay', $data)) {
                 $saveWork->execute($post, $data['cosplay']);
@@ -195,7 +217,7 @@ class PostController extends Controller
         }
 
         if($quotedPostId) {
-            $quotedPost = Post::activeById($quotedPostId)->with('user')->first();
+            $quotedPost = Post::activeById($quotedPostId)->visibleContent($request)->with('user')->first();
 
             if($quotedPost) {
                 $responseData['data']['quoted_post'] = QuoteResource::make($quotedPost);

@@ -16,6 +16,9 @@
 namespace App\Http\Resources\User\Timeline;
 
 use App\Support\Num;
+use App\Http\Middleware\EnsureAgeVerified;
+use App\Services\Filesystem\Base64Image\Base64ImageService;
+use Intervention\Image\Exceptions\DecoderException;
 use App\Http\Resources\Cosplay\CosplayWorkResource;
 use Illuminate\Http\Request;
 use App\Http\Resources\User\Media\MediaResource;
@@ -30,6 +33,7 @@ class TimelineResource extends JsonResource
 {
     public function toArray(Request $request):array
     {
+        $ageLocked = $this->isNsfw() && ! EnsureAgeVerified::isVerified($request);
         $isOwner = me()->id === $this->user_id;
 
         // 原生广告影子帖：媒体渲染取源广告素材，附加 CTA 信息
@@ -37,15 +41,17 @@ class TimelineResource extends JsonResource
 
         $apiData = [
             'id' => $this->id,
-            'content' => e($this->content),
+            'content' => $ageLocked ? '' : e($this->content),
             'type' => $this->type,
             'text_language' => $this->text_language,
             'hash_id' => $this->hash_id,
+            'content_rating' => $this->content_rating?->value ?? 'general',
+            'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
             'is_ad' => $isAdPost,
             'relations' => [
                 'user' => UserPreviewResource::make($this->user),
                 'reactions' => ReactionCollection::make($this->reactions),
-                'comments' => $this->getPreviewComments()
+                'comments' => $ageLocked ? [] : $this->getPreviewComments()
             ],
             'views_count' => [
                 'raw' => $this->views_count,
@@ -76,23 +82,31 @@ class TimelineResource extends JsonResource
                 'activity' => [
                     'bookmarked' => auth_check() ? $this->isBookmarkedBy(me()->id) : false
                 ],
-                'is_translatable' => $this->isContentTranslatable(),
+                'is_translatable' => ! $ageLocked && $this->isContentTranslatable(),
                 'is_quoting' => $this->is_quoting,
                 'is_sensitive' => $this->is_sensitive,
-                'is_ai_generated' => $this->is_ai_generated
+                'content_rating' => $this->content_rating?->value ?? 'general',
+                'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
+                'is_ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
+                'age_locked' => $ageLocked,
+                'age_gate_url' => $ageLocked ? route('age-gate', ['redirect' => '/publication/'.$this->hash_id], false) : null,
+                'ai_badge_visible' => (bool) config('content.ai_generated.show_badge', true)
             ],
         ];
 
         // 广告帖自身不建 media 行，素材来自源广告（ad.media 随 timelineFormatPosts 预加载）
         $mediaItems = $isAdPost ? $this->ad?->media : $this->media;
 
-        if($this->type->isMedia() && $mediaItems) {
+        if ($ageLocked && $this->type->isMedia()) {
+            $apiData['relations']['media'] = [];
+            $apiData['meta']['blurred_preview'] = $this->blurredPreview($mediaItems?->first()?->lqip_base64);
+        } elseif($this->type->isMedia() && $mediaItems) {
             $apiData['relations']['media'] = $mediaItems->map(function($item) {
                 return MediaResource::make($item);
             })->values();
         }
 
-        else if($this->type->isPoll()) {
+        else if(! $ageLocked && $this->type->isPoll()) {
             $apiData['relations']['poll'] = PollResource::make($this->poll);
         }
 
@@ -103,19 +117,32 @@ class TimelineResource extends JsonResource
             ];
         }
 
-        if($this->quotedPost) {
+        if (! $ageLocked && $this->quotedPost && (! $this->quotedPost->isNsfw() || EnsureAgeVerified::isVerified($request))) {
             $apiData['relations']['quoted_post'] = QuoteResource::make($this->quotedPost);
         }
 
-        if($this->linkSnapshot) {
+        if (! $ageLocked && $this->linkSnapshot) {
             $apiData['relations']['link_snapshot'] = LinkSnapshotResource::make($this->linkSnapshot);
         }
         
-        if ($this->relationLoaded('cosplayWork') && $this->cosplayWork) {
+        if (! $ageLocked && $this->relationLoaded('cosplayWork') && $this->cosplayWork) {
             $apiData['relations']['cosplay_work'] = CosplayWorkResource::make($this->cosplayWork);
         }
 
         return $apiData;
+    }
+
+    private function blurredPreview(?string $image): ?string
+    {
+        if (! $image || ! str_starts_with($image, 'data:image/webp;base64,')) {
+            return null;
+        }
+
+        try {
+            return (new Base64ImageService())->load($image)->setScaleWidth(12)->setBlurRadius(8)->getBase64();
+        } catch (DecoderException) {
+            return null;
+        }
     }
 
     private function getPreviewComments(): array

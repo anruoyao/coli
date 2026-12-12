@@ -16,6 +16,7 @@
 namespace App\Http\Controllers\Api\User\Explore;
 
 use App\Models\Post;
+use App\Support\ContentFilters;
 use App\Models\User;
 use App\Enums\Post\PostStatus;
 use App\Enums\Cosplay\EntryStatus;
@@ -73,8 +74,7 @@ class ExploreController extends Controller
 
     public function getPosts(Request $request)
     {
-        $request->validate([
-            'filter' => ['sometimes', 'array'],
+        $contentFilters = ContentFilters::validate($request, [
             'filter.query' => ['nullable', 'string', 'max:255'],
             'filter.type' => ['nullable', 'in:text,image,video,gif,audio,document,poll'],
             'filter.character_id' => ['nullable', 'integer', 'min:1'],
@@ -85,13 +85,13 @@ class ExploreController extends Controller
         $filter = $request->array('filter');
         $keyword = trim($filter['query'] ?? '');
         $filtered = $keyword !== '' || !empty($filter['type']) || !empty($filter['character_id'])
-            || !empty($filter['series_id']) || isset($filter['sort']);
+            || !empty($filter['series_id']) || isset($filter['sort']) || isset($contentFilters['rating']) || isset($contentFilters['ai_generated']);
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
 
         $feedORMQuery = Post::timelineFormatPosts()
-            ->excludeAds()
+            ->excludeAds()->visibleContent($request)->filterContent($contentFilters)
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($query) use ($keyword) {
                     $query->whereLike('content', '%'.$keyword.'%')
@@ -133,7 +133,7 @@ class ExploreController extends Controller
 
         // 与关注时间线一致：把自己的视频处理中帖子并入推荐流（前端显示“处理中”提示）
         $processingPosts = !$filtered && $this->filter['page'] === 1
-            ? $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)->get()
+            ? $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)->visibleContent($request)->get()
             : collect();
 
         $page = $feedORMQuery->simplePaginateManual(config('post.paginate_per'), $this->filter['page']);

@@ -7,6 +7,7 @@ use App\Enums\Media\MediaType;
 use App\Models\Character;
 use App\Models\Series;
 use App\Models\JobListing;
+use App\Http\Middleware\EnsureAgeVerified;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Story;
@@ -149,6 +150,7 @@ class SeoResolver
     {
         $post = Post::query()
             ->active()
+            ->when(! EnsureAgeVerified::isVerified(request()), fn ($query) => $query->withoutNsfw())
             ->whereHashId($hashId)
             ->whereHas('user', fn ($query) => $query->active())
             ->with(['user', 'media' => fn ($query) => $query->where('type', MediaType::IMAGE)])

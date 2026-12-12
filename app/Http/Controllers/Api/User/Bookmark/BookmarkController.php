@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\User\Bookmark;
 
 use App\Models\Post;
+use App\Support\ContentFilters;
 use App\Models\Product;
 use App\Models\JobListing;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class BookmarkController extends Controller
         $bookmarksType = (in_array($bookmarksType, ['posts', 'jobs', 'products'])) ? $bookmarksType : 'posts';
 
         if($bookmarksType === 'posts') {
-            return $this->getPostBookmarks();
+            return $this->getPostBookmarks($request);
         }
 
         else if($bookmarksType === 'jobs') {
@@ -38,10 +39,11 @@ class BookmarkController extends Controller
         ]);
     }
 
-    private function getPostBookmarks()
+    private function getPostBookmarks(Request $request)
     {
+        $contentFilters = ContentFilters::validate($request);
         $userId = me()->id;
-        $bookmarkedPosts = Post::timelineFormatPosts()
+        $bookmarkedPosts = Post::timelineFormatPosts()->visibleContent($request)->filterContent($contentFilters)
             ->whereHas('bookmarks', function ($query) use ($userId) {
                 $query->where('user_id', $userId);
             })

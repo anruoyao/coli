@@ -122,8 +122,8 @@ class CatalogController extends Controller
     private function works(ListEntriesRequest $request, HasMany $works): JsonResponse
     {
         $viewer = $request->user() ?? $request->user('sanctum');
-        $visiblePost = function (Builder $post) use ($viewer) {
-            app(CollectionPosts::class)->visibleTo($post, $viewer);
+        $visiblePost = function (Builder $post) use ($request, $viewer) {
+            app(CollectionPosts::class)->visibleTo($post, $viewer)->visibleContent($request);
             if (! $viewer) {
                 $post->where('is_sensitive', false);
             }
