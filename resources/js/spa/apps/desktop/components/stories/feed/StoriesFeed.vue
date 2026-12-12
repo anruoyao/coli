@@ -1,12 +1,12 @@
 <template>
     <button v-if="!storiesFeed.length" type="button" class="story-create" @click="createStory">
-        <SvgIcon name="plus" classes="size-5" />{{ $t('labels.new_story') }}
+        <SvgIcon name="create-story-01" type="line" classes="size-5" />{{ $t('labels.new_story') }}
     </button>
     <div v-else class="max-w-full">
         <swiper-container slides-per-view="auto" space-between="12" speed="200" mousewheel="true" grab-cursor="true" class="w-full">
-            <swiper-slide class="w-[64px] shrink-0">
+            <swiper-slide>
                 <button type="button" v-on:click="createStory" class="w-full cursor-pointer">
-                    <div class="size-[64px] relative p-1">
+                    <div class="story-avatar relative p-1">
                         <div class="size-full rounded-full overflow-hidden">
                             <img class="size-full inline-block bg-fill-pr" v-bind:src="userData.avatar_url" alt="Image">
                         </div>
@@ -19,9 +19,9 @@
                     </div>
                 </button>
             </swiper-slide>
-            <swiper-slide v-for="storyData in storiesFeed" v-bind:key="storyData.story_uuid" class="w-[64px] shrink-0">
+            <swiper-slide v-for="storyData in storiesFeed" v-bind:key="storyData.story_uuid">
                 <RouterLink v-bind:to="{ name: 'stories_index', params: { story_uuid: storyData.story_uuid } }">
-                    <div class="relative size-[64px] rounded-full border-2 p-[3px]" v-bind:class="[(storyData.is_owner || storyData.is_seen) ? 'border-bord-card' : '']">
+                    <div class="relative story-avatar rounded-full border-2 p-[3px]" v-bind:class="[(storyData.is_owner || storyData.is_seen) ? 'border-bord-card' : '']">
                         <div v-if="! storyData.is_seen && ! storyData.is_owner" class="absolute inset-0">
                             <img v-bind:src="$asset('assets/avatars/story-avatar-ring.png')" alt="Image">
                         </div>

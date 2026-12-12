@@ -590,6 +590,10 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         button[aria-pressed="true"] { color: var(--ds-text-primary); font-weight: 600; }
     }
     .night-tag-source { padding-block: 4px; }
+    .ios-story-rail swiper-slide { width: 64px; flex: none; }
+    .ios-story-rail .story-avatar { width: 100%; aspect-ratio: 1; }
+    .ios-story-rail .story-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ios-story-rail .text-par-s { font-size: 13px; line-height: 20px; }
     .ios-story-rail:has(.story-create) { padding-block: 0; }
     .ios-story-rail .story-create {
         display: inline-flex;
