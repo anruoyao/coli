@@ -7,12 +7,12 @@
                 <div v-if="state.isLoading">
                     <TimelinePublicationSkeleton v-for="i in 2" :key="i"></TimelinePublicationSkeleton>
                 </div>
-                <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchInitial">{{ $t('cosplay.retry') }}</DsButton></div>
+                <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="fetchInitial">{{ $t('pages.retry') }}</DsButton></div>
                 <div v-else class="block">
                     <div class="block">
                         <TimelinePublication detail v-bind:postData="postData" v-on:delete="handlePostDelete"></TimelinePublication>
                     </div>
-                    <PostArchive :post="postData" :guest="authStore.isGuest" />
+                    <PostCollectionActions :post="postData" :guest="authStore.isGuest" />
                     <h2 class="night-comment-heading">{{ $t('labels.comments') }}</h2>
                     <!-- 登录用户：评论编辑器 -->
                     <div v-if="! authStore.isGuest" class="sticky top-0 bg-bg-pr z-10">
@@ -57,8 +57,8 @@
                     <div v-else class="block py-12 border-t border-bord-pr">
                         <TimelineEmptyState v-bind:desc="$t('empty_state.comments.desc')"></TimelineEmptyState>
                     </div>
-                    <div v-if="state.commentsError" class="night-feedback night-feedback--error" role="alert">{{ $t('cosplay.error') }}</div>
-                    <div v-if="threads.length && !state.noMoreComments" class="night-load-more"><DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t(state.commentsError ? 'cosplay.retry' : 'cosplay.load_more') }}</DsButton></div>
+                    <div v-if="state.commentsError" class="night-feedback night-feedback--error" role="alert">{{ $t('pages.error') }}</div>
+                    <div v-if="threads.length && !state.noMoreComments" class="night-load-more"><DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t(state.commentsError ? 'pages.retry' : 'pages.load_more') }}</DsButton></div>
                 </div>
             </TimelineContainer>
         </template>
@@ -75,7 +75,7 @@
 </template>
 
 <script>
-    import PostArchive from '@/kernel/vue/components/pages/PostArchive.vue';
+    import PostCollectionActions from '@/kernel/vue/components/pages/PostCollectionActions.vue';
     import { DsButton } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 
@@ -293,7 +293,7 @@
             }
         },
         components: {
-            PostArchive, DsButton,
+            PostCollectionActions, DsButton,
             TimelinePublication: TimelinePublication,
             CommentThread: CommentThread,
             PageHeader: PageHeader,

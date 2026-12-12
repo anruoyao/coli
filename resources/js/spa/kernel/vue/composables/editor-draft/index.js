@@ -11,7 +11,6 @@ export function useEditorDraft(editorStore, authStore) {
         try {
             localStorage.setItem(storageKey.value, JSON.stringify({
                 content: editorStore.draftPost.content || '',
-                cosplay: editorStore.cosplay,
                 marks: editorStore.marks,
                 savedAt: new Date().toISOString()
             }));
@@ -28,9 +27,6 @@ export function useEditorDraft(editorStore, authStore) {
             if (typeof saved.content === 'string') {
                 editorStore.draftPost.content = saved.content;
                 editorStore.preservedPostData.content = saved.content;
-            }
-            if (saved.cosplay === null || (typeof saved.cosplay === 'object' && !Array.isArray(saved.cosplay))) {
-                editorStore.cosplay = saved.cosplay;
             }
             if (saved.marks && typeof saved.marks === 'object') {
                 editorStore.marks.isSensitive = Boolean(saved.marks.isSensitive);

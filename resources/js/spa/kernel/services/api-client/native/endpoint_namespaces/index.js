@@ -140,11 +140,6 @@ export default {
 
         return this;
     },
-    cosplay: function(kind) {
-        this.namespace = `v1/${kind}`;
-
-        return this;
-    },
     collections: function() {
         this.namespace = 'v1/collections';
 

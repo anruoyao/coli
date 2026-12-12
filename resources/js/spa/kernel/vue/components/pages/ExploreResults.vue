@@ -12,14 +12,9 @@ const router = useRouter();
 const filters = reactive({
     query: String(route.query.q || ''),
     type: String(route.query.type || ''),
-    character_id: String(route.query.character || ''),
-    series_id: String(route.query.series || ''),
     sort: route.query.sort === 'popular' ? 'popular' : 'latest'
 });
 const posts = ref([]);
-const characters = ref([]);
-const series = ref([]);
-const catalogError = ref(false);
 const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref(false);
@@ -59,29 +54,8 @@ async function load(reset = false) {
     }
 }
 
-async function catalogEntries(kind) {
-    const entries = [];
-    let catalogPage = 1;
-    let hasMore = true;
-    while (hasMore) {
-        const response = await colibriAPI().cosplay(kind).params({ per_page: 50, page: catalogPage }).getFrom('');
-        entries.push(...response.data.data);
-        hasMore = Boolean(response.data.meta?.has_more);
-        catalogPage++;
-    }
-    return entries;
-}
-
-async function loadCatalog() {
-    catalogError.value = false;
-    const results = await Promise.allSettled([catalogEntries('characters'), catalogEntries('series')]);
-    if (results[0].status === 'fulfilled') characters.value = results[0].value;
-    if (results[1].status === 'fulfilled') series.value = results[1].value;
-    catalogError.value = results.some(result => result.status === 'rejected');
-}
-
 function resetFilters() {
-    Object.assign(filters, { query: '', type: '', character_id: '', series_id: '', sort: 'latest' });
+    Object.assign(filters, { query: '', type: '', sort: 'latest' });
 }
 
 watch(filters, () => {
@@ -90,11 +64,9 @@ watch(filters, () => {
     error.value = false;
     clearTimeout(timer);
     const query = { ...route.query };
-    for (const key of ['q', 'type', 'character', 'series', 'sort']) delete query[key];
+    for (const key of ['q', 'type', 'sort']) delete query[key];
     if (filters.query) query.q = filters.query;
     if (filters.type) query.type = filters.type;
-    if (filters.character_id) query.character = filters.character_id;
-    if (filters.series_id) query.series = filters.series_id;
     if (filters.sort !== 'latest') query.sort = filters.sort;
     router.replace({ query });
     timer = setTimeout(() => load(true), 300);
@@ -102,7 +74,6 @@ watch(filters, () => {
 watch(() => route.query, query => {
     Object.assign(filters, {
         query: String(query.q || ''), type: String(query.type || ''),
-        character_id: String(query.character || ''), series_id: String(query.series || ''),
         sort: query.sort === 'popular' ? 'popular' : 'latest'
     });
 });
@@ -110,7 +81,6 @@ const removeDeleted = id => { posts.value = posts.value.filter(post => post.id !
 colibriEventBus.on('timeline:post-deleted', removeDeleted);
 useInfiniteScroll({ callback: () => { if (!error.value) load(); } });
 load(true);
-loadCatalog();
 onBeforeUnmount(() => {
     generation++;
     clearTimeout(timer);
@@ -121,7 +91,6 @@ onBeforeUnmount(() => {
 <template>
     <section class="night-explore">
         <header class="night-page-heading">
-            <p class="night-eyebrow">{{ $t('pages.community') }}</p>
             <h1>{{ $t('pages.explore_title') }}</h1>
             <p>{{ $t('pages.explore_caption') }}</p>
         </header>
@@ -132,31 +101,22 @@ onBeforeUnmount(() => {
                     <option value="">{{ $t('pages.all_content') }}</option>
                     <option v-for="type in ['image', 'video', 'text', 'gif', 'audio', 'document', 'poll']" :key="type" :value="type">{{ $t(`labels.media_type_labels.${type}`) }}</option>
                 </DsSelect>
-                <DsSelect v-model="filters.character_id" :label="$t('cosplay.character')">
-                    <option value="">{{ $t('pages.all_characters') }}</option>
-                    <option v-for="character in characters.filter(item => !filters.series_id || String(item.series_id) === filters.series_id)" :key="character.id" :value="String(character.id)">{{ character.name }}</option>
-                </DsSelect>
-                <DsSelect v-model="filters.series_id" :label="$t('pages.series')" @update:model-value="filters.character_id = ''">
-                    <option value="">{{ $t('pages.all_series') }}</option>
-                    <option v-for="entry in series" :key="entry.id" :value="String(entry.id)">{{ entry.name }}</option>
-                </DsSelect>
                 <DsSelect v-model="filters.sort" :label="$t('pages.sort')" :options="[{ value: 'latest', label: $t('pages.latest') }, { value: 'popular', label: $t('pages.popular') }]" />
             </div>
-            <div v-if="catalogError" class="night-feedback night-feedback--error" role="alert">{{ $t('cosplay.error') }} <DsButton size="sm" variant="ghost" @click="loadCatalog">{{ $t('cosplay.retry') }}</DsButton></div>
         </form>
         <div class="night-results-heading" role="status" aria-live="polite">
             <h2>{{ $t('pages.results') }}</h2>
-            <span>{{ loading ? $t('cosplay.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
+            <span>{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
         </div>
-        <div v-if="loading" class="night-work-grid" :aria-label="$t('cosplay.loading')">
-            <DsSkeleton v-for="item in 6" :key="item" variant="rect" height="260px" :label="$t('cosplay.loading')" />
+        <div v-if="loading" class="night-work-grid" :aria-label="$t('pages.loading')">
+            <DsSkeleton v-for="item in 6" :key="item" variant="rect" height="260px" :label="$t('pages.loading')" />
         </div>
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" />
         <DsEmptyState v-else-if="!error" :title="$t('pages.no_results')" :description="$t('pages.no_results_caption')" :action-label="$t('pages.clear_filters')" @action="resetFilters" />
         <div v-if="error" class="night-feedback night-feedback--error" role="alert">
-            <p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="load(posts.length === 0)">{{ $t('cosplay.retry') }}</DsButton>
+            <p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="load(posts.length === 0)">{{ $t('pages.retry') }}</DsButton>
         </div>
-        <div v-else-if="more && !loading" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('cosplay.load_more') }}</DsButton></div>
+        <div v-else-if="more && !loading" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('pages.load_more') }}</DsButton></div>
         <p v-else-if="!loading && posts.length" class="night-end" role="status">{{ $t('pages.end') }}</p>
     </section>
 </template>

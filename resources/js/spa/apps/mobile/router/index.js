@@ -173,20 +173,6 @@ const Router = createRouter({
                 },
             ]
 		},
-        {
-            path: '/characters/:slug',
-            component: () => import('@M/views/cosplay/CharacterShow.vue'),
-            props: true,
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'character_show'
-        },
-        {
-            path: '/series/:slug',
-            component: () => import('@M/views/cosplay/SeriesShow.vue'),
-            props: true,
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'series_show'
-        },
 		{
             path: '/collections/feed',
             component: function() {
@@ -273,11 +259,6 @@ const Router = createRouter({
                     name: 'profile_info'
                 },
                 {
-                    path: 'works',
-                    component: () => import('@M/views/profile/parts/tabs/ProfileWorks.vue'),
-                    name: 'profile_works'
-                },
-                {
                     path: 'collections',
                     component: function() {
                         return import('@M/views/profile/parts/tabs/ProfileCollections.vue');
@@ -331,11 +312,6 @@ const Router = createRouter({
             },
             props: true,
             children: [
-                {
-                    path: 'cosplay',
-                    component: () => import('@M/views/cosplay/CatalogBrowse.vue'),
-                    name: 'explore_cosplay'
-                },
                 {
                     path: 'posts',
                     component: function() {
@@ -410,12 +386,8 @@ const GUEST_ALLOWED_ROUTES = new Set([
     'profile_media',
     'profile_info',
     'collection_show',
-    'character_show',
-    'series_show',
-    'explore_cosplay',
     'collections_user',
     'profile_collections',
-    'profile_works',
 ]);
 
 Router.beforeEach(async (to) => {

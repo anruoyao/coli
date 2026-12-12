@@ -3,7 +3,7 @@
 	<template v-if="state.isLoading">
 		<HeaderSkeleton></HeaderSkeleton>
 	</template>
-    <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchProfile">{{ $t('cosplay.retry') }}</DsButton></div>
+    <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="fetchProfile">{{ $t('pages.retry') }}</DsButton></div>
 	<template v-else>
 		<div class="night-profile-header">
 			<div class="px-4 py-3">

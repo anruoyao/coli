@@ -4,7 +4,7 @@
 			<Toolbar v-bind:title="$t('editor.new_post')" v-on:close="leaveEditor"></Toolbar>
 		</div>
 		<Border height="h-2" opacity="opacity-60"></Border>
-        <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('cosplay.loading')" /></div>
+        <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
 		<div v-else class="night-editor-scroll flex-1 overflow-y-auto">
             <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
 			<div class="flex flex-col">
@@ -43,7 +43,6 @@
 						</div>
 					</div>
 				</div>
-                <section class="night-editor-section"><h2>{{ $t('pages.archive_section') }}</h2><CosplayArchiveFields v-model="cosplay" :errors="fieldErrors" /></section>
 
 			</div>
 		</div>
@@ -133,7 +132,6 @@
 <script>
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
-    import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
 	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, useId } from 'vue';
 	import { useRouter } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
@@ -210,10 +208,6 @@
                         is_ai_generated: postEditorStore.isAiGenerated
                     }
                 };
-
-                if (postEditorStore.cosplay !== undefined) {
-                    formData.cosplay = postEditorStore.cosplay;
-                }
 
                 return formData;
             }
@@ -303,10 +297,6 @@
 
             return {
                 draftStatus, draftError, saveDraft, fieldErrors, contentId,
-                cosplay: computed({
-                    get: () => postEditorStore.cosplay,
-                    set: value => { postEditorStore.cosplay = value; }
-                }),
 				leaveEditor: leaveEditor,
 				state: state,
 				PostTypeUtils: PostTypeUtils,
@@ -443,7 +433,7 @@
 			};
 		},
 		components: {
-            CosplayArchiveFields, DsButton, DsSkeleton,
+            DsButton, DsSkeleton,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			ActionSheet: ActionSheet,

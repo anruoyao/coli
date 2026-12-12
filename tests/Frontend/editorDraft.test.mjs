@@ -7,7 +7,6 @@ function editor() {
     return reactive({
         draftPost: { content: '' },
         preservedPostData: {},
-        cosplay: undefined,
         marks: { isSensitive: false, isAiGenerated: false },
         mentionName: null,
         quotePostId: null
@@ -23,12 +22,11 @@ function storage() {
     };
 }
 
-test('saved text, cosplay and marks restore for the same account and clear after publishing', () => {
+test('saved text and marks restore for the same account and clear after publishing', () => {
     globalThis.localStorage = storage();
     const author = reactive({ userData: { id: 1 } });
     const original = editor();
     original.draftPost.content = 'Work in progress';
-    original.cosplay = { character_id: 12, credits: [{ role: 'photographer', name: 'Creator' }] };
     original.marks.isSensitive = true;
     const draft = useEditorDraft(original, author);
     draft.saveDraft();
@@ -39,7 +37,6 @@ test('saved text, cosplay and marks restore for the same account and clear after
     restoredDraft.restoreDraft();
     assert.equal(restored.draftPost.content, 'Work in progress');
     assert.equal(restored.preservedPostData.content, 'Work in progress');
-    assert.equal(restored.cosplay.character_id, 12);
     assert.equal(restored.marks.isSensitive, true);
     assert.equal(restoredDraft.draftStatus.value, 'pages.draft_restored');
     restoredDraft.clearDraft();

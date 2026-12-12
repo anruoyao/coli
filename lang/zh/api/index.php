@@ -26,5 +26,4 @@ return [
     'dd' => require __DIR__ . '/dd.php',
     'info' => require __DIR__ . '/info.php',
     'collection' => require __DIR__ . '/collection.php',
-    'cosplay' => require(__DIR__.'/cosplay.php'),
 ];

@@ -1,6 +1,5 @@
 <template>
     <TimelineContainer class="night-page night-page--mobile night-home">
-        <HomeSpotlight :posts="authStore.isGuest ? guestPosts : [...globalPinnedPosts, ...recommendedPosts, ...timelinePosts]" :loading="authStore.isGuest ? guestState.isLoading : state.isLoading" />
         <template v-if="!authStore.isGuest">
 
             <div class="night-feed-tabs" :aria-label="$t('pages.feed')">
@@ -18,7 +17,7 @@
                     <FollowRecommendation v-if="(index + 1) % 35 === 0" />
                 </template>
                 <DsEmptyState v-if="!activePosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
-                    <RouterLink :to="{ name: 'explore_cosplay' }" class="ds-button ds-button--secondary">{{ $t('cosplay.characters') }}</RouterLink>
+                    <RouterLink :to="{ name: 'explore_posts' }" class="ds-button ds-button--secondary">{{ $t('labels.explore') }}</RouterLink>
                 </DsEmptyState>
             </template>
         </template>
@@ -27,15 +26,14 @@
             <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
             <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
         </template>
-        <div v-if="feedError" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="retryFeed">{{ $t('cosplay.retry') }}</DsButton></div>
+        <div v-if="feedError" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="retryFeed">{{ $t('pages.retry') }}</DsButton></div>
         <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
-            <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePost">{{ $t('cosplay.load_more') }}</DsButton>
+            <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePost">{{ $t('pages.load_more') }}</DsButton>
         </div>
     </TimelineContainer>
 </template>
 
 <script>
-    import HomeSpotlight from '@/kernel/vue/components/pages/HomeSpotlight.vue';
     import { DsButton, DsEmptyState } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, onMounted, computed, onUnmounted } from 'vue';
     import { useTimelineStore } from '@M/store/timeline/timeline.store.js';
@@ -343,7 +341,7 @@
             };
         },
         components: {
-            HomeSpotlight, DsButton, DsEmptyState,
+            DsButton, DsEmptyState,
             TimelinePublication: TimelinePublication,
             TimelinePublicationSkeleton: TimelinePublicationSkeleton,
             TimelineContainer: TimelineContainer,
