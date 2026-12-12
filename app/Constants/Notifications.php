@@ -39,6 +39,7 @@ class Notifications
 	public const ACCOUNT_LINKED = 'important.account-linked';
 	public const WALLET_DEPOSIT = 'important.wallet-deposit';
 	public const PAYMENT_RECEIVED = 'important.payment-received';
+	public const DMCA = 'important.dmca';
 	public const POST_MARKED_NSFW = 'important.post-marked-nsfw';
 
 	// Marketing / platform notifications
@@ -50,7 +51,8 @@ class Notifications
 			self::ACCOUNT_LINKED,
 			self::WALLET_DEPOSIT,
 			self::PAYMENT_RECEIVED,
-			self::POST_MARKED_NSFW
+			self::POST_MARKED_NSFW,
+			self::DMCA
 		];
 	}
 

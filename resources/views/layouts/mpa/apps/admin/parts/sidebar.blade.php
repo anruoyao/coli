@@ -30,6 +30,9 @@
                     <x-sidebar.navlist-item :href="route($routeName)" :iconName="$icon" iconType="solar" :current="route_is($pattern)" :text="$label" />
                 @endcan
             @endforeach
+            @can('admin.moderation.view')
+                <x-sidebar.navlist-item :href="route('admin.dmca.index')" iconName="flag-01" iconType="solar" :current="route_is('admin.dmca.*')" :text="__('compliance.dmca_title')" />
+            @endcan
             @can('admin.dashboard.view')
             <x-sidebar.navlist-item
                 href="{{ route('admin.dash.index') }}"

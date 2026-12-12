@@ -21,5 +21,6 @@ enum PostStatus:string
     case DRAFT = 'draft';
     case PUBLISHED = 'published';
     case DELETED = 'deleted';
+    case DMCA_REMOVED = 'dmca_removed';
     case PROCESSING_VIDEO = 'processing_video';
 }
