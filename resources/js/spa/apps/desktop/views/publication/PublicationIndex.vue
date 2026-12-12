@@ -58,7 +58,10 @@
                     <div v-else class="block py-12 border-t border-bord-pr">
                         <TimelineEmptyState v-bind:desc="$t('empty_state.comments.desc')"></TimelineEmptyState>
                     </div>
-                    <div v-if="state.commentsError" class="night-feedback night-feedback--error" role="alert">{{ $t('pages.error') }}</div>
+                    <div v-if="state.commentsError" class="night-feedback night-feedback--error" role="alert">
+                        <p>{{ $t('pages.error') }}</p>
+                        <DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t('pages.retry') }}</DsButton>
+                    </div>
                     <div v-if="threads.length && !state.noMoreComments" class="night-load-more"><DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t(state.commentsError ? 'pages.retry' : 'pages.load_more') }}</DsButton></div>
                 </div>
             </TimelineContainer>

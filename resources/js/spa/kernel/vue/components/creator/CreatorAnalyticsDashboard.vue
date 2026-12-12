@@ -1,5 +1,5 @@
 <template>
-    <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <main class="night-page night-creator night-creator-analytics mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-title-1 font-bold text-lab-pr2">Creator analytics</h1>
             <div class="flex items-center gap-2">
@@ -15,14 +15,16 @@
                 </button>
             </div>
         </header>
+        <p v-if="exportMessage" class="night-feedback night-feedback--success" role="status">{{ exportMessage }}</p>
+        <p v-if="exportError" class="night-feedback night-feedback--error" role="alert">{{ exportError }}</p>
 
-        <div v-if="loading" class="space-y-4" aria-label="Loading analytics" aria-busy="true">
-            <div class="grid gap-3 sm:grid-cols-3"><div v-for="n in 3" :key="n" class="h-28 animate-pulse rounded-2xl bg-fill-qt"></div></div>
+        <div v-if="loading" class="space-y-4" role="status" aria-label="Loading analytics" aria-busy="true">
+            <div class="creator-metric-list" aria-hidden="true"><div v-for="n in 3" :key="n" class="creator-metric-skeleton"></div></div>
             <div class="grid gap-4 lg:grid-cols-2"><div v-for="n in 4" :key="n" class="h-72 animate-pulse rounded-2xl bg-fill-qt"></div></div>
         </div>
 
-        <div v-else-if="error" class="rounded-2xl border border-red-200 bg-red-50 p-5 text-par-s text-red-800" role="alert">
-            {{ error }} <button type="button" class="ml-2 underline" @click="load">Retry</button>
+        <div v-else-if="error" class="night-feedback night-feedback--error" role="alert">
+            <p>{{ error }}</p><button type="button" class="ds-button ds-button--secondary" @click="load">Retry</button>
         </div>
 
         <div v-else-if="!hasData" class="rounded-2xl border border-bord-pr bg-bg-pr px-5 py-16 text-center">
@@ -31,14 +33,11 @@
         </div>
 
         <template v-else>
-            <section class="grid gap-3 sm:grid-cols-3" aria-label="Performance funnel">
-                <article v-for="(step, index) in data.funnel" :key="step.label" class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                    <p class="text-cap-s text-lab-sc">{{ step.label }}</p>
-                    <p class="mt-2 text-title-2 font-bold text-lab-pr2">{{ number(step.value) }}</p>
-                    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-fill-qt">
-                        <div class="h-full rounded-full bg-brand-900" :style="{ width: funnelWidth(index) + '%' }"></div>
-                    </div>
-                </article>
+            <section class="creator-metric-list" aria-label="Performance funnel">
+                <div v-for="(step, index) in data.funnel" :key="step.label" class="creator-metric-row">
+                    <div class="creator-metric-copy"><p>{{ step.label }}</p><strong>{{ number(step.value) }}</strong></div>
+                    <div class="creator-metric-track" role="presentation"><span :style="{ width: funnelWidth(index) + '%' }"></span></div>
+                </div>
             </section>
 
             <section class="mt-4 grid gap-4 lg:grid-cols-2">
@@ -107,6 +106,8 @@ const data = ref(null);
 const days = ref(7);
 const loading = ref(true);
 const exporting = ref(false);
+const exportMessage = ref('');
+const exportError = ref('');
 const error = ref('');
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const hasData = computed(() => data.value && (data.value.totals.views + data.value.totals.profile_views + data.value.totals.posts_count + Math.abs(data.value.totals.followers_delta) > 0));
@@ -131,7 +132,8 @@ function funnelWidth(index) {
 
 function heatStyle(value) {
     const maximum = Math.max(1, ...data.value.heatmap.flat());
-    return { backgroundColor: `rgba(73, 86, 255, ${value ? 0.12 + value / maximum * 0.78 : 0.05})` };
+    const intensity = value ? 12 + Math.round(value / maximum * 68) : 5;
+    return { backgroundColor: `color-mix(in srgb, var(--ds-brand-solid) ${intensity}%, var(--ds-bg-2))` };
 }
 
 async function load() {
@@ -155,6 +157,8 @@ async function changeRange(range) {
 
 async function downloadCsv() {
     exporting.value = true;
+    exportMessage.value = '';
+    exportError.value = '';
     try {
         const response = await AxiosAuth.get('v1/creator/analytics/export', { params: { days: days.value }, responseType: 'blob' });
         const url = URL.createObjectURL(response.data);
@@ -163,8 +167,9 @@ async function downloadCsv() {
         link.download = 'creator-analytics.csv';
         link.click();
         URL.revokeObjectURL(url);
-    } catch (requestError) {
-        error.value = 'CSV export could not be completed.';
+        exportMessage.value = 'CSV export is ready.';
+    } catch {
+        exportError.value = 'CSV export could not be completed.';
     } finally {
         exporting.value = false;
     }

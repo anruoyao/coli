@@ -7,32 +7,12 @@
 @section('pageContent')
     <x-page-title titleText=" {{ __('admin/collections.index_title') }}"></x-page-title>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <x-metric.card
-            :hasLink="false"
-            iconName="library"
-            title="{{ __('admin/collections.stats.total') }}"
-            desc="{{ __('admin/collections.stats.total_desc') }}"
-            value="{{ number_format($stats['total']) }}" />
-        <x-metric.card
-            :hasLink="false"
-            iconName="global"
-            title="{{ __('admin/collections.stats.public') }}"
-            desc="{{ __('admin/collections.stats.public_desc') }}"
-            value="{{ number_format($stats['public']) }}" />
-        <x-metric.card
-            :hasLink="false"
-            iconName="lock"
-            title="{{ __('admin/collections.stats.private') }}"
-            desc="{{ __('admin/collections.stats.private_desc') }}"
-            value="{{ number_format($stats['private']) }}" />
-        <x-metric.card
-            :hasLink="false"
-            iconName="document-text"
-            title="{{ __('admin/collections.stats.average_posts') }}"
-            desc="{{ __('admin/collections.stats.average_posts_desc') }}"
-            value="{{ number_format($stats['average_posts'], 1) }}" />
-    </div>
+    <dl class="admin-queue-summary" aria-label="Collection totals">
+        <div><dt>{{ __('admin/collections.stats.total') }}</dt><dd>{{ number_format($stats['total']) }}</dd></div>
+        <div><dt>{{ __('admin/collections.stats.public') }}</dt><dd>{{ number_format($stats['public']) }}</dd></div>
+        <div><dt>{{ __('admin/collections.stats.private') }}</dt><dd>{{ number_format($stats['private']) }}</dd></div>
+        <div><dt>{{ __('admin/collections.stats.average_posts') }}</dt><dd>{{ number_format($stats['average_posts'], 1) }}</dd></div>
+    </dl>
 
     <x-table.table>
         <x-slot:filter>

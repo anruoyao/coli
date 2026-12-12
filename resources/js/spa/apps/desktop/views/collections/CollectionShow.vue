@@ -1,7 +1,7 @@
 <template>
     <SidedContentLayout>
         <template #content>
-            <TimelineContainer>
+            <TimelineContainer class="night-page night-page--desktop night-collection">
                 <PageHeader v-bind:hasBack="true" v-bind:titleText="$t('collection.title')"></PageHeader>
 
                 <div v-if="accessState === 'loading'" class="p-4"><CollectionSkeleton v-bind:count="1"></CollectionSkeleton></div>

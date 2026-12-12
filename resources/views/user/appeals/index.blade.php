@@ -1,15 +1,15 @@
 @extends('documentLayout::index')
 
 @section('pageContent')
-    <main class="mx-auto w-full max-w-3xl px-4 py-10">
+    <main class="night-page night-appeals mx-auto w-full max-w-3xl px-4 py-10">
         <h1 class="mb-2 text-title-1 font-bold text-lab-pr2">Appeal tickets</h1>
         <p class="mb-6 text-par-s text-lab-sc">Submit an appeal or continue a conversation with the review team.</p>
 
         @if(session('status'))
-            <div class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-par-s text-green-800" role="status">{{ session('status') }}</div>
+            <div class="night-feedback night-feedback--success mb-4" role="status">{{ session('status') }}</div>
         @endif
         @if($errors->any())
-            <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-par-s text-red-800" role="alert">
+            <div class="night-feedback night-feedback--error mb-4" role="alert">
                 @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach
             </div>
         @endif

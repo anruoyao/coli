@@ -2,11 +2,11 @@
 
 @section('pageContent')
     <x-page-title titleText="Appeal tickets" />
-    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <x-content><span class="text-lab-sc">Open</span><strong class="block text-title-3">{{ (int) $counts->open }}</strong></x-content>
-        <x-content><span class="text-lab-sc">Reviewing</span><strong class="block text-title-3">{{ (int) $counts->reviewing }}</strong></x-content>
-        <x-content><span class="text-lab-sc">Closed</span><strong class="block text-title-3">{{ (int) $counts->closed }}</strong></x-content>
-    </div>
+    <dl class="admin-queue-summary" aria-label="Appeal ticket counts">
+        <div><dt>Open</dt><dd>{{ (int) $counts->open }}</dd></div>
+        <div><dt>Reviewing</dt><dd>{{ (int) $counts->reviewing }}</dd></div>
+        <div><dt>Closed</dt><dd>{{ (int) $counts->closed }}</dd></div>
+    </dl>
     <x-content width="w-full">
         <div class="overflow-x-auto"><table class="admin-ops-table">
             <thead><tr><th>Ticket</th><th>User</th><th>Type</th><th>Status</th><th>Assignee</th><th>Updated</th></tr></thead>

@@ -6,49 +6,57 @@
 
 @section('pageContent')
     <x-page-title :titleText="__('admin/dashboard.title')" />
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <x-metric.card :hasLink="false" title="Daily active users" desc="Unique accounts active today" :value="number_format($metrics['today']['dau'])" iconName="users-01" />
-        <x-metric.card :hasLink="false" title="New users" desc="Registered today" :value="number_format($metrics['today']['new'])" iconName="users-01" />
-        <x-metric.card :hasLink="false" title="Posts" desc="Active publications created today" :value="number_format($metrics['today']['posts'])" iconName="video-lib" />
-        <x-metric.card :hasLink="false" title="Comments" desc="Comments created today" :value="number_format($metrics['today']['comments'])" iconName="chat-01" />
-        @can('admin.finance.view')
-            <x-metric.card :hasLink="false" title="Transaction volume" desc="Completed payments initiated today" :value="$metrics['today']['payments'] ? collect($metrics['today']['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') : '0'" iconName="banknote-01" />
-        @endcan
-        <x-metric.card :hasLink="false" title="Online now" desc="Active web and app sessions" :value="number_format($metrics['online']['total'])" iconName="wifi" />
-    </div>
 
     <x-content width="w-full">
-        <h2 class="font-bold mb-4">Needs attention</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-2">
-            @foreach([
-                ['Reports', $metrics['moderation']['report'], 'admin.moderation.view', 'admin.moderation.index', ['type' => 'report']],
-                ['Content reviews', array_sum($metrics['moderation']) - $metrics['moderation']['report'], 'admin.moderation.view', 'admin.moderation.index', ['type' => 'content']],
-                ['Withdrawals', $metrics['withdrawals'], 'admin.finance.view', 'admin.cashouts.index', ['status' => 'pending']],
-                ['Failed jobs', $metrics['failed'], 'admin.system.view', 'admin.system.index', []],
-            ] as [$label, $value, $permission, $name, $params])
-                @can($permission)
-                    <a href="{{ route($name, $params) }}{{ $name === 'admin.system.index' ? '#failed-jobs' : '' }}" class="rounded-xl border border-bord-sc p-4 hover:border-brand-900">
-                        <span class="block text-lab-sc">{{ $label }}</span>
-                        <strong class="text-xl">{{ $value === null ? 'Unavailable' : number_format($value) }}</strong>
-                    </a>
-                @endcan
-            @endforeach
-        </div>
-        <p class="mt-4 text-lab-sc">{{ number_format(array_sum($metrics['moderation'])) }} awaiting moderation · Queue backlog {{ $metrics['backlog'] === null ? 'unavailable' : number_format($metrics['backlog']) }}</p>
+        <h2 class="mb-2 font-semibold">Today</h2>
+        <dl class="admin-overview-grid" aria-label="Today's activity">
+            <div><dt>Daily active users</dt><dd>{{ number_format($metrics['today']['dau']) }}</dd><small>Unique accounts active today</small></div>
+            <div><dt>New users</dt><dd>{{ number_format($metrics['today']['new']) }}</dd><small>Registered today</small></div>
+            <div><dt>Posts</dt><dd>{{ number_format($metrics['today']['posts']) }}</dd><small>Active publications created today</small></div>
+            <div><dt>Comments</dt><dd>{{ number_format($metrics['today']['comments']) }}</dd><small>Comments created today</small></div>
+            @can('admin.finance.view')
+                <div><dt>Transaction volume</dt><dd>{{ $metrics['today']['payments'] ? collect($metrics['today']['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') : '0' }}</dd><small>Completed payments initiated today</small></div>
+            @endcan
+            <div><dt>Online now</dt><dd>{{ number_format($metrics['online']['total']) }}</dd><small>Active web and app sessions</small></div>
+        </dl>
     </x-content>
 
     <div class="mt-6">
         <x-content width="w-full">
-            <div class="flex justify-between gap-3 flex-wrap mb-4">
-                <h2 class="font-bold">Daily trends</h2>
+            <h2 class="mb-3 font-semibold">Needs attention</h2>
+            <ul class="admin-attention-list">
+                @foreach([
+                    ['Reports', $metrics['moderation']['report'], 'admin.moderation.view', 'admin.moderation.index', ['type' => 'report']],
+                    ['Content reviews', array_sum($metrics['moderation']) - $metrics['moderation']['report'], 'admin.moderation.view', 'admin.moderation.index', ['type' => 'content']],
+                    ['Withdrawals', $metrics['withdrawals'], 'admin.finance.view', 'admin.cashouts.index', ['status' => 'pending']],
+                    ['Failed jobs', $metrics['failed'], 'admin.system.view', 'admin.system.index', []],
+                ] as [$label, $value, $permission, $name, $params])
+                    @can($permission)
+                        <li>
+                            <a href="{{ route($name, $params) }}{{ $name === 'admin.system.index' ? '#failed-jobs' : '' }}">
+                                <span>{{ $label }}</span>
+                                <strong>{{ $value === null ? 'Unavailable' : number_format($value) }}</strong>
+                            </a>
+                        </li>
+                    @endcan
+                @endforeach
+            </ul>
+            <p class="mt-4 text-lab-sc">{{ number_format(array_sum($metrics['moderation'])) }} awaiting moderation · Queue backlog {{ $metrics['backlog'] === null ? 'unavailable' : number_format($metrics['backlog']) }}</p>
+        </x-content>
+    </div>
+
+    <div class="mt-6">
+        <x-content width="w-full">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-semibold">Daily trends</h2>
                 <x-tabs.tabs>
                     @foreach([7, 30] as $period)
                         <x-tabs.tab-item :active="$days === $period" :href="route('admin.dash.index', ['days' => $period])" :textLabel="$period.' days'" />
                     @endforeach
                 </x-tabs.tabs>
             </div>
-            <p class="text-par-s text-lab-sc mb-4">Daily activity history builds as users return. Earlier dates use activity recorded on accounts and sessions.</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+            <p class="mb-4 text-par-s text-lab-sc">Daily activity history builds as users return. Earlier dates use activity recorded on accounts and sessions.</p>
+            <div class="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                 @foreach(['dau' => 'Daily active users', 'new' => 'New users', 'posts' => 'Posts', 'comments' => 'Comments'] as $key => $label)
                     @php($max = max(1, max(array_column($metrics['series'], $key))))
                     <div class="rounded-xl border border-bord-sc p-4">
@@ -81,14 +89,14 @@
 
     <div class="mt-6">
         <x-content width="w-full">
-            <h2 class="font-bold mb-2">Registration funnel</h2>
-            <p class="text-par-s text-lab-sc mb-4">Accounts created in the last {{ $days }} calendar days. Interaction means a reaction or comment from another account on a cohort member’s post.</p>
-            <ol class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <h2 class="mb-2 font-semibold">Registration funnel</h2>
+            <p class="mb-4 text-par-s text-lab-sc">Accounts created in the last {{ $days }} calendar days. Interaction means a reaction or comment from another account on a cohort member’s post.</p>
+            <ol class="admin-funnel-list">
                 @foreach($metrics['cohort'] as $stage => $count)
-                    <li class="border border-bord-sc rounded-xl p-4">
-                        <span class="block text-lab-sc">{{ $stage }}</span>
-                        <strong class="text-xl">{{ number_format($count) }}</strong>
-                        <span class="text-par-s text-lab-sc">{{ $metrics['cohort']['Registered'] ? number_format(100 * $count / $metrics['cohort']['Registered'], 1).'%' : '—' }}</span>
+                    <li>
+                        <span>{{ $stage }}</span>
+                        <strong>{{ number_format($count) }}</strong>
+                        <span>{{ $metrics['cohort']['Registered'] ? number_format(100 * $count / $metrics['cohort']['Registered'], 1).'%' : '—' }}</span>
                     </li>
                 @endforeach
             </ol>

@@ -1,5 +1,5 @@
 <template>
-    <TimelineContainer>
+    <TimelineContainer class="night-page night-page--mobile night-collection">
         <Toolbar v-on:close="$router.back" v-bind:title="title"></Toolbar>
         <div v-if="state.isLoading" class="px-4"><CollectionSkeleton></CollectionSkeleton></div>
         <div v-else-if="state.error" class="mx-4 rounded-2xl border border-bord-pr bg-bg-pr px-5 py-14 text-center">

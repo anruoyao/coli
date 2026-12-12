@@ -1,5 +1,5 @@
 <template>
-    <main class="mx-auto max-w-5xl px-4 py-6 text-lab-pr2">
+    <main class="night-page night-commissions mx-auto max-w-5xl px-4 py-6 text-lab-pr2">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-b-bord-pr pb-5">
             <div>
                 <p class="mb-2 text-cap-s font-semibold uppercase tracking-wider text-lab-sc">Creator marketplace</p>
@@ -13,8 +13,10 @@
             </div>
         </header>
 
-        <p v-if="state.error" role="alert" class="mb-5 rounded-xl border border-red-300 bg-red-50 p-4 text-par-s text-red-800">{{ state.error }}</p>
-        <p v-if="state.message" role="status" class="mb-5 rounded-xl border border-green-300 bg-green-50 p-4 text-par-s text-green-800">{{ state.message }}</p>
+        <div v-if="state.error" role="alert" class="night-feedback night-feedback--error">
+            <p>{{ state.error }}</p><button v-if="state.loadError" type="button" class="ds-button ds-button--secondary" @click="load">Retry</button>
+        </div>
+        <p v-if="state.message" role="status" class="night-feedback night-feedback--success">{{ state.message }}</p>
 
         <form v-if="openRequestForm && !isDashboard && !isDetail" class="mb-6 grid gap-4 rounded-2xl border border-bord-pr bg-bg-pr p-5" @submit.prevent="createRequest">
             <h2 class="text-title-3 font-semibold">Describe the commission</h2>
@@ -57,7 +59,7 @@
             <button class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold hover:bg-fill-fv sm:col-span-6 sm:justify-self-end">Apply filters</button>
         </form>
 
-        <div v-if="state.loading" class="py-16 text-center text-par-m text-lab-sc">Loading commissions…</div>
+        <div v-if="state.loading" class="commission-skeleton-list" aria-label="Loading commissions" aria-busy="true"><div v-for="n in 4" :key="n" class="commission-skeleton"></div></div>
 
         <section v-else-if="isDashboard" class="grid gap-8">
             <div>
@@ -138,7 +140,7 @@ export default defineComponent({
         const route = useRoute();
         const router = useRouter();
         const authStore = props.authStore;
-        const state = reactive({ loading: true, saving: false, error: '', message: '' });
+        const state = reactive({ loading: true, saving: false, error: '', loadError: false, message: '' });
         const market = reactive({ requests: [], meta: { current_page: 1, has_more: false } });
         const dashboard = reactive({ requests: [], orders: [], offers: [] });
         const commission = ref(null);
@@ -163,20 +165,22 @@ export default defineComponent({
             return params;
         };
 
-        const handleError = (error) => {
+        const handleError = (error, loadFailure = false) => {
             state.error = error.response?.data?.message || Object.values(error.response?.data?.errors || {})[0]?.[0] || 'The request could not be completed.';
+            state.loadError = loadFailure;
         };
 
         const loadMarket = async (append = false) => {
             state.loading = true;
             state.error = '';
+            state.loadError = false;
             try {
                 const page = append ? market.meta.current_page + 1 : 1;
                 const response = await colibriAPI().commissions().params({ ...queryFilters(), page }).getFrom('');
                 market.requests = append ? [...market.requests, ...response.data.data] : response.data.data;
                 market.meta = response.data.meta;
             } catch (error) {
-                handleError(error);
+                handleError(error, true);
             } finally {
                 state.loading = false;
             }
@@ -184,6 +188,8 @@ export default defineComponent({
 
         const loadDashboard = async () => {
             state.loading = true;
+            state.error = '';
+            state.loadError = false;
             try {
                 const response = await colibriAPI().commissions().getFrom('dashboard');
                 dashboard.requests = response.data.data.requests;
@@ -195,7 +201,7 @@ export default defineComponent({
                     disputeForms[order.uuid] ||= '';
                 }
             } catch (error) {
-                handleError(error);
+                handleError(error, true);
             } finally {
                 state.loading = false;
             }
@@ -203,6 +209,8 @@ export default defineComponent({
 
         const loadDetail = async () => {
             state.loading = true;
+            state.error = '';
+            state.loadError = false;
             commission.value = null;
             try {
                 const response = await colibriAPI().commissions().getFrom(route.params.uuid);
@@ -213,7 +221,7 @@ export default defineComponent({
                     }
                 }
             } catch (error) {
-                handleError(error);
+                handleError(error, true);
             } finally {
                 state.loading = false;
             }
@@ -221,6 +229,8 @@ export default defineComponent({
 
         const load = () => {
             state.message = '';
+            state.error = '';
+            state.loadError = false;
             if (isDashboard.value) return loadDashboard();
             if (isDetail.value) return loadDetail();
             return loadMarket();
@@ -346,6 +356,7 @@ export default defineComponent({
             const reason = disputeForms[order.uuid];
             if (!reason || reason.trim().length < 10) {
                 state.error = 'Add a dispute reason with at least 10 characters.';
+                state.loadError = false;
                 return;
             }
             try {

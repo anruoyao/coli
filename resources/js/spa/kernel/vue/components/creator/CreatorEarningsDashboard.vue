@@ -1,5 +1,5 @@
 <template>
-    <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <main class="night-page night-creator night-creator-earnings mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-title-1 font-bold text-lab-pr2">Creator earnings</h1>
             <RouterLink to="/creator/analytics" class="ml-auto mr-2 rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold text-lab-pr">Analytics</RouterLink>
@@ -7,27 +7,21 @@
                 {{ exporting ? 'Preparing…' : 'Export CSV' }}
             </button>
         </header>
-        <div v-if="loading" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div v-for="n in 4" :key="n" class="h-28 animate-pulse rounded-2xl bg-fill-qt"></div>
+        <p v-if="exportMessage" class="night-feedback night-feedback--success" role="status">{{ exportMessage }}</p>
+        <p v-if="exportError" class="night-feedback night-feedback--error" role="alert">{{ exportError }}</p>
+        <div v-if="loading" class="creator-earnings-summary creator-earnings-summary--loading" aria-label="Loading earnings" aria-busy="true">
+            <span v-for="n in 4" :key="n"></span>
         </div>
-        <div v-else-if="error" class="rounded-2xl border border-red-200 bg-red-50 p-5 text-par-s text-red-800" role="alert">
-            {{ error }} <button type="button" class="ml-2 underline" @click="load">Retry</button>
+        <div v-else-if="error" class="night-feedback night-feedback--error" role="alert">
+            <p>{{ error }}</p><button type="button" class="ds-button ds-button--secondary" @click="load">Retry</button>
         </div>
         <template v-else>
-            <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <article class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                    <p class="text-cap-s text-lab-sc">This month</p><p class="mt-2 text-title-2 font-bold text-lab-pr2">{{ money(data.month.income_cents) }}</p>
-                </article>
-                <article class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                    <p class="text-cap-s text-lab-sc">Total earnings</p><p class="mt-2 text-title-2 font-bold text-lab-pr2">{{ money(data.total.income_cents) }}</p>
-                </article>
-                <article class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                    <p class="text-cap-s text-lab-sc">Pending settlement</p><p class="mt-2 text-title-2 font-bold text-lab-pr2">{{ money(data.pending_cents) }}</p>
-                </article>
-                <article class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                    <p class="text-cap-s text-lab-sc">Revenue share</p><p class="mt-2 text-title-2 font-bold text-lab-pr2">{{ Math.round(data.revenue_share * 100) }}%</p>
-                </article>
-            </section>
+            <dl class="creator-earnings-summary" aria-label="Creator earnings overview">
+                <div><dt>This month</dt><dd>{{ money(data.month.income_cents) }}</dd></div>
+                <div><dt>Total earnings</dt><dd>{{ money(data.total.income_cents) }}</dd></div>
+                <div><dt>Pending settlement</dt><dd>{{ money(data.pending_cents) }}</dd></div>
+                <div><dt>Revenue share</dt><dd>{{ Math.round(data.revenue_share * 100) }}%</dd></div>
+            </dl>
             <section class="mt-4 grid gap-3 sm:grid-cols-2">
                 <article class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
                     <h2 class="text-par-m font-semibold text-lab-pr2">Subscription income</h2>
@@ -70,6 +64,8 @@ import { AxiosAuth } from '@/kernel/services/axios/index.js';
 const data = ref(null);
 const loading = ref(true);
 const exporting = ref(false);
+const exportMessage = ref('');
+const exportError = ref('');
 const error = ref('');
 const currency = ref('USD');
 
@@ -97,6 +93,8 @@ async function load() {
 
 async function downloadCsv() {
     exporting.value = true;
+    exportMessage.value = '';
+    exportError.value = '';
     try {
         const response = await AxiosAuth.get('v1/creator/earnings/export', { responseType: 'blob' });
         const url = URL.createObjectURL(response.data);
@@ -105,8 +103,9 @@ async function downloadCsv() {
         link.download = 'creator-earnings.csv';
         link.click();
         URL.revokeObjectURL(url);
-    } catch (requestError) {
-        error.value = 'CSV export could not be completed.';
+        exportMessage.value = 'CSV export is ready.';
+    } catch {
+        exportError.value = 'CSV export could not be completed.';
     } finally {
         exporting.value = false;
     }
