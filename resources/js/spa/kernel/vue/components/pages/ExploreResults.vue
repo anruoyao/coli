@@ -7,6 +7,7 @@ import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useInfiniteScroll } from '@/kernel/vue/composables/infinite-scroll/index.js';
 import { DsButton, DsEmptyState } from '../design/index.js';
 import WorkGrid from './WorkGrid.vue';
+import WorkPlaceholder from './WorkPlaceholder.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -125,13 +126,7 @@ onBeforeUnmount(() => {
             <h2>{{ $t('pages.results') }}</h2>
             <span>{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
         </div>
-        <div v-if="loading" class="night-work-grid" :class="`night-work-grid--${viewMode}`" aria-hidden="true">
-            <div v-for="item in 6" :key="item" class="night-work work-placeholder">
-                <span class="night-work-image ds-skeleton"></span>
-                <span class="ds-skeleton work-placeholder__title"></span>
-                <span class="ds-skeleton work-placeholder__author"></span>
-            </div>
-        </div>
+        <WorkPlaceholder v-if="loading" :view="viewMode" />
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" :view="viewMode" />
         <DsEmptyState v-else-if="!error" role="status" :title="$t('pages.no_results')" :description="$t('pages.no_results_caption')"
             :action-label="hasFilters ? $t('pages.clear_filters') : ''" @action="resetFilters">

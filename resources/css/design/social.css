@@ -262,29 +262,46 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
 }
 
 #colibriplus-desktop-app:not([data-v-app])::before,
+#colibriplus-desktop-app:not([data-v-app])::after,
 #colibriplus-desktop-app .social-start {
     margin-inline-start: calc(var(--gutter) + var(--nav-width));
     width: min(var(--feed-width), 100% - var(--nav-width));
-    border-inline: 1px solid var(--ds-border);
+    @media (min-width: 640px) {
+        border-right: 1px solid var(--ds-border);
+        box-shadow: -1px 0 var(--ds-border);
+    }
 }
 
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::before {
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app]) {
+    overflow: clip;
+    height: 100dvh;
+}
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::before,
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::after {
     content: '';
     display: block;
-    min-height: 100dvh;
+    --top: 0px;
+    --inset: 76px;
+    --picture: 285px;
+    @media (max-width: 639px) {
+        --inset: 16px;
+        --picture: calc((100vw - 32px) * .5625);
+    }
+    height: calc(var(--top) + 173px + var(--picture));
+    border-bottom: 1px solid var(--ds-border);
     --placeholder: linear-gradient(var(--ds-border) 0 0);
     background:
-        var(--placeholder) 16px 18px / 76px 16px,
-        var(--placeholder) 0 52px / 100% 1px,
-        var(--placeholder) 16px 65px / 44px 44px,
-        var(--placeholder) 72px 69px / 36% 14px,
-        var(--placeholder) 72px 94px / 58% 12px,
-        var(--placeholder) 16px 125px / calc(100% - 32px) 12px,
-        var(--placeholder) 16px 149px / 52% 12px,
-        linear-gradient(var(--ds-bg-1) 0 0) 16px 177px / calc(100% - 32px) min(50vw, 285px),
+        var(--placeholder) 16px calc(var(--top) - 35px) / 76px 16px,
+        var(--placeholder) 0 calc(var(--top) - 1px) / 100% 1px,
+        radial-gradient(circle closest-side, var(--ds-border) 96%, transparent) 16px calc(var(--top) + 12px) / 44px 44px,
+        var(--placeholder) 76px calc(var(--top) + 28px) / 36% 14px,
+        var(--placeholder) var(--inset) calc(var(--top) + 72px) / calc(100% - var(--inset) - 16px) 12px,
+        var(--placeholder) var(--inset) calc(var(--top) + 92px) / 52% 12px,
+        linear-gradient(var(--ds-bg-1) 0 0) var(--inset) calc(var(--top) + 112px) / calc(100% - var(--inset) - 16px) var(--picture),
         var(--ds-bg-0);
     background-repeat: no-repeat;
 }
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::before { --top: var(--bar-height); }
 
 .social-start {
     height: 100dvh;
@@ -301,6 +318,9 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     color: var(--ds-text-secondary);
 }
 .social-start__bar img { object-fit: contain; }
+.social-start .night-explore { padding-top: 49px; }
+.social-start .ios-explore-filters .ds-skeleton { height: 44px; }
+.social-start .night-results-heading .ds-skeleton { height: 24px; width: 24%; }
 
 .social-start, .night-page.night-home {
     --avatar: 48px;
@@ -344,7 +364,7 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
 :is(.explore-people, .ios-desktop-rail-section) .flex.justify-between > a { display: flex; min-width: 0; min-height: 44px; margin-right: 8px; }
 .explore-people .pl-small-avatar { overflow-wrap: anywhere; }
 .explore-people .pl-small-avatar a[target="_blank"] { display: flex; align-items: center; min-height: 44px; }
-.night-page section.night-explore {
+:is(.night-page, .social-start) section.night-explore {
     .ios-explore-filters {
         grid-template-columns: minmax(0, 1fr);
         gap: 4px;
