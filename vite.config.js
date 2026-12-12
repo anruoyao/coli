@@ -42,6 +42,7 @@ export default defineConfig({
                 'resources/css/admin/dark/main.css',
                 'resources/js/admin/main.js',
 
+                'resources/js/mpa/account-pages.js',
                 'resources/js/mpa/apexcharts.js',
                 'resources/js/mpa/rich.editor.js',
                 'resources/css/mpa/rich.editor.css'

@@ -1,4 +1,4 @@
-<div class="block">
+<div class="{{ empty($accountRedesign) ? 'block' : 'account-agreement' }}">
     <p class="text-par-s text-lab-sc text-center">
         {!! __('auth.auth_agreement', [
             'app_name' => config('app.name'),
