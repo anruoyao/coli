@@ -16,7 +16,7 @@
         <div class="block">
             <RouterLink v-bind:to="{ name: 'search_index' }" v-slot="{ isActive }" class="block">
                 <div class="flex items-center" v-bind:class="[(isActive ? 'sidenav-active' : 'sidenav-inactive')]">
-                    <span class="size-icon-normal shrink-0"><SvgIcon name="search-lg" type="line"></SvgIcon></span>
+                    <span class="size-icon-normal shrink-0"><SvgIcon name="search-lg"></SvgIcon></span>
                     <span class="ml-3 text-[19px]">{{ $t('labels.search') }}</span>
                 </div>
             </RouterLink>
@@ -131,7 +131,7 @@
             </template>
             <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
-                    <SvgIcon name="login-02" type="line"></SvgIcon>
+                    <SvgIcon name="log-in-02" type="line"></SvgIcon>
                 </span>
                 <span class="ml-3 text-[19px]">
                     {{ $t('buttons.login') }}
@@ -144,7 +144,7 @@
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
-        <button v-if="!authStore.isGuest" class="feed-publish" type="button" @click="openEditor">
+        <button v-if="!authStore.isGuest" class="feed-publish" type="button" :aria-label="$t('editor.new_post')" @click="openEditor">
             <SvgIcon name="plus" classes="size-icon-normal" />
             <span>{{ $t('editor.new_post') }}</span>
         </button>

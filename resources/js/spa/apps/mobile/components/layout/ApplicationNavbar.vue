@@ -5,19 +5,19 @@
 
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
-                <SvgIcon name="home-smile" type="line" classes="size-icon-normal" />
+                <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
                 <span>{{ $t('labels.home') }}</span>
             </RouterLink>
             <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :aria-label="$t('labels.explore')">
-                <SvgIcon name="hash-02" type="line" classes="size-icon-normal" />
+                <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
             <button class="ios-mobile-tab ios-mobile-tab--create" type="button" :aria-label="$t('editor.new_post')" @click="openCreate">
-                <span class="ios-mobile-tab__create-icon"><SvgIcon name="plus" type="line" classes="size-icon-normal" /></span>
+                <span class="ios-mobile-tab__create-icon"><SvgIcon name="plus" classes="size-icon-normal" /></span>
                 <span>{{ $t('editor.new_post') }}</span>
             </button>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab" :aria-label="$t('labels.search')">
-                <SvgIcon name="search-lg" type="line" classes="size-icon-normal" />
+                <SvgIcon name="search-lg" classes="size-icon-normal" />
                 <span>{{ $t('labels.search') }}</span>
             </RouterLink>
             <RouterLink v-if="!authStore.isGuest" :to="{ name: 'profile_index', params: { id: userData.username } }" class="ios-mobile-tab" :aria-label="$t('labels.my_profile')">
@@ -25,7 +25,7 @@
                 <span>{{ $t('labels.my_profile') }}</span>
             </RouterLink>
             <button v-else class="ios-mobile-tab" type="button" :aria-label="$t('buttons.login')" @click="requestGate">
-                <SvgIcon name="login-02" type="line" classes="size-icon-normal" />
+                <SvgIcon name="log-in-02" type="line" classes="size-icon-normal" />
                 <span>{{ $t('buttons.login') }}</span>
             </button>
         </div>

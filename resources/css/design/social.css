@@ -31,7 +31,8 @@
         scrollbar-width: thin;
     }
     .ios-desktop-sidebar > .flex { width: 100%; }
-    .ios-desktop-sidebar > .flex > :first-child { position: absolute; padding: 0; bottom: 0; }
+    .ios-desktop-sidebar > .flex > :first-child { position: absolute; padding: 0; bottom: 0; pointer-events: none; }
+    .ios-desktop-sidebar > .flex > :first-child button { pointer-events: auto; }
     .ios-desktop-sidebar > .flex > .flex-1 { min-width: 0; }
     .ios-desktop-sidebar__inner { padding: 0 16px; }
     .ios-desktop-sidebar__inner > :first-child { margin: 0 12px; min-height: 53px; display: flex; }
@@ -82,6 +83,10 @@
     @media (max-width: 767px) {
         --nav-width: 64px;
         .ios-desktop-sidebar__inner { padding: 0 6px; }
+        .ios-desktop-sidebar__inner > :first-child { margin: 0; }
+        .ios-desktop-sidebar__bottom > :not(.ios-sidebar-user-card) { display: none; }
+        .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
+        .app-desktop-navigation > .pl-icon-normal { padding: 0; }
         .feed-publish span { display: none; }
         .ios-desktop-global-bar { gap: 8px; padding-inline: 8px; }
         .ios-desktop-global-bar__actions { gap: 0; }
@@ -157,6 +162,12 @@
     .ios-post-author svg { width: 16px; height: 16px; }
     .ios-post-author a { align-items: center; }
     .ios-post-author h3 { max-width: 58%; }
+    &.night-page--mobile .ios-post-author h3 { max-width: 100%; }
+    @media (max-width: 639px) {
+        &.night-page--desktop .night-publication > .px-4 { padding-inline: 16px; }
+        &.night-page--desktop .ios-post-author { min-height: 44px; padding-left: 48px; }
+        --avatar: 40px;
+    }
     .night-publication button { min-height: 44px; min-width: 44px; }
     .ios-post-caption, .ios-post-caption :is(.text-par-m, p) { font: 400 15px/20px var(--ds-font-sans); color: var(--ds-text-primary); }
     .ios-post-caption a { color: var(--ds-accent); font-weight: 400; }

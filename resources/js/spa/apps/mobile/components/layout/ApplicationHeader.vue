@@ -8,11 +8,11 @@
                 :aria-label="$t('pages.back')"
                 @click="goBack"
             >
-                <SvgIcon name="chevron-left" type="line" classes="size-icon-normal" />
+                <SvgIcon name="chevron-left" classes="size-icon-normal" />
             </button>
             <button v-else class="ios-mobile-header__home" type="button" @click="state.mainMenu.open">
                 <span>{{ $t(titleKey) }}</span>
-                <SvgIcon name="chevron-down" type="line" classes="size-icon-small" />
+                <SvgIcon name="chevron-down" classes="size-icon-small" />
             </button>
             <h1 v-if="route.name !== 'home_index'" class="ios-mobile-header__title">{{ $t(titleKey) }}</h1>
             <div class="ios-mobile-header__actions">

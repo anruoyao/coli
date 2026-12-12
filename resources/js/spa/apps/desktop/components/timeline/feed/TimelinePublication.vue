@@ -125,7 +125,7 @@
 							</div>
                             <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
                                 :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
-                                <SvgIcon name="message-circle-02" classes="size-5" />
+                                <SvgIcon name="message-circle-02" type="line" classes="size-5" />
                                 <span class="feed-count" v-if="postData.comments_count.raw">{{ postData.comments_count.formatted }}</span>
                             </RouterLink>
                             <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
