@@ -1,5 +1,9 @@
 <template>
-    <Teleport v-if="showScrollTopButton" to="body">
+    <button v-if="inline && showScrollTopButton" type="button" class="feed-scroll-top ios-icon-button"
+        :aria-label="topLabel" :title="topLabel" @click="scrollToTop">
+        <SvgIcon name="chevron-up" classes="size-6" />
+    </button>
+    <Teleport v-else-if="showScrollTopButton" to="body">
         <div class="feed-scroll-top fixed bottom-6 right-6 size-14">
             <PrimaryFabButton iconName="chevron-up" v-on:click="scrollToTop"></PrimaryFabButton>
         </div>
@@ -11,11 +15,18 @@
 	import PrimaryFabButton from '@D/components/inter-ui/buttons/PrimaryFabButton.vue';
 
 	export default defineComponent({
-		setup: function(props, context) {
+		props: { inline: Boolean },
+		computed: {
+			topLabel() {
+				return this.$i18n.locale.startsWith('zh') ? '回到顶部' : 'Back to top';
+			}
+		},
+		setup: function() {
 			const showScrollTopButton = ref(false);
 
 			onMounted(() => {
-				window.addEventListener('scroll', scrollHandler);
+				scrollHandler();
+				window.addEventListener('scroll', scrollHandler, { passive: true });
 			});
 			
 
@@ -32,7 +43,7 @@
 				scrollToTop: () => {
                     window.scrollTo({
                         top: 0,
-                        behavior: 'smooth'
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
                     });
                 }
 			};

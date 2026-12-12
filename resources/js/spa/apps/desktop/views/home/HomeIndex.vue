@@ -34,7 +34,7 @@
         <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
             <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePosts">{{ $t('pages.load_more') }}</DsButton>
         </div>
-    </TimelineContainer><ScrollTopButton />
+    </TimelineContainer>
 </template>
 
 <script>
@@ -58,7 +58,6 @@
     import LoadError from '@/kernel/vue/components/pages/LoadError.vue';
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
-    import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
     import FeedUpdate from '@D/components/timeline/update/FeedUpdate.vue';
 
     export default defineComponent({
@@ -361,7 +360,6 @@
             FeedPlaceholder,
             LoadError,
             TimelineContainer: TimelineContainer,
-            ScrollTopButton: ScrollTopButton,
             FeedUpdate: FeedUpdate
         }
     });

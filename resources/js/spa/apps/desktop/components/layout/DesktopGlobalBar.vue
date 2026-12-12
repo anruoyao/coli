@@ -1,6 +1,9 @@
 <template>
     <header class="ios-desktop-global-bar" :aria-label="$t('labels.search')">
-        <h1 v-if="titleKey">{{ $t(titleKey) }}</h1>
+        <div v-if="titleKey" class="feed-heading">
+            <h1>{{ $t(titleKey) }}</h1>
+            <ScrollTopButton v-if="route.name === 'home_index'" inline />
+        </div>
         <form v-if="titleKey" class="feed-search" role="search" @submit.prevent="openSearch()">
             <button type="submit" :aria-label="$t('labels.search')">
                 <SvgIcon name="search-lg" classes="size-5" />
@@ -40,6 +43,7 @@ import { useAuthStore } from '@D/store/auth/auth.store.js';
 import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import BadgeCounter from '@D/components/general/counters/BadgeCounter.vue';
+import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
 
 const router = useRouter();
 const route = useRoute();

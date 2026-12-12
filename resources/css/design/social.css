@@ -113,7 +113,9 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         gap: 0;
         border-color: var(--ds-border);
     }
-    .ios-desktop-global-bar h1 { padding-left: 16px; font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feed-heading { display: flex; min-width: 0; align-items: center; padding-left: 16px; }
+    .feed-heading h1 { font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feed-heading .feed-scroll-top { flex: none; color: var(--ds-accent); }
     .ios-desktop-global-bar__actions { grid-area: 1 / 2; gap: 4px; padding: 4px 16px 4px 8px; border-right: 1px solid var(--ds-border); }
     .ios-desktop-global-bar .ios-icon-button > span, .ios-mobile-header__actions .absolute { top: 0; right: 0; pointer-events: none; }
     .feed-search {
@@ -270,7 +272,6 @@ html:has(.night-home, .night-explore-nav) {
 }
 html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-inset-top)); }
 @media (max-width: 639px) {
-    body:has(.night-home) .feed-scroll-top { bottom: calc(72px + env(safe-area-inset-bottom)); }
     :is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-search-page) {
         .ios-desktop-sidebar, .ios-desktop-global-bar, .ios-mobile-tabbar { display: none; }
         .ios-desktop-app { margin: 0 !important; }
