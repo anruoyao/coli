@@ -158,6 +158,8 @@ Route::prefix('ai')->middleware(['auth:sanctum', 'throttle:api.ai', 'abuse.guard
 Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api.timeline', 'abuse.guard'])->group(base_path('routes/api/user/content_tools.php'));
 
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
+
+Route::prefix('commissions')->middleware(['throttle:api.collections'])->group(base_path('routes/api/commissions.php'));
 Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet', 'abuse.guard'])
     ->controller(App\Http\Controllers\Api\User\Payments\PaymentIntentController::class)->group(function () {
         Route::post('/intents', 'store');

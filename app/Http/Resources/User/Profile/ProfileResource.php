@@ -52,6 +52,7 @@ class ProfileResource extends JsonResource
             'gender' => ($hideContent) ? null : $this->gender,
             'website' => ($hideContent) ? null : $this->website,
             'verified' => $this->verified,
+            'commission_reviews' => app(\App\Services\Commissions\CommissionService::class)->creatorReviews($this->resource),
             'membership_badge' => auth_check() && \App\Models\Membership::where('user_id', $this->id)->whereIn('status', ['active', 'canceled'])->where('current_period_end', '>', now())->exists(),
             'publications_count' => ($hideContent) ? null : [
                 'raw' => $this->publications_count,
