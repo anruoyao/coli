@@ -75,6 +75,11 @@ export default {
 
         return this;
     },
+    commissions: function() {
+        this.namespace = 'commissions';
+
+        return this;
+    },
     bookmarks: function() {
         this.namespace = 'bookmarks';
 
