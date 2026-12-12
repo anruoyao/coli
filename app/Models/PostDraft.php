@@ -16,6 +16,7 @@ class PostDraft extends Model
     protected $casts = [
         'payload' => 'array',
         'updated_at' => 'datetime',
+        'client_updated_at' => 'datetime',
     ];
 
     public function user()

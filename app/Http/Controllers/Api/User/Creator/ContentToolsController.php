@@ -11,6 +11,8 @@ use App\Services\Post\ScheduledPostPublisher;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class ContentToolsController extends Controller
 {
@@ -21,18 +23,34 @@ class ContentToolsController extends Controller
         $data = $request->validate([
             'payload' => ['required', 'array'],
             'post_id' => ['sometimes', 'nullable', 'integer', Rule::exists('posts', 'id')->where('user_id', $request->user()->id)],
+            'client_updated_at' => ['nullable', 'date'],
         ]);
 
-        $draft = PostDraft::query()->updateOrCreate(
-            ['user_id' => $request->user()->id, 'key' => $key],
-            [
+        $clientUpdatedAt = isset($data['client_updated_at']) ? Carbon::parse($data['client_updated_at']) : now();
+        $preciseClientTimestamp = $clientUpdatedAt->copy()->utc()->format('Y-m-d\TH:i:s.u\Z');
+        [$draft, $conflict] = DB::transaction(function () use ($request, $key, $data, $clientUpdatedAt, $preciseClientTimestamp) {
+            $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->first();
+            $draft = PostDraft::query()->where('user_id', $request->user()->id)->where('key', $key)->lockForUpdate()->first();
+            $serverUpdatedAt = $draft?->client_updated_at_precise
+                ? Carbon::parse($draft->client_updated_at_precise)
+                : ($draft?->client_updated_at ?? $draft?->updated_at);
+            if ($draft && $serverUpdatedAt && $serverUpdatedAt->greaterThan($clientUpdatedAt)) {
+                return [$draft, true];
+            }
+
+            $draft ??= new PostDraft(['user_id' => $request->user()->id, 'key' => $key]);
+            $draft->fill([
                 'payload' => $data['payload'],
                 'post_id' => $data['post_id'] ?? null,
                 'updated_at' => now(),
-            ]
-        );
+                'client_updated_at' => $clientUpdatedAt,
+                'client_updated_at_precise' => $preciseClientTimestamp,
+            ])->save();
 
-        return $this->responseSuccess(['data' => $this->draftData($draft)]);
+            return [$draft, false];
+        });
+
+        return $this->responseSuccess(['data' => $this->draftData($draft) + ['conflict' => $conflict]]);
     }
 
     public function drafts(Request $request)
@@ -160,6 +178,8 @@ class ContentToolsController extends Controller
             'payload' => $draft->payload,
             'post_id' => $draft->post_id,
             'updated_at' => $draft->updated_at?->toIso8601String(),
+            'client_updated_at' => $draft->client_updated_at?->toIso8601String(),
+            'client_updated_at_precise' => $draft->client_updated_at_precise,
         ];
     }
 }

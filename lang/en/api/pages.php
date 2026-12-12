@@ -45,6 +45,7 @@ return [
     'upload_caption' => 'Select an image, or use the media tools below.',
     'save_draft' => 'Save draft',
     'draft_saved' => 'Draft saved on this device',
+    'draft_conflict' => 'A newer draft was found on another device or tab. The latest version was restored.',
     'draft_restored' => 'Saved draft restored',
     'draft_failed' => 'Unable to access drafts on this device. Please try again.',
     'upload_failed' => 'Upload failed. Please try again.',
