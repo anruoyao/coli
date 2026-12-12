@@ -8,19 +8,17 @@
                 v-bind:to="{ name: 'collection_show', params: { slug: collection.slug } }"
                 class="ios-collection-chip"
             >
-                <SvgIcon name="folder-code" classes="size-4 shrink-0"></SvgIcon>
-                <GlassBadge :text="collection.title" class="ios-badge ios-badge--accent" />
+                <SvgIcon name="folder-code" type="line" classes="size-4 shrink-0"></SvgIcon>
+                <span class="post-label ios-badge ios-badge--accent truncate">{{ collection.title }}</span>
             </RouterLink>
         </div>
     </div>
 </template>
 
 <script>
-    import { GlassBadge } from '@thegw/liquidglass-vue';
     import { computed, defineComponent } from 'vue';
 
     export default defineComponent({
-        components: { GlassBadge },
         props: {
             collections: {
                 type: Array,

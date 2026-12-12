@@ -11,7 +11,7 @@
             <div v-if="state.activeTab === 1" class="night-tag-source" :aria-label="$t('tag.followed_source')">
                 <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip" :aria-pressed="recommendationSource === source" :disabled="state.isLoading || state.isRecommendLoading || state.isLoadingContent || state.isUpdating" @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
             </div>
-            <div class="ios-story-rail ios-glass"><StoriesFeed /></div>
+            <div class="ios-story-rail"><StoriesFeed /></div>
 
             <FeedPlaceholder v-if="state.isLoading || state.isRecommendLoading" />
             <template v-else>

@@ -1,14 +1,27 @@
 @font-face {
     font-family: "Feed SC";
-    src: url("https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2");
+    src: url("https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2"),
+        url("https://unpkg.com/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2");
     font-display: swap;
     unicode-range: U+3000-30FF, U+3400-9FFF, U+FF00-FFEF;
+}
+
+@font-face {
+    font-family: "Feed Emoji";
+    src: url("https://cdn.jsdelivr.net/npm/@fontsource/noto-emoji@5.3.3/files/noto-emoji-emoji-400-normal.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+2600-27BF, U+1F000-1FAFF;
+}
+
+body:has(.social-start, .night-home, .night-explore-nav) {
+    --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
+    font-family: var(--ds-font-sans);
+    letter-spacing: 0;
 }
 
 /* The document can paint before translations resolve and Vue mounts. */
 :is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app]),
 :is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.social-start, .night-home, .night-explore-nav) {
-    --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Feed SC", sans-serif;
     font: 15px/20px var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
     --bar-height: 53px;
@@ -118,10 +131,37 @@
     .ios-desktop-rail-section:not(:has(> *)) { display: none; }
     .ios-desktop-rail-section .night-trending-tags { padding: 0; border: none; }
     .ios-desktop-rail-section .night-trending-tags > h2 { font: 600 18px/24px var(--ds-font-sans); }
-    .night-tag-chip { min-height: 44px; }
+    :is(.night-tag-source, .night-tag-cloud) .night-tag-chip {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        gap: 6px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--ds-accent);
+    }
+    .night-tag-cloud small { color: var(--ds-text-secondary); font-size: 13px; }
+    .night-page--mobile > .night-trending-tags {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 4px 16px;
+        border-bottom: 1px solid var(--ds-border);
+    }
+    .night-page--mobile > .night-trending-tags h2 { flex: none; margin: 0; font-size: 13px; color: var(--ds-text-secondary); }
+    .night-page--mobile .night-tag-cloud, .night-tag-source {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .night-page--mobile .night-tag-chip, .night-tag-source .night-tag-chip { flex: none; max-width: none; white-space: nowrap; }
     .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
-    .night-explore-nav a { border-radius: 0; font-size: 15px; }
-    .night-explore-nav a.router-link-active { background: transparent; border-bottom-color: var(--ds-accent); }
+    .night-explore-nav a { min-width: 44px; height: 48px; padding: 0 12px; border-radius: 0; font-size: 15px; justify-content: center; }
+    .night-explore-nav a:is(.active, .router-link-active, [aria-current="page"]) { color: var(--ds-text-primary); font-weight: 600; background: transparent; border-bottom-color: var(--ds-accent); }
     .ios-mobile-header__row { min-height: calc(var(--bar-height) - 1px); padding-inline: 16px; }
     .ios-mobile-header__home, .ios-mobile-header__title { font: 600 20px/24px var(--ds-font-sans); }
     .ios-mobile-header--hidden { transform: none; }
