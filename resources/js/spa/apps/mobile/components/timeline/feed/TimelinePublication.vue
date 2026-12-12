@@ -82,7 +82,7 @@
                                 iconSize="6"
                             ></PrimaryIconButton>
                         </div>
-                        <div class="shrink-0 relative leading-zero">
+                        <div class="feed-reaction-trigger shrink-0 relative leading-zero">
                             <PrimaryIconButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 leading-zero relative">

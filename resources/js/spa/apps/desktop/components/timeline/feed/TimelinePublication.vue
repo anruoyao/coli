@@ -19,7 +19,7 @@
                                     </span>
                                 </h3>
                                 <span class="text-par-n text-lab-sc truncate">
-                                    {{ postUserCaption }} · {{ postData.date.time_ago }}
+                                    @{{ postData.relations.user.username }} · {{ postData.date.time_ago }}
                                 </span>
                                 <span v-if="isPinned || postData.meta.profile_pinned" class="size-icon-x-small inline-block text-brand-900 ml-1">
                                     <SvgIcon name="pin-02"></SvgIcon>
@@ -104,8 +104,8 @@
                                     iconName="heart-rounded"
                                     v-bind:iconType="postLiked ? 'solid' : 'line'"></PrimaryIconButton>
                             </div>
-                            <div class="shrink-0 relative leading-zero">
-                                <PrimaryIconButton iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
+                            <div class="feed-reaction-picker shrink-0 relative leading-zero">
+                                <PrimaryIconButton class="feed-reaction-trigger" iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
                                 <PrimaryTransition v-if="state.isReactionPickerOpen">
                                     <div class="absolute left-0 bottom-8 origin-top-left z-20">
                                         <ReactionsPicker
@@ -126,6 +126,7 @@
                             <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
                                 :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
                                 <SvgIcon name="message-circle-02" classes="size-5" />
+                                <span class="feed-count" v-if="postData.comments_count.raw">{{ postData.comments_count.formatted }}</span>
                             </RouterLink>
                             <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
 

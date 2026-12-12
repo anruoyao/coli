@@ -2,7 +2,7 @@
 	<AvatarRightSided v-bind:linkRoute="{ name: 'profile_index', params: { id: postData.relations.user.username } }"
 		v-bind:avatarSrc="postData.relations.user.avatar_url"
 		v-bind:name="postData.relations.user.name"
-		v-bind:caption="postData.relations.user.caption"
+		:caption="`@${postData.relations.user.username} · ${postData.date.time_ago}`"
 		v-bind:showPin="isPinned"
 		v-bind:badgeText="postData.is_ad ? $t('labels.ad') : ''"
 	v-bind:verified="postData.relations.user.verified"></AvatarRightSided>
