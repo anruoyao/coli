@@ -84,6 +84,8 @@ class PostImageController extends Controller
 
                     $LQIPBase64 = $this->base64ImageService->load($postImageFile->getRealPath())->getBase64();
 
+                    $nextOrder = ((int) $this->draftPost->media()->max('order')) + 1;
+
                     $uploadedMedia = $this->draftPost->media()->create([
                         'source_path' => $imageData['image_path'],
                         'type' => MediaType::IMAGE,
@@ -93,7 +95,8 @@ class PostImageController extends Controller
                         'mime' => $postImageFile->getClientMimeType(),
                         'size' => $imageData['image_size'],
                         'lqip_base64' => $LQIPBase64,
-                        'metadata' => []
+                        'metadata' => ['watermarked' => (bool) config('media.watermark.enabled', false)],
+                        'order' => $nextOrder
                     ]);
 
                     $LQIPBase64Preview = $this->base64ImageService->load($postImageFile->getRealPath())->setScaleWidth(256)->setBlurRadius(0)->getBase64();

@@ -45,6 +45,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
@@ -83,6 +84,14 @@ class PostController extends Controller
                 $this->draftPost->is_sensitive = $rating !== ContentRating::GENERAL->value;
             }
 
+            if ($request->has('license')) {
+                $this->draftPost->license = $request->input('license');
+            }
+
+            if ($request->has('shot_metadata')) {
+                $this->draftPost->shot_metadata = $this->cleanShotMetadata($request->input('shot_metadata'));
+            }
+
             if ($request->has('ai_generated') || array_key_exists('is_ai_generated', $postMarks)) {
                 $aiGenerated = $request->has('ai_generated')
                     ? $request->boolean('ai_generated')
@@ -98,12 +107,16 @@ class PostController extends Controller
                 $collections->execute($request->user(), $post, $request->validated('collections'));
             }
 
-            $post->user->increment('publications_count');
+            if ($post->status !== PostStatus::SCHEDULED) {
+                $post->user->increment('publications_count');
+            }
 
             return $post;
         });
 
-        event(new PostCreatedEvent($finalPost));
+        if ($finalPost->status !== PostStatus::SCHEDULED) {
+            event(new PostCreatedEvent($finalPost));
+        }
 
         return $this->responseSuccess([
             'data' => TimelineResource::make($finalPost->load(['tags' => fn ($tags) => $tags->active(),
@@ -116,7 +129,7 @@ class PostController extends Controller
     {
         $data = $request->validated();
         $post = $this->savePostTransaction(function () use ($request, $data, $post, $collections) {
-            $post = Post::whereIn('status', [PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO])
+            $post = Post::whereIn('status', [PostStatus::DRAFT, PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO, PostStatus::SCHEDULED])
                 ->lockForUpdate()->findOrFail($post->id);
             $this->authorize('update', $post);
 
@@ -137,6 +150,26 @@ class PostController extends Controller
             if (array_key_exists('ai_generated', $data)) {
                 $post->ai_generated = (bool) $data['ai_generated'];
                 $post->is_ai_generated = (bool) $data['ai_generated'];
+            }
+
+            if (array_key_exists('license', $data)) {
+                $post->license = $data['license'];
+            }
+
+            if (array_key_exists('shot_metadata', $data)) {
+                $post->shot_metadata = $this->cleanShotMetadata($data['shot_metadata']);
+            }
+
+            if (array_key_exists('scheduled_at', $data)) {
+                $post->scheduled_at = $data['scheduled_at'] ? Carbon::parse($data['scheduled_at']) : null;
+
+                if ($post->scheduled_at?->isFuture()) {
+                    $post->status = PostStatus::SCHEDULED;
+                    $post->published_at = null;
+                } elseif ($post->status === PostStatus::SCHEDULED) {
+                    $post->status = PostStatus::DRAFT;
+                    $post->published_at = null;
+                }
             }
 
             if ($post->isDirty()) {
@@ -236,11 +269,32 @@ class PostController extends Controller
 
     private function defineAndSetPostStatus()
     {
-        $this->draftPost->status = PostStatus::ACTIVE;
+        $scheduledAt = request()->input('scheduled_at');
 
-        if($this->draftPost->type->isVideo()) {
-            $this->draftPost->status = PostStatus::PROCESSING_VIDEO;
+        if ($scheduledAt) {
+            $this->draftPost->status = PostStatus::SCHEDULED;
+            $this->draftPost->scheduled_at = Carbon::parse($scheduledAt);
+            $this->draftPost->published_at = null;
+
+            return;
         }
+
+        $this->draftPost->status = $this->draftPost->type->isVideo()
+            ? PostStatus::PROCESSING_VIDEO
+            : PostStatus::ACTIVE;
+        $this->draftPost->scheduled_at = null;
+        $this->draftPost->published_at = now();
+    }
+
+    private function cleanShotMetadata(?array $metadata): ?array
+    {
+        if ($metadata === null) {
+            return null;
+        }
+
+        return collect($metadata)->only([
+            'camera', 'lens', 'iso', 'aperture', 'shutter', 'focal_length', 'location'
+        ])->filter(fn ($value) => $value !== null && $value !== '')->all() ?: null;
     }
 
     private function initializePostAndValidateData(Request $request)

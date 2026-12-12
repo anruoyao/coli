@@ -47,6 +47,7 @@
                     </div>
                 </div>
                 <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
+                <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
                 <CollectionSelector
                     v-model="selectedCollectionIds"
                     v-bind:storage-key="postCollectionsStorageKey"
@@ -233,6 +234,7 @@
 
 <script>
     import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
+    import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
@@ -397,7 +399,10 @@
                     content: postData.value.content,
                     content_rating: postEditorStore.marks.contentRating,
                     ai_generated: postEditorStore.isAiGenerated,
-                    collections: selectedCollectionIds.value
+                    collections: selectedCollectionIds.value,
+                    license: postData.value.license || null,
+                    scheduled_at: postData.value.scheduled_at || null,
+                    shot_metadata: postData.value.shot_metadata || null
                 };
 
                 if(PostTypeUtils.isPoll(postData.value.type)) {
@@ -652,7 +657,7 @@
             };
         },
         components: {
-            TagEditor, CollectionSelector, PostComplianceFields, DsButton, DsSkeleton,
+            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

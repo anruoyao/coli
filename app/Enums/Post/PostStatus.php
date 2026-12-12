@@ -19,6 +19,7 @@ enum PostStatus:string
 {
     case ACTIVE = 'active';
     case DRAFT = 'draft';
+    case SCHEDULED = 'scheduled';
     case PUBLISHED = 'published';
     case DELETED = 'deleted';
     case DMCA_REMOVED = 'dmca_removed';

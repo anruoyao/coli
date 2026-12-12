@@ -19,6 +19,7 @@ class MediaResource extends JsonResource
 
         $mediaItem = [
             'id' => $this->id,
+            'order' => (int) $this->order,
             'mediaable_id' => $this->mediaable_id,
             'source_url' => $hidden ? null : $this->source_url,
             'extension' => $this->extension,

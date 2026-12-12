@@ -19,6 +19,12 @@ const Router = createRouter({
             name: 'creator_analytics'
         },
         {
+            path: '/creator/calendar',
+            component: () => import('@/kernel/vue/components/creator/CreatorCalendar.vue'),
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'creator_calendar'
+        },
+        {
             path: '/creator/earnings',
             component: () => import('@/kernel/vue/components/creator/CreatorEarningsDashboard.vue'),
             meta: { layout: Layouts.MAIN, auth: true },

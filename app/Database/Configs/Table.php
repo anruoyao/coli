@@ -23,6 +23,7 @@ class Table
     public const POST_POLLS = 'post_polls';
     public const USERS = 'users';
     public const POSTS = 'posts';
+    public const POST_DRAFTS = 'post_drafts';
     public const TAGS = 'tags';
     public const POST_TAG = 'post_tag';
     public const TAG_FOLLOWS = 'tag_follows';

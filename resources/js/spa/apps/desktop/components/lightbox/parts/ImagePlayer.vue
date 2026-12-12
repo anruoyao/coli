@@ -1,130 +1,58 @@
 <template>
-    <button v-if="hasPrev" v-on:click.stop="slidePrev" class="outline-0 cursor-pointer size-12 inline-flex-center rounded-full bg-fill-pr hover:bg-fill-tr fixed top-half left-6 -translate-y-1/2">
-        <div class="size-6 text-bg-sc opacity-40 -translate-x-px">
-            <SvgIcon name="chevron-left"></SvgIcon>
-        </div>
+    <button v-if="hasPrev" type="button" @click.stop="slidePrev" class="outline-0 cursor-pointer size-12 inline-flex-center rounded-full bg-fill-pr hover:bg-fill-tr fixed top-half left-6 -translate-y-1/2">
+        <div class="size-6 text-bg-sc opacity-40 -translate-x-px"><SvgIcon name="chevron-left"></SvgIcon></div>
     </button>
-    <div v-on:click="$emit('close')" class="select-none flex px-30 py-0 items-center justify-center h-full">
-        <div class="h-full flex items-center" v-if="currentImageSource">
-            <div class="block select-none max-w-lightbox-content bg-bg-pr" v-bind:class="currentImageGrow">
-                <template v-if="TS.imageLoadFailed">
-                    <div class="text-center text-par-s text-red-900">
-                        😬 <br> Unable to load this image. <br> Please check your internet connection and try again.
-                    </div>
-                </template>
-                <template v-else>
-                    <img ref="currentImageRef"
-                        class="shadow-md"
-                        v-bind:class="currentImageGrow"
-                        v-bind:src="currentImageSource"
-                        v-bind:key="currentImageIndex"
-                    alt="Image">
-                </template>
-            </div>
+    <div @click="$emit('close')" class="select-none flex px-30 py-0 items-center justify-center h-full touch-pan-y">
+        <div v-if="currentImageSource" class="block select-none max-w-lightbox-content bg-bg-pr" :class="currentImageGrow" @wheel.prevent="zoomImage">
+            <div v-if="imageLoadFailed" class="text-center text-par-s text-red-900">Unable to load this image.</div>
+            <img v-else ref="currentImageRef" class="shadow-md transition-transform duration-150" :class="currentImageGrow"
+                :src="currentImageSource" :style="{ transform: `scale(${zoom})` }" :key="currentImageIndex"
+                alt="Image" @click.stop @dblclick.stop="toggleZoom" @error="imageLoadFailed = true" @touchstart="touchStart" @touchend="touchEnd">
         </div>
     </div>
-    <button v-if="hasNext" v-on:click.stop="slideNext" class="outline-0 cursor-pointer size-12 inline-flex-center rounded-full bg-fill-pr hover:bg-fill-tr fixed top-half right-6 -translate-y-1/2">
-        <div class="size-6 text-bg-sc opacity-40 translate-x-px">
-            <SvgIcon name="chevron-right"></SvgIcon>
-        </div>
+    <button v-if="hasNext" type="button" @click.stop="slideNext" class="outline-0 cursor-pointer size-12 inline-flex-center rounded-full bg-fill-pr hover:bg-fill-tr fixed top-half right-6 -translate-y-1/2">
+        <div class="size-6 text-bg-sc opacity-40 translate-x-px"><SvgIcon name="chevron-right"></SvgIcon></div>
     </button>
-
     <div class="fixed top-6 left-6 2xl:top-8 2xl:right-8 inline-block leading-4">
         <span class="text-par-s text-white opacity-60">{{ $t('labels.images') }} {{ currentImageIndex + 1 }}/{{ imagesLength }}</span>
     </div>
 </template>
 
 <script>
-    import { defineComponent, computed, ref, onMounted, onUnmounted } from 'vue';
-    import hotkeys from 'hotkeys-js';
-    
-    export default defineComponent({
-        props: {
-            albumImages: {
-                type: Array,
-                default: []
-            }
-        },
-        emits: ['close'],
-        setup: function(props) {
-            const currentImageGrow = ref('w-full min-w-content');
-            const currentImageRef = ref(null);
-            const currentImageIndex = ref(0);
-            const currentImageLoadFailed = ref(false);
+import { computed, defineComponent, onMounted, onUnmounted, ref, watch } from 'vue';
 
-            const slidePrev = () => {
-                if(hasPrev.value) {
-                    currentImageIndex.value -= 1;
-                }
-            }
-            
-            const slideNext = () => {
-                if(hasNext.value) {
-                    currentImageIndex.value += 1;
-                }
-            }
+export default defineComponent({
+    props: { albumImages: { type: Array, default: () => [] } },
+    emits: ['close'],
+    setup(props) {
+        const currentImageGrow = ref('w-full min-w-content');
+        const currentImageRef = ref(null);
+        const currentImageIndex = ref(0);
+        const imageLoadFailed = ref(false);
+        const zoom = ref(1);
+        let touchStartX = 0;
 
-            const hasPrev = computed(() => {
-                return (props.albumImages[currentImageIndex.value - 1] === undefined) ? false : true;
-            });
+        const hasPrev = computed(() => currentImageIndex.value > 0);
+        const hasNext = computed(() => currentImageIndex.value < props.albumImages.length - 1);
+        const preload = () => props.albumImages.slice(Math.max(0, currentImageIndex.value - 1), currentImageIndex.value + 2).forEach((source) => { const image = new Image(); image.src = source; });
+        const resetImage = () => { imageLoadFailed.value = false; zoom.value = 1; currentImageGrow.value = 'w-full min-w-content'; preload(); };
+        const slidePrev = () => { if (hasPrev.value) currentImageIndex.value -= 1; };
+        const slideNext = () => { if (hasNext.value) currentImageIndex.value += 1; };
+        const onKeydown = (event) => { if (event.key === 'ArrowLeft') slidePrev(); if (event.key === 'ArrowRight') slideNext(); };
+        const toggleZoom = () => { zoom.value = zoom.value === 1 ? 2 : 1; };
+        const zoomImage = (event) => { zoom.value = Math.max(1, Math.min(3, zoom.value + (event.deltaY < 0 ? 0.25 : -0.25))); };
+        const touchStart = (event) => { touchStartX = event.changedTouches[0].screenX; };
+        const touchEnd = (event) => { const delta = event.changedTouches[0].screenX - touchStartX; if (Math.abs(delta) < 40) return; delta > 0 ? slidePrev() : slideNext(); };
 
-            const hasNext = computed(() => {
-                return (props.albumImages[currentImageIndex.value + 1] === undefined) ? false : true;
-            });
+        watch(() => currentImageIndex.value, resetImage);
+        onMounted(() => { document.body.classList.add('overflow-hidden'); window.addEventListener('keydown', onKeydown); resetImage(); });
+        onUnmounted(() => { document.body.classList.remove('overflow-hidden'); window.removeEventListener('keydown', onKeydown); });
 
-            onMounted(() => {
-                document.body.classList.add('overflow-hidden');
-
-                if (currentImageRef.value) {
-                    currentImageRef.value.onload = () => {
-                        const width = currentImageRef.value.naturalWidth;
-                        const height = currentImageRef.value.naturalHeight;
-                        
-                        if (width < height) {
-                            currentImageGrow.value = 'h-full';
-                        }
-                    };
-
-                    currentImageRef.value.onerror = () => {
-                        currentImageLoadFailed.value = true;
-                    }
-                }
-
-                hotkeys('left,up', slidePrev);
-                hotkeys('right,down', slideNext);
-            });
-
-            onUnmounted(() => {
-                document.body.classList.remove('overflow-hidden');
-
-                if (currentImageRef.value) {
-                    currentImageRef.value.onload = null;
-                    currentImageRef.value.onerror = null;
-                }
-
-                hotkeys.unbind('left,up');
-                hotkeys.unbind('right,down');
-            });
-
-            return {
-                TS: {
-                    imageLoadFailed: currentImageLoadFailed.value,
-                },
-                currentImageRef: currentImageRef,
-                currentImageGrow: currentImageGrow,
-                albumImages: props.albumImages,
-                currentImageSource: computed(() => {
-                    return props.albumImages[currentImageIndex.value] ?? null;
-                }),
-                currentImageIndex: currentImageIndex,
-                slideNext: slideNext,
-                slidePrev: slidePrev,
-                hasPrev: hasPrev,
-                hasNext: hasNext,
-                imagesLength: computed(() => {
-                    return props.albumImages.length;
-                })
-            }
-        }
-    });
+        return {
+            currentImageRef, currentImageGrow, currentImageIndex, currentImageSource: computed(() => props.albumImages[currentImageIndex.value] || null),
+            imageLoadFailed, zoom, hasPrev, hasNext, imagesLength: computed(() => props.albumImages.length), slidePrev, slideNext,
+            toggleZoom, zoomImage, touchStart, touchEnd
+        };
+    }
+});
 </script>

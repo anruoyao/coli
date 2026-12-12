@@ -40,3 +40,11 @@
 - 草稿中的文字、cosplay 字段和标记按账号保存在当前浏览器，媒体继续由原有服务端草稿持有。
 - 验证发现 P02 已有的 `2026_12_12_000002_add_cosplay_catalog_management` 仍为 pending，已执行其 up 方法，为 catalog 加入已有代码依赖的 SEO、featured_order 和 moderation 字段。
 - P03 回归使用现有配置数据库和回滚事务，缓存与 session 仅通过进程环境切换为 array。
+
+## F3/F8 · 2026-12-12
+
+- Post scheduling uses the new `scheduled` status with `scheduled_at`, and scheduled posts remain outside existing public scopes until the minute command transitions them to `active` or `processing_video`.
+- The scheduler uses a cache lock plus a row lock and reuses `PostCreatedEvent` after the transition, which keeps publication listeners and tag notifications on the existing path.
+- Server drafts use a separate `post_drafts` record keyed per user and editor. The existing localStorage draft remains a fallback while a successful server payload takes priority during restore.
+- `Post.media()` orders by the existing `order` column and image uploads assign the next order value. No media grouping table was added because media is already polymorphically owned by a post.
+- Image watermark processing is best effort. The existing `ImageUploadService` applies the new `config/media.php` settings and returns to the original upload path when the variant cannot be generated.
