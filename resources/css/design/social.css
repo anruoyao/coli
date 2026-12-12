@@ -16,7 +16,7 @@
     unicode-range: U+200D, U+20E3, U+2190-21FF, U+2300-23FF, U+25A0-27BF, U+2B00-2BFF, U+FE0F, U+1F000-1FAFF, U+E0020-E007F;
 }
 
-body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
+body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-search-page) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Droid Sans Fallback", "PingFang TC", "Noto Sans CJK TC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
     --font-sans: var(--ds-font-sans);
     font-family: var(--ds-font-sans);
@@ -26,7 +26,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
 
 /* The document can paint before translations resolve and Vue mounts. */
 :is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app]),
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.social-start, .night-home, .night-explore-nav) {
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.social-start, .social-error, .night-home, .night-explore-nav) {
     font: 15px/20px var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
     --bar-height: 53px;
@@ -522,20 +522,38 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         .work-placeholder__title { margin-block: 4px 48px; }
     }
 }
+.social-error {
+    min-height: 100dvh;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 16px;
+    background: var(--ds-bg-0);
+    color: var(--ds-text-primary);
+    padding: calc(64px + env(safe-area-inset-top)) max(16px, (100% - 568px) / 2) calc(16px + env(safe-area-inset-bottom));
+    h1 { font: 600 20px/24px var(--ds-font-sans); overflow-wrap: anywhere; }
+    .ds-button { min-width: 44px; min-height: 44px; }
+}
 .night-page .night-explore, .night-page.night-home {
     .ds-empty { grid-template-columns: minmax(0, 1fr); padding: 32px 16px; gap: 8px; border: none; background: var(--ds-bg-0); overflow-wrap: anywhere; }
     .ds-empty h3 { font: 600 17px/24px var(--ds-font-sans); }
-    .ds-empty-icon, .ds-empty-description { color: var(--ds-text-secondary); }
+    .ds-empty-icon { color: var(--ds-accent); }
+    .ds-empty-description { color: var(--ds-text-secondary); }
     .ds-empty-description { max-width: 32ch; font: 400 15px/20px var(--ds-font-sans); text-wrap: pretty; }
     .ds-empty .ds-button { margin-top: 8px; }
     .ds-button { min-width: 44px; min-height: 44px; }
     .night-feedback {
-        margin: 16px;
+        margin: 16px 0;
         padding: 8px 12px;
+        gap: 8px;
+        border: 1px solid var(--ds-border);
+        border-radius: 8px;
         background: var(--ds-surface);
         color: var(--ds-text-primary);
         font: 400 15px/20px var(--ds-font-sans);
     }
+    &.night-home .night-feedback { margin-inline: 16px; }
+    .night-feedback--error > svg { color: var(--ds-danger); }
     .night-feedback p { flex: 1 1 12ch; min-width: 0; overflow-wrap: anywhere; }
     .night-feedback .ds-button { flex: none; margin-inline-start: auto; }
 }

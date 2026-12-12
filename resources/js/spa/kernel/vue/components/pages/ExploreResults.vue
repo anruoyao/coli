@@ -6,6 +6,7 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useInfiniteScroll } from '@/kernel/vue/composables/infinite-scroll/index.js';
 import { DsButton, DsEmptyState } from '../design/index.js';
+import LoadError from './LoadError.vue';
 import WorkGrid from './WorkGrid.vue';
 import WorkPlaceholder from './WorkPlaceholder.vue';
 import gridIcon from '/resources/assets/ui-icons/line/grid-01.svg?raw';
@@ -141,9 +142,7 @@ onBeforeUnmount(() => {
             :action-label="hasFilters ? $t('pages.clear_filters') : ''" @action="resetFilters">
             <template #icon><SvgIcon name="search-lg" classes="size-7" /></template>
         </DsEmptyState>
-        <div v-if="error" class="night-feedback night-feedback--error" role="alert">
-            <p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="load(posts.length === 0)">{{ $t('pages.retry') }}</DsButton>
-        </div>
+        <LoadError v-if="error" @retry="load(posts.length === 0)" />
         <div v-else-if="posts.length && more && !loading" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('pages.load_more') }}</DsButton></div>
         <p v-else-if="!loading && posts.length" class="night-end" role="status">{{ $t('pages.end') }}</p>
     </section>

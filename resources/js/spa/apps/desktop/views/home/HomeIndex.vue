@@ -26,10 +26,11 @@
                 <TimelinePublication v-for="post in guestPosts" :key="post.hash_id" compact :postData="post" />
                 <DsEmptyState v-if="!guestPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
                     <template #icon><SvgIcon name="message-circle-02" type="line" classes="size-7" /></template>
+                    <RouterLink :to="{ name: 'search_index' }" class="ds-button ds-button--secondary">{{ $t('labels.search') }}</RouterLink>
                 </DsEmptyState>
             </template>
         </template>
-        <div v-if="feedError" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="retryFeed">{{ $t('pages.retry') }}</DsButton></div>
+        <LoadError v-if="feedError" @retry="retryFeed" />
         <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
             <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePosts">{{ $t('pages.load_more') }}</DsButton>
         </div>
@@ -54,6 +55,7 @@
     import StoriesFeed from '@D/components/stories/feed/StoriesFeed.vue';
     import TimelinePublication from '@D/components/timeline/feed/TimelinePublication.vue';
     import FeedPlaceholder from '@/kernel/vue/components/timeline/FeedPlaceholder.vue';
+    import LoadError from '@/kernel/vue/components/pages/LoadError.vue';
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
@@ -357,6 +359,7 @@
             StoriesFeed: StoriesFeed,
             TimelinePublication: TimelinePublication,
             FeedPlaceholder,
+            LoadError,
             TimelineContainer: TimelineContainer,
             ScrollTopButton: ScrollTopButton,
             FeedUpdate: FeedUpdate
