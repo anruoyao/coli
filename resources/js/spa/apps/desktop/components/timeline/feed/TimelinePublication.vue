@@ -5,7 +5,7 @@
         </div>
         <div class="px-4 pt-4 max-w-full">
             <div class="ml-small-avatar pl-2">
-                <div class="overflow-hidden mb-1">
+                <div class="ios-post-author overflow-hidden mb-1">
                     <div class="flex items-center overflow-hidden">
                         <div class="leading-4 flex-1 overflow-hidden">
                             <RouterLink v-bind:to="{ name: 'profile_index', params: { id: postData.relations.user.username } }" class="flex cursor-pointer gap-1">
@@ -29,29 +29,6 @@
                     </div>
                 </div>
                 <div class="night-publication-body max-w-full">
-                    <template v-if="postHasContent">
-                        <div class="overflow-hidden mb-4">
-                            <div v-if="postData.meta.is_translatable" class="leading-none mb-1">
-                                <TextTranslateButton
-                                    v-if="state.isTranslated"
-                                    v-on:click="cancelTranslation"
-                                v-bind:buttonText="sourceLanguage ? $t('labels.translated_from', { language_name: sourceLanguage }) : $t('labels.show_untranslated')"></TextTranslateButton>
-
-                                <TextTranslateButton
-                                    v-else
-                                    v-on:click="translate"
-                                v-bind:buttonText="state.isTranslating ? $t('labels.translating') : $t('labels.translate_to', { language_name: userLocaleName })"></TextTranslateButton>
-                            </div>
-                            <PublicationText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
-
-                            <div v-if="state.isTranslated" class="mt-2">
-								<TranslationService></TranslationService>
-							</div>
-                        </div>
-                    </template>
-                    <PostComplianceBadges class="mb-3" :rating="postData.content_rating"
-                        :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
-                    <PostMetadataPanel :post-data="postData" />
                     <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3" />
                     <div class="night-publication-media overflow-hidden mb-2" v-else-if="postHasMedia">
                         <template v-if="PostTypeUtils.isImage(postData.type)">
@@ -84,6 +61,29 @@
                             <LinkSnapshot v-bind:linkSnapshot="postLinkSnapshot"></LinkSnapshot>
                         </a>
                     </div>
+                    <PostComplianceBadges class="ios-post-badges mb-3" :rating="postData.content_rating"
+                        :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
+                    <PostMetadataPanel :post-data="postData" />
+                    <template v-if="postHasContent">
+                        <div class="ios-post-caption overflow-hidden mb-4">
+                            <div v-if="postData.meta.is_translatable" class="leading-none mb-1">
+                                <TextTranslateButton
+                                    v-if="state.isTranslated"
+                                    v-on:click="cancelTranslation"
+                                v-bind:buttonText="sourceLanguage ? $t('labels.translated_from', { language_name: sourceLanguage }) : $t('labels.show_untranslated')"></TextTranslateButton>
+
+                                <TextTranslateButton
+                                    v-else
+                                    v-on:click="translate"
+                                v-bind:buttonText="state.isTranslating ? $t('labels.translating') : $t('labels.translate_to', { language_name: userLocaleName })"></TextTranslateButton>
+                            </div>
+                            <PublicationText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
+
+                            <div v-if="state.isTranslated" class="mt-2">
+								<TranslationService></TranslationService>
+							</div>
+                        </div>
+                    </template>
                     <div v-if="adCta" class="overflow-hidden mb-3">
                         <a v-bind:href="adCta.target_url" target="_blank" rel="nofollow sponsored noopener" class="inline-flex items-center gap-1.5 border border-bord-pr rounded-full px-4 py-2 text-par-s text-lab-pr hover:text-brand-900 hover:border-brand-900 smoothing">
                             <span>{{ adCta.cta_text }}</span>
@@ -94,12 +94,12 @@
                     <div class="block" v-if="postReactions.length">
                         <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                     </div>
-                    <div class="block mb-3 -ml-1">
-                        <div class="flex items-center">
+                    <div class="ios-post-action-wrap block mb-3 -ml-1">
+                        <div class="ios-post-actions flex items-center">
                             <div class="shrink-0 relative leading-zero">
                                 <PrimaryIconButton
                                     iconSize="icon-normal"
-                                    :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
+                                    :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                                     v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr'"
                                     iconName="heart-rounded"
                                     v-bind:iconType="postLiked ? 'solid' : 'line'"></PrimaryIconButton>
@@ -123,15 +123,11 @@
 									</div>
 								</PrimaryTransition>
 							</div>
-                            <div v-if="! postData.relations.comments.length && ! isOnPostPage" class="shrink-0">
-                                <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: postData.hash_id }}">
-                                    <PrimaryIconButton iconSize="icon-normal" iconName="message-circle-02" iconType="line"></PrimaryIconButton>
-                                </RouterLink>
-                            </div>
-
-                            <template v-if="isOnPostPage">
-                                <PrimaryIconButton v-bind:disabled="true" iconSize="icon-normal" iconName="message-circle-02" iconType="line"></PrimaryIconButton>
-                            </template>
+                            <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
+                                :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
+                                <SvgIcon name="message-circle-02" classes="size-5" />
+                            </RouterLink>
+                            <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
 
                             <div class="flex-1 overflow-hidden">
                                 <div v-if="! isOnPostPage" class="flex items-center h-x-small-avatar">
@@ -153,7 +149,10 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="shrink-0 self-end">
+                            <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta.activity.bookmarked ? 'solid' : 'line'"
+                                :aria-pressed="postData.meta.activity.bookmarked" :aria-label="$t(postData.meta.activity.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                                @click.stop="bookmarkPost" />
+                            <div class="ios-post-views shrink-0">
                                 <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
                             </div>
                         </div>

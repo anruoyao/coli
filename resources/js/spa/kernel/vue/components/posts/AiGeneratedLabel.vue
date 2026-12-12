@@ -1,3 +1,7 @@
+<script setup>
+import { GlassBadge } from '@thegw/liquidglass-vue';
+</script>
+
 <template>
-    <span :title="$t('labels.ai_generated')" :aria-label="$t('labels.ai_generated')" class="rounded-full border border-bord-pr px-2 py-1">AI</span>
+    <GlassBadge :text="$t('labels.ai_generated')" class="ios-badge ios-badge--accent" />
 </template>

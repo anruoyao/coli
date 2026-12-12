@@ -57,7 +57,7 @@ class CommissionService
                 ->whereIn('status', [IntentStatus::Creating, IntentStatus::Pending, IntentStatus::Succeeded, IntentStatus::PartiallyRefunded])
                 ->exists();
             if ($locked->status !== 'open' || $locked->order()->exists() || $hasActiveCheckout) {
-                throw ValidationException::withMessages(['request' => 'Only an unmatched request can be cancelled.']);
+                throw ValidationException::withMessages(['request' => '已有接单或待支付的需求无法取消。']);
             }
 
             $locked->offers()->where('status', 'pending')->update(['status' => 'rejected']);
@@ -83,11 +83,11 @@ class CommissionService
     public function createOffer(User $creator, CommissionRequest $request, array $data): CommissionOffer
     {
         if ($request->user_id === $creator->id) {
-            throw ValidationException::withMessages(['request' => 'You cannot offer on your own request.']);
+            throw ValidationException::withMessages(['request' => '不能给自己的需求报价。']);
         }
 
         if ($request->currency !== strtoupper($data['currency'])) {
-            throw ValidationException::withMessages(['currency' => 'Offer currency must match the request.']);
+            throw ValidationException::withMessages(['currency' => '报价币种须与需求一致。']);
         }
 
         $this->assertWalletCurrency($creator, $request->currency);
@@ -96,11 +96,11 @@ class CommissionService
         return DB::transaction(function () use ($creator, $request, $data) {
             $lockedRequest = CommissionRequest::query()->lockForUpdate()->findOrFail($request->id);
             if ($lockedRequest->status !== 'open') {
-                throw ValidationException::withMessages(['request' => 'This request is no longer accepting offers.']);
+                throw ValidationException::withMessages(['request' => '这条需求已停止接收报价。']);
             }
 
             if (CommissionOffer::where('request_id', $lockedRequest->id)->where('creator_id', $creator->id)->exists()) {
-                throw ValidationException::withMessages(['offer' => 'You have already submitted an offer for this request.']);
+                throw ValidationException::withMessages(['offer' => '你已经给这条需求报过价。']);
             }
 
             $offer = $lockedRequest->offers()->create([
@@ -125,7 +125,7 @@ class CommissionService
             $locked = CommissionOffer::query()->lockForUpdate()->with('request')->findOrFail($offer->id);
             abort_unless($locked->creator_id === $creator->id, 404);
             if ($locked->status !== 'pending' || $locked->request->status !== 'open') {
-                throw ValidationException::withMessages(['offer' => 'This offer cannot be withdrawn.']);
+                throw ValidationException::withMessages(['offer' => '这条报价无法撤回。']);
             }
             $locked->update(['status' => 'withdrawn']);
 
@@ -140,10 +140,10 @@ class CommissionService
             $lockedOffer = CommissionOffer::query()->lockForUpdate()->findOrFail($offer->id);
             abort_unless($request->user_id === $client->id, 404);
             if ($request->status !== 'open' || $lockedOffer->status !== 'pending') {
-                throw ValidationException::withMessages(['offer' => 'This offer is no longer available.']);
+                throw ValidationException::withMessages(['offer' => '这条报价已失效。']);
             }
             if ($lockedOffer->creator_id === $client->id) {
-                throw ValidationException::withMessages(['offer' => 'You cannot accept your own offer.']);
+                throw ValidationException::withMessages(['offer' => '不能接受自己的报价。']);
             }
             $this->assertWalletCurrency($client, $lockedOffer->currency);
             $this->assertWalletCurrency($lockedOffer->creator, $lockedOffer->currency);
@@ -160,7 +160,7 @@ class CommissionService
             $intent = $this->payments->createIntent($client, new PaymentIntentData(
                 amount: $acceptedOffer->price_cents,
                 currency: $acceptedOffer->currency,
-                description: 'Commission escrow: '.$request->title,
+                description: '委托托管：'.$request->title,
                 metadata: [
                     'purpose' => 'commission_escrow',
                     'request_id' => $request->id,
@@ -257,7 +257,7 @@ class CommissionService
             $locked = CommissionOrder::query()->lockForUpdate()->with('request')->findOrFail($order->id);
             abort_unless($locked->creator_id === $creator->id, 404);
             if (! in_array($locked->status, ['escrowed', 'delivered'], true)) {
-                throw ValidationException::withMessages(['order' => 'This order cannot receive a delivery.']);
+                throw ValidationException::withMessages(['order' => '当前订单无法提交交付。']);
             }
 
             $delivery = $locked->deliveries()->create([
@@ -292,7 +292,7 @@ class CommissionService
                 return $locked;
             }
             if ($locked->status !== 'delivered' || ($automatic && ($locked->auto_release_at === null || $locked->auto_release_at->isFuture()))) {
-                throw ValidationException::withMessages(['order' => 'This delivery cannot be accepted yet.']);
+                throw ValidationException::withMessages(['order' => '这份交付暂时无法验收。']);
             }
 
             $this->creditCreator($locked, $locked->amount_cents - $locked->platform_fee_cents, 'commission_release');
@@ -335,7 +335,7 @@ class CommissionService
             $locked = CommissionOrder::query()->lockForUpdate()->with('request')->findOrFail($order->id);
             abort_unless(in_array($user->id, [$locked->client_id, $locked->creator_id], true), 404);
             if (! in_array($locked->status, ['escrowed', 'delivered'], true)) {
-                throw ValidationException::withMessages(['order' => 'A dispute can only be opened on an active escrow order.']);
+                throw ValidationException::withMessages(['order' => '只有托管中的订单可以申请争议处理。']);
             }
 
             $dispute = $locked->disputes()->create([
@@ -383,7 +383,7 @@ class CommissionService
             $refund = $this->payments->refund(
                 $dispute->order->paymentIntent,
                 $refundAmount,
-                'Commission dispute '.$dispute->uuid,
+                '委托争议退款 '.$dispute->uuid,
                 $dispute->uuid,
                 [
                     'commission_dispute_id' => $dispute->id,
@@ -422,10 +422,10 @@ class CommissionService
             $locked = CommissionOrder::query()->lockForUpdate()->findOrFail($order->id);
             abort_unless($locked->client_id === $client->id, 404);
             if ($locked->status !== 'released') {
-                throw ValidationException::withMessages(['order' => 'A review is available after the escrow is released.']);
+                throw ValidationException::withMessages(['order' => '托管款结算后才能评价。']);
             }
             if ($locked->review()->exists()) {
-                throw ValidationException::withMessages(['review' => 'This order already has a review.']);
+                throw ValidationException::withMessages(['review' => '这笔订单已经评价过了。']);
             }
 
             $review = $locked->review()->create(['rating' => $rating, 'comment' => $comment]);
@@ -487,7 +487,7 @@ class CommissionService
     {
         $walletCurrency = Wallet::where('user_id', $user->id)->orderBy('id')->value('currency');
         if ($walletCurrency !== $currency) {
-            throw ValidationException::withMessages(['currency' => 'Currency must match the user wallet.']);
+            throw ValidationException::withMessages(['currency' => '币种须与钱包币种一致。']);
         }
     }
 
@@ -495,7 +495,7 @@ class CommissionService
     {
         if (($request->budget_min !== null && $price < $request->budget_min)
             || ($request->budget_max !== null && $price > $request->budget_max)) {
-            throw ValidationException::withMessages(['price_cents' => 'Offer price must be within the request budget.']);
+            throw ValidationException::withMessages(['price_cents' => '报价须在需求的预算范围内。']);
         }
     }
 

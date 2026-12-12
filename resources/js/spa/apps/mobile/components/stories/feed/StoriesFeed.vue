@@ -2,7 +2,7 @@
     <div class="max-w-full">
         <swiper-container slides-per-view="auto" space-between="12" speed="200" mousewheel="true" grab-cursor="true" class="w-full">
             <swiper-slide class="w-[80px] shrink-0">
-                <div v-on:click="createStory" class="block w-[80px] cursor-pointer shrink-0">
+                <button type="button" v-on:click="createStory" class="block w-[80px] cursor-pointer shrink-0">
                     <div class="relative mb-1 w-[80px] p-1">
                         <div class="rounded-full border-3 border-bg-pr overflow-hidden inline-flex-center size-6 bg-lab-pr2 absolute bottom-1 -right-0.5 z-10">
                             <SvgIcon name="plus" classes="text-bg-pr size-4"></SvgIcon>
@@ -14,7 +14,7 @@
                     <div class="text-par-s text-lab-pr text-center whitespace-nowrap overflow-hidden text-ellipsis">
                         {{ $t('labels.new_story') }}
                     </div>
-                </div>
+                </button>
             </swiper-slide>
 
             <template v-if="storiesFeed.length">
@@ -25,7 +25,7 @@
                                 <div v-if="! storyData.is_seen && ! storyData.is_owner" class="absolute inset-0">
                                     <img v-bind:src="$asset('assets/avatars/story-avatar-ring.png')" alt="Image">
                                 </div>
-                                <div class="suze-full rounded-full overflow-hidden">
+                                <div class="size-full rounded-full overflow-hidden">
                                     <img class="size-full object-cover inline-block bg-fill-pr" v-bind:src="storyData.relations.user.avatar_url" alt="Image">
                                 </div>
                             </div>

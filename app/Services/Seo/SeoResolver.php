@@ -204,16 +204,16 @@ class SeoResolver
     protected function commissions(): SeoMeta
     {
         $requests = CommissionRequest::query()->where('status', 'open')->latest('id')->limit(12)->get();
-        $description = 'Browse creative commission requests and hire independent creators with escrow-backed payments.';
+        $description = '浏览创作需求，或发布委托寻找合适的创作者。委托款由平台托管，交付验收后结算。';
 
         return new SeoMeta(
-            title: 'Creative commissions',
+            title: '委托市场',
             description: $description,
             canonical: url('/commissions'),
             jsonLd: [
                 '@context' => 'https://schema.org',
                 '@type' => 'CollectionPage',
-                'name' => 'Creative commissions',
+                'name' => '委托市场',
                 'description' => $description,
                 'url' => url('/commissions'),
             ],

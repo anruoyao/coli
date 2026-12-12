@@ -2,7 +2,7 @@
     <div class="max-w-full">
         <swiper-container slides-per-view="auto" space-between="12" speed="200" mousewheel="true" grab-cursor="true" class="w-full">
             <swiper-slide class="w-[74px] shrink-0">
-                <div v-on:click="createStory" class="w-[74px] cursor-pointer">
+                <button type="button" v-on:click="createStory" class="w-[74px] cursor-pointer">
                     <div class="size-[74px] relative p-1">
                         <div class="size-full rounded-full overflow-hidden">
                             <img class="size-full inline-block bg-fill-pr" v-bind:src="userData.avatar_url" alt="Image">
@@ -14,7 +14,7 @@
                     <div class="text-par-s font-medium text-lab-pr text-center whitespace-nowrap overflow-hidden text-ellipsis">
                         {{ $t('labels.new_story') }}
                     </div>
-                </div>
+                </button>
             </swiper-slide>
             <template v-if="storiesFeed.length">
                 <swiper-slide  v-for="storyData in storiesFeed" v-bind:key="storyData.story_uuid" class="w-[74px] shrink-0">
