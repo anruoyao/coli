@@ -33,7 +33,7 @@ class AdminOperationsTest extends TestCase
         $post = Post::create(['user_id' => $author->id, 'type' => 'text', 'status' => 'active', 'content' => 'Pending text', 'moderation_queued_at' => now()]);
         $collection = $author->collections()->create(['title' => 'Pending collection']);
         $collection->forceFill(['moderation_queued_at' => now()])->save();
-        $report = $post->reports()->create(['reporter_id' => $reporter->id, 'type' => 'post', 'reason_index' => 3]);
+        $report = $post->reports()->create(['reporter_id' => $reporter->id, 'type' => 'post', 'reason_index' => 3, 'priority' => 'urgent']);
         DB::table('user_activity_days')->insert(['user_id' => $author->id, 'day' => today()->toDateString()]);
 
         $this->get(route('admin.dash.index', ['days' => 30]))->assertOk()->assertSee('Registration funnel');

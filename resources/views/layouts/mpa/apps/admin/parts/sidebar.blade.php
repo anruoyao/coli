@@ -1,4 +1,4 @@
-@php($adminTheme = $adminTheme ?? session('admin.theme', theme_name()))
+@php($adminTheme = ($adminTheme ?? session('admin.theme', theme_name())) ?: 'dark')
 <x-sidebar.container>
     <x-sidebar.navbar>
         <div class="mb-12">

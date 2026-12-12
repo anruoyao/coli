@@ -90,7 +90,7 @@
         </dialog>
         @foreach($items as $item)
             <template id="moderation-{{ $item->kind }}-{{ $item->id }}">
-                <div class="text-lab-sc text-par-s mb-2">{{ \App\Services\Admin\ModerationQueue::TYPES[$item->kind] }} #{{ $item->id }} · {{ \App\Services\Admin\ModerationQueue::SEVERITIES[$item->severity] }}@if($item->slaBreached ?? false) · SLA breached@endif</div>
+                <div class="text-lab-sc text-par-s mb-2">{{ \App\Services\Admin\ModerationQueue::TYPES[$item->kind] }} #{{ $item->id }} · {{ \App\Services\Admin\ModerationQueue::SEVERITIES[$item->severity] }}@if($item->slaBreached ?? false) · SLA breached @endif</div>
                 <h2 class="font-bold text-xl mb-3">{{ $item->title }}</h2>
                 <p class="admin-ops-copy text-lab-sc mb-4">{{ $item->details }}</p>
                 <p class="admin-ops-copy mb-5">{{ $item->text ?: 'No text available.' }}</p>

@@ -1,4 +1,4 @@
-@php($adminTheme = session('admin.theme', theme_name()))
+@php($adminTheme = session('admin.theme', theme_name()) ?: 'dark')
 <!DOCTYPE html>
 <html data-theme="{{ $adminTheme }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
