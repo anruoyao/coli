@@ -36,13 +36,38 @@ const useNotificationsStore = defineStore('notifications_store', {
 				};
 			});
 		},
-		deleteNotification: function(notificationId) {
-			colibriAPI().notifications().with({
-				notification_id: notificationId
-			}).delete('delete');
-
-			this.notifications = this.notifications.filter((notification) => notification.id !== notificationId);
-		},
+        async markRead(ids) {
+            const api = colibriAPI().notifications();
+            try {
+                const response = await (ids ? api.with({ ids }).patchTo('read') : api.patchTo('read/all'));
+                this.unreadCount = response.data.data;
+                const readIds = ids && new Set(ids);
+                for (const group of this.notifications) {
+                    for (const item of group.items) {
+                        if (!readIds || readIds.has(item.id)) item.is_read = true;
+                    }
+                    group.unread_count = group.items.filter(item => !item.is_read).length;
+                    group.is_read = group.unread_count === 0;
+                }
+            } catch {
+                this.fetchUnreadCount();
+            }
+        },
+        async deleteNotification(notificationId) {
+            try {
+                await colibriAPI().notifications().with({ notification_id: notificationId }).delete('delete');
+                this.notifications = this.notifications.flatMap(group => {
+                    const items = group.items.filter(item => item.id !== notificationId);
+                    if (!items.length) return [];
+                    const unread = items.filter(item => !item.is_read).length;
+                    const actors = new Set(items.map(item => item.actor?.id).filter(Boolean));
+                    return [{ ...items[0], items, count: items.length, actor_count: actors.size, unread_count: unread, is_read: unread === 0 }];
+                });
+                this.fetchUnreadCount();
+            } catch {
+                // Keep the notification visible if deletion fails.
+            }
+        },
 		setUnreadNotificationsCount: function(unreadCount) {
 			this.unreadCount = unreadCount;
 		}

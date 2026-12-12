@@ -1,6 +1,11 @@
 <?php
 
 return [
+	'mark_read' => '标为已读',
+	'mark_all_read' => '全部标为已读',
+	'reacted_group' => '{count} 人对你的帖子作出了回应',
+	'activity_group' => '{message}（{count} 条）',
+
 	'notifications_title' => '通知',
 	'all_notifications' => '全部通知',
 	'mentions' => '提及',

@@ -5,6 +5,9 @@
 				<div class="border-b border-b-bord-pr">
 					<div class="px-4 pb-4">
 						<PageTitle v-bind:hasBack="false" v-bind:titleText="$t('notifs.notifications_title')"></PageTitle>
+                    <button v-if="notificationsStore.unreadCount.raw" type="button" class="px-4 py-2 text-par-s text-brand-900" @click="markRead()">
+                        {{ $t('notifs.mark_all_read') }}
+                    </button>
 					</div>
 					<ContentTabs>
                         <TabsItem v-on:click="handleTabChange('all')" v-bind:isActive="(state.tab == 'all')" size="sm">
@@ -37,7 +40,11 @@
 										{{ notificationsGroup.title }}
 									</p>
 								</div>
-								<NotificationItem v-for="notificationItem in notificationsGroup.notifications" v-on:route="handleRouting" v-bind:notificationData="notificationItem"></NotificationItem>
+								<NotificationGroup v-for="group in notificationsGroup.notifications" :key="group.id" :group="group" @read="markRead">
+								    <template #default="{ item }">
+								        <NotificationItem :notificationData="item" @route="handleRouting($event, item)" />
+								    </template>
+								</NotificationGroup>
 								<Border height="h-2" opacity="opacity-70"></Border>
 							</div>
 						</template>
@@ -59,6 +66,7 @@
 	import { defineComponent, computed, onMounted, reactive, onUnmounted } from 'vue';
 	import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
+	import NotificationGroup from '@/kernel/vue/components/notifications/NotificationGroup.vue';
 	import { useRouter } from 'vue-router';
 	import hotkeys from 'hotkeys-js';
 
@@ -170,11 +178,14 @@
 			});
 
 			return {
+				notificationsStore,
+				markRead: (ids) => notificationsStore.markRead(ids),
 				state: state,
 				groupedNotifications: groupedNotifications,
 				handleTabChange: handleTabChange,
 				closeModal: closeModal,
-				handleRouting: (routeData) => {
+				handleRouting: (routeData, item) => {
+					if (!item.is_read) notificationsStore.markRead([item.id]);
 					closeModal();
 					router.push(routeData);
 				},
@@ -187,6 +198,7 @@
 		},
 		components: {
 			Backdrop: Backdrop,
+			NotificationGroup,
 			NotificationItem: NotificationItem,
 			PageTitle: PageTitle,
 			NotificationItemSkeleton: NotificationItemSkeleton,

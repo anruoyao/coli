@@ -1,6 +1,11 @@
 <?php
 
 return [
+	'mark_read' => 'Mark as read',
+	'mark_all_read' => 'Mark all as read',
+	'reacted_group' => '{count} people reacted to your post',
+	'activity_group' => '{message} ({count})',
+
 	'notifications_title' => 'Notifications',
 	'all_notifications' => 'All notifications',
 	'mentions' => 'Mentions',

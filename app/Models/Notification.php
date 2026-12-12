@@ -26,7 +26,7 @@ class Notification extends DatabaseNotification
 
     public function scopeAll($query)
     {
-        return $query->latest('created_at')->take(300);
+        return $query->latest('created_at')->orderByDesc('id')->take(300);
     }
 
     public function scopeImportant($query)

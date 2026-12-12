@@ -1,6 +1,11 @@
 <?php
 
 return [
+	'mark_read' => '既読にする',
+	'mark_all_read' => 'すべて既読にする',
+	'reacted_group' => '{count} 人があなたの投稿にリアクションしました',
+	'activity_group' => '{message}（{count} 件）',
+
 	'notifications_title' => '通知',
 	'all_notifications' => 'すべての通知',
 	'mentions' => 'メンション',
