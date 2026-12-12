@@ -18,6 +18,8 @@ Route::prefix('presence')->group(base_path('routes/admin/presence/web.php'));
 
 Route::prefix('posts')->middleware('can:admin.posts.manage')->group(base_path('routes/admin/posts/web.php'));
 
+Route::prefix('tags')->middleware('can:admin.tags.manage')->group(base_path('routes/admin/tags/web.php'));
+
 Route::prefix('collections')->middleware('can:admin.collections.manage')->group(base_path('routes/admin/collections/web.php'));
 
 Route::prefix('ads')->group(base_path('routes/admin/ads/web.php'));
