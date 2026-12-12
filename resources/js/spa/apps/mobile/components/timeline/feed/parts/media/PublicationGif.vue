@@ -1,5 +1,5 @@
 <template>
-    <div class="min-h-44 bg-fill-qt relative cursor-pointer">
+    <div class="min-h-44 bg-fill-qt relative cursor-pointer overflow-hidden rounded-2xl border border-bord-card">
         <img v-bind:src="mediaItem.source_url" class="block size-full object-cover" alt="Image"/>
 
         <div class="absolute bottom-2 left-2 inline-block z-10">

@@ -4,9 +4,9 @@
             <div v-for="imageItem in imageGroup" v-bind:key="imageItem.id" class="overflow-hidden" v-bind:class="[postMedia.length > 1 ? 'mt-px' : '' ]">
                 <ProgressiveImageLoader
                     v-bind:base64Image="imageItem.lqip_base64"
-                    :width="imageItem.metadata?.width || 4"
-                        :height="imageItem.metadata?.height || 5"
-                        v-bind:src="imageItem.source_url"
+                    :width="imageItem.metadata?.width || 16"
+                    :height="imageItem.metadata?.height || 9"
+                    v-bind:src="imageItem.source_url"
                     v-bind:isSensitive="isSensitive"
                 class="block size-full object-cover" alt="Image"></ProgressiveImageLoader>
             </div>
@@ -42,13 +42,8 @@
             </div>
         </div>
         <div v-else-if="imageGroup.length == 4">
-            <div class="grid grid-cols-3 gap-px">
-                <div
-                    v-for="(imageItem, idx) in imageGroup"
-                    v-bind:key="imageItem.id"
-                    class="aspect-square overflow-hidden"
-                v-bind:class="{'col-span-3': (idx == 3)}">
-
+            <div class="grid grid-cols-2 gap-0.5">
+                <div v-for="imageItem in imageGroup" :key="imageItem.id" class="aspect-video overflow-hidden">
                     <ProgressiveImageLoader
                         v-bind:base64Image="imageItem.lqip_base64"
                         :width="imageItem.metadata?.width || 4"

@@ -6,7 +6,7 @@
 		v-bind:isPortrait="isPortrait"></PublicationVideoProcessing>
 		<div v-else
 			v-bind:class="[isPortrait ? 'w-72' : 'w-full']"
-		class="bg-fill-pr block border border-bord-card rounded-xl overflow-hidden">
+		class="bg-fill-pr block border border-bord-card rounded-2xl overflow-hidden">
 			<VideoPlayer
 				v-bind:thumbnailUrl="mediaItem.thumbnail_url"
 				v-bind:duration="mediaItem.metadata.duration"

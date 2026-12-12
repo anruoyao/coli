@@ -256,6 +256,7 @@
     import TextTranslateButton from '@D/components/inter-ui/buttons/TextTranslateButton.vue';
     import TranslationService from '@D/components/general/TranslationService.vue';
     import PublicationQuote from '@D/components/timeline/feed/parts/quote/PublicationQuote.vue';
+    import PublicationImage from '@D/components/timeline/feed/parts/media/PublicationImage.vue';
 
     // This component is used to display a publication in the timeline feed.
     // It is used in the BookmarksPostsPage component.
@@ -547,9 +548,7 @@
             ReactionsPicker: defineAsyncComponent(() => {
                 return import('@D/components/reactions/ReactionsPicker.vue');
             }),
-            PublicationImage: defineAsyncComponent(() => {
-                return import('@D/components/timeline/feed/parts/media/PublicationImage.vue');
-            }),
+            PublicationImage,
             PublicationGif: defineAsyncComponent(() => {
                 return import('@D/components/timeline/feed/parts/media/PublicationGif.vue');
             }),

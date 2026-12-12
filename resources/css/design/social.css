@@ -403,8 +403,10 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .feed-translation, .feed-translation button { font-size: 13px; line-height: 18px; color: var(--ds-accent); }
     .ios-post-caption, .ios-post-badges, .night-publication-media { margin-bottom: 8px; }
     &.night-page--mobile :is(.night-publication-media, .feed-metadata) { margin-inline: 16px; }
-    .night-publication-media > [role="button"] { border: 1px solid var(--ds-border); border-radius: 16px; }
+    .night-publication-media :is([role="button"], .rounded-2xl.border) { border: 1px solid var(--ds-border); border-radius: 16px; }
     .night-publication-media .grid { gap: 2px; }
+    .night-publication-media .grid [aria-busy] { height: 100%; }
+    .night-publication-media [aria-busy] > img { height: 100%; object-fit: cover; }
     &.night-page--mobile .ios-post-action-wrap { margin: 0 16px; padding: 0; }
     &.night-page--desktop .ios-post-action-wrap { margin: 0; }
     .ios-post-actions {

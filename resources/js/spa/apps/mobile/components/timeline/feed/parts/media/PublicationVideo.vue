@@ -4,7 +4,7 @@
 			v-if="MediaStatusUtils.isProcessing(mediaItem.status)"
 		v-bind:mediaItem="mediaItem"></PublicationVideoProcessing>
 
-		<div v-else class="overflow-hidden">
+		<div v-else class="w-full overflow-hidden rounded-2xl border border-bord-card">
 			<VideoPlayer
 				v-bind:thumbnailUrl="mediaItem.thumbnail_url"
 				v-bind:duration="mediaItem.metadata.duration"
