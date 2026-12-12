@@ -29,7 +29,6 @@
             @endif
             <form class="account-form" method="POST" action="{{ route('dmca.store') }}" data-account-dmca>
                 @csrf
-                <button type="submit" disabled hidden></button>
                 <div class="account-contact-fields">
                     <x-account.field id="dmca-name" name="reporter_name" :label="__('compliance.reporter_name')"
                         autocomplete="name" maxlength="255" :value="old('reporter_name')" required />

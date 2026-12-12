@@ -265,6 +265,7 @@
 .account-steps [data-glass-accordion-clip] [role='region'] > div { padding-inline: 12px; color: var(--ds-text-secondary); }
 .account-submit-options { color: var(--ds-accent); }
 .account-submit-options .account-button { margin: 4px 0 8px; }
+.account-submit-options:not([open]) [data-confirm-button] { display: none; }
 .account-confirm-slide [data-glass-slide='thumb'] { min-width: 44px; min-height: 44px; }
 .account-confirm-slide [data-glass-slide='label'] { color: var(--ds-text-primary); }
 .account-confirm-slide [data-glass-slide='track'] { background: var(--ds-accent-subtle); border: 1px solid var(--ds-border-strong); border-radius: 12px; }
