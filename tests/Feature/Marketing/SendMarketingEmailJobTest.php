@@ -6,7 +6,7 @@ use Tests\TestCase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use App\Models\MarketingCampaign;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 use App\Models\MarketingCampaignRecipient;
 use App\Mail\MarketingNotificationMail;

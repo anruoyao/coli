@@ -7,7 +7,7 @@ use App\Models\Currency;
 use App\Models\Post;
 use App\Models\User;
 use App\Settings\GuestSettings;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ use Tests\TestCase;
  */
 abstract class GuestTestCase extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     /**
      * 访客 API 同样受 X-App-Key 准入约束（VerifyAppKey，缺失返回 404），

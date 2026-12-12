@@ -12,7 +12,7 @@ use App\Models\MarketingCampaign;
 use App\Enums\Media\MediaType;
 use App\Enums\Media\MediaStatus;
 use App\Enums\NotificationType;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 use App\Models\MarketingCampaignRecipient;
 use App\Mail\MarketingNotificationMail;

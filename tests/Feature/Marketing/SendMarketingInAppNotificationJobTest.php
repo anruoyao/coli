@@ -6,7 +6,7 @@ use App\Enums\NotificationType;
 use Tests\TestCase;
 use App\Models\MarketingCampaign;
 use App\Models\MarketingCampaignRecipient;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 use App\Jobs\Marketing\SendMarketingInAppNotificationJob;
 

@@ -6,7 +6,7 @@ use App\Actions\User\CreateUserAction;
 use App\Enums\User\UserStatus;
 use App\Mail\User\Settings\ConfirmationCodeMail;
 use App\Models\EmailConfirmation;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 class RegistrationEmailVerificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     private const APP_KEY = 'clbPK-8f3k2m9xq4w7v1t6a5s0d2n8h4j6y1c';
 

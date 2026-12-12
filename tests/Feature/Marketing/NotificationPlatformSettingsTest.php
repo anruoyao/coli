@@ -4,7 +4,7 @@ namespace Tests\Feature\Marketing;
 
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 
 class NotificationPlatformSettingsTest extends TestCase

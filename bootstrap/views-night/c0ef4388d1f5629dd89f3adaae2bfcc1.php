@@ -17,6 +17,7 @@
                 <?php echo e(__('links.privacy_policy')); ?>
 
             </a>
+            <a href="<?php echo e(route('dmca.show')); ?>" class="text-par-s text-lab-pr2 hover:text-brand-900"><?php echo e(__('compliance.dmca_title')); ?></a>
             <a href="<?php echo e(route('document.cookies.index')); ?>" class="text-par-s text-lab-pr2 hover:text-brand-900 smoothing">
                 <?php echo e(__('links.cookies_policy')); ?>
 

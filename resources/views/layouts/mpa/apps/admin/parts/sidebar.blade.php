@@ -1,3 +1,4 @@
+@php($adminTheme = $adminTheme ?? session('admin.theme', theme_name()))
 <x-sidebar.container>
     <x-sidebar.navbar>
         <div class="mb-12">

@@ -9,7 +9,7 @@ use Tests\TestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use App\Models\MarketingCampaign;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 use App\Jobs\Marketing\SendMarketingInAppNotificationJob;
 use App\Jobs\Marketing\SendMarketingEmailJob;
