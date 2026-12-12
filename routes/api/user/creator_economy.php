@@ -9,6 +9,8 @@ Route::get('/gifts', [CreatorEconomyController::class, 'gifts']);
 Route::get('/posts/{post}/gifts', [CreatorEconomyController::class, 'postGifts'])->whereNumber('post');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/creator/analytics', [App\Http\Controllers\Api\User\CreatorAnalyticsController::class, 'index']);
+    Route::get('/creator/analytics/export', [App\Http\Controllers\Api\User\CreatorAnalyticsController::class, 'export']);
     Route::get('/creator/earnings', [CreatorEconomyController::class, 'earnings']);
     Route::get('/creator/earnings/export', [CreatorEconomyController::class, 'earningsCsv']);
     Route::get('/creator/plans', function (Illuminate\Http\Request $request) {

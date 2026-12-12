@@ -48,6 +48,12 @@ Route::name('user.')->prefix('onboarding')->middleware(['auth'])->group(function
     Route::get('/step/{step}', [App\Http\Controllers\User\Onboarding\OnboardingController::class, 'index'])->name('onboarding.index');
 });
 
+Route::middleware('auth')->prefix('appeals')->name('user.appeals.')->controller(App\Http\Controllers\User\Appeals\AppealController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+    Route::post('/{uuid}/messages', 'reply')->whereUuid('uuid')->middleware('throttle:20,1')->name('reply');
+});
+
 Route::get('/dmca', [App\Http\Controllers\Compliance\DmcaController::class, 'show'])->name('dmca.show');
 Route::post('/dmca', [App\Http\Controllers\Compliance\DmcaController::class, 'store'])->middleware('throttle:dmca')->name('dmca.store');
 

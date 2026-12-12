@@ -85,7 +85,7 @@
                             <PrimaryIconButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 leading-zero relative">
-                            <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="state.shareMenu.open" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
+                            <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
                         </div>
                         <div class="shrink-0 leading-zero relative">
                             <div class="inline-flex items-center">
@@ -160,7 +160,7 @@
                     <ActionSheetItem v-if="postData.meta.permissions.can_pin" v-on:click="toggleProfilePin"
                         v-bind:loading="pinPending[postData.id]" v-bind:disabled="pinPending[postData.id]"
                         iconName="pin-02" v-bind:textLabel="postData.meta.profile_pinned ? $t('dd.post.profile_unpin') : $t('dd.post.profile_pin')"></ActionSheetItem>
-                    <ActionSheetItem v-on:click="state.shareMenu.open" iconName="share-06" v-bind:textLabel="$t('dd.post.share')"></ActionSheetItem>
+                    <ActionSheetItem v-on:click="openShareMenu" iconName="share-06" v-bind:textLabel="$t('dd.post.share')"></ActionSheetItem>
                     <ActionSheetItem v-on:click="copyLink" iconName="copy-06" v-bind:textLabel="$t('dd.post.copy_link')"></ActionSheetItem>
                     <ActionSheetItem
                         v-if="postHasContent"
@@ -267,6 +267,12 @@
             const postData = computed(() => {
                 return props.postData;
             });
+
+            const openShareMenu = function() {
+                if (! guard()) return;
+                colibriAPI().userTimeline().with({ post_id: postData.value.id }).sendTo('post/share').catch(() => {});
+                state.shareMenu.open();
+            };
             const { pending: pinPending, toggleProfilePin } = useProfilePin(postData);
 
             const postLink = computed(() => {
@@ -330,6 +336,7 @@
                 state: state,
                 openReactionMenu: openReactionMenu,
                 openCommentsMenu: openCommentsMenu,
+                openShareMenu: openShareMenu,
                 scrollToComments: () => document.getElementById('post-comments')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }),
                 postHasContent: computed(() => {
                     return postData.value.content.length;

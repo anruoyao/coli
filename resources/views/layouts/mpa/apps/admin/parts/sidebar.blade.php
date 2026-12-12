@@ -179,6 +179,12 @@
                 iconType="solar"
                 :current="route_is('admin.reports.*')"
             text="{{ __('admin/sidebar.reported_content') }}"/>
+            <x-sidebar.navlist-item
+                href="{{ route('admin.appeals.index') }}"
+                iconName="message-square-01"
+                iconType="solar"
+                :current="route_is('admin.appeals.*')"
+            text="Appeal tickets"/>
             @endcan
 
             @if(me()->isAdmin() || me()->isRoot())

@@ -140,6 +140,7 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
             $schedule->command('marketing:send')->everyMinute()->withoutOverlapping();
             // API 限流事件裁剪（保留 security.throttle_events.retention_days 天）
             $schedule->command('colibri:prune-throttle-events')->dailyAt('03:00');
+            $schedule->command('analytics:aggregate')->dailyAt('01:15')->withoutOverlapping();
             $schedule->call(fn () => DB::table('webhook_delivery_summaries')
                 ->where('minute', '<', now()->subDays(30))->delete())->daily();
             $schedule->call(fn () => DB::table('user_activity_days')

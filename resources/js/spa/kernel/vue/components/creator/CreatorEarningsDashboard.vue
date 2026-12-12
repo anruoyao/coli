@@ -2,6 +2,7 @@
     <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-title-1 font-bold text-lab-pr2">Creator earnings</h1>
+            <RouterLink to="/creator/analytics" class="ml-auto mr-2 rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold text-lab-pr">Analytics</RouterLink>
             <button type="button" class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold text-lab-pr" :disabled="exporting" @click="downloadCsv">
                 {{ exporting ? 'Preparing…' : 'Export CSV' }}
             </button>

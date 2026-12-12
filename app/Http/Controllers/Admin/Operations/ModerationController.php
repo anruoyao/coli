@@ -18,8 +18,13 @@ class ModerationController extends Controller
     public function index(Request $request)
     {
         $filters = $this->filters($request);
-        $items = $this->queue->query($filters)->orderByDesc('severity')->orderBy('queued_at')->orderBy('kind')->orderBy('id')
-            ->paginate(25)->appends($filters + ['filters' => 'apply']);
+        $query = $this->queue->query($filters);
+        if (($filters['type'] ?? null) === 'report') {
+            $query->orderBy('queued_at')->orderByDesc('severity');
+        } else {
+            $query->orderByDesc('severity')->orderBy('queued_at');
+        }
+        $items = $query->orderBy('kind')->orderBy('id')->paginate(25)->appends($filters + ['filters' => 'apply']);
         $this->queue->describe($items->getCollection());
 
         return view('admin::operations.moderation', compact('filters', 'items'));

@@ -18,6 +18,10 @@
 		{{ $reportData->status->label() }} {{ $reportData->status->emoji() }}
 	</x-table.td>
 	<x-table.td variant="muted">
+		<span class="font-medium {{ $reportData->sla_breached ? 'text-red-600' : 'text-lab-pr2' }}">{{ ucfirst($reportData->priority) }}</span>
+		@if($reportData->due_at)<div class="text-cap-s {{ $reportData->sla_breached ? 'text-red-600 font-semibold' : 'text-lab-sc' }}">{{ $reportData->sla_breached ? 'Overdue' : 'Due' }} · {{ $reportData->due_at->format('Y-m-d H:i') }}</div>@endif
+	</x-table.td>
+	<x-table.td variant="muted">
 		{{ $reportData->created_at->getFormatted() }}
 	</x-table.td>
 	<x-table.td variant="muted">

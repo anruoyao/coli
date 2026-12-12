@@ -13,6 +13,17 @@ return [
     // 新账号保护窗口：注册后 N 小时内的账号执行更严格的动作限流
     'new_user_window_hours' => env('SECURITY_NEW_USER_WINDOW_HOURS', 24),
 
+    // Authenticated action quota shared by accounts using the same device cookie.
+    'device_max' => env('SECURITY_DEVICE_MAX', 200),
+    'device_decay' => env('SECURITY_DEVICE_DECAY', 600),
+
+    'report_sla_hours' => [
+        'low' => 72,
+        'normal' => 48,
+        'high' => 24,
+        'urgent' => 4,
+    ],
+
     /*
     | 访客（未登录）API 限流
     | 维度：device_id Cookie 优先，回退 IP（见 AppServiceProvider 的 guest 限流器）。
@@ -185,6 +196,11 @@ return [
             'paths' => ['relations/follow/user'],
             'max' => 100, 'decay' => 3600,
             'new_user_max' => 20, 'new_user_decay' => 3600,
+        ],
+        'share' => [
+            'paths' => ['timeline/post/share'],
+            'max' => 60, 'decay' => 600,
+            'new_user_max' => 20, 'new_user_decay' => 600,
         ],
         'reaction' => [
             'paths' => ['timeline/post/reaction/add', 'timeline/comment/reaction/add'],

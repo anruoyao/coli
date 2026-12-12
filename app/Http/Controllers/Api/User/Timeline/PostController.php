@@ -34,6 +34,7 @@ use App\Notifications\User\Post\PostReactedNotification;
 use App\Services\Censor\CensorService;
 use App\Services\Notification\NotificationBatcher;
 use App\Services\Reaction\ReactionService;
+use App\Services\Analytics\CreatorAnalyticsRecorder;
 use App\Services\Text\LinkPreviewService;
 use App\Traits\Http\Api\SupportsApiResponses;
 use App\Traits\Http\Controllers\Api\User\Timeline\InteractsWithDraftPost;
@@ -290,7 +291,19 @@ class PostController extends Controller
         ]);
     }
 
-    public function addReaction(Request $request, ReactionService $reactionService)
+    public function recordShare(Request $request, CreatorAnalyticsRecorder $analytics)
+    {
+        $data = $request->validate(['post_id' => ['required', 'integer', 'min:1']]);
+        $post = Post::activeById($data['post_id'])->firstOrFail();
+        if ($post->user_id !== $request->user()->id) {
+            $analytics->recordPost($post, 'share', $request->user()->id);
+            $post->increment('shares_count');
+        }
+
+        return $this->responseSuccess(['data' => null]);
+    }
+
+    public function addReaction(Request $request, ReactionService $reactionService, CreatorAnalyticsRecorder $analytics)
     {
         $request->validate([
             'post_id' => ['required', 'integer'],
@@ -312,6 +325,10 @@ class PostController extends Controller
                 ->setUnifiable(strtolower($reactionUnifiedId))
                 ->handleReaction();
                 
+            if ($isReactionAdded && strtolower($reactionUnifiedId) === '2764-fe0f' && ! $postData->is_owner) {
+                $analytics->recordPost($postData, 'like', me()->id);
+            }
+
             if (! $postData->is_owner) {
                 if ($isReactionAdded) {
                     if ($oldReaction && $oldReaction->unified_id !== strtolower($reactionUnifiedId)) {

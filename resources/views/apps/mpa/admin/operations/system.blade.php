@@ -32,6 +32,16 @@
             @else<p class="text-lab-sc">Indexing settings unavailable.</p>@endif
         </x-content>
         <x-content width="w-full">
+            <h2 class="font-bold mb-3">Analytics aggregation</h2>
+            @if($analytics)
+                <dl class="grid grid-cols-2 gap-3">
+                    <dt>Latest aggregated date</dt><dd>{{ $analytics['date'] ?? '—' }}</dd>
+                    <dt>Last aggregation</dt><dd>{{ $analytics['aggregated_at'] ?? 'No runs recorded' }}</dd>
+                    <dt>Delay</dt><dd>{{ $analytics['delay_seconds'] === null ? '—' : number_format($analytics['delay_seconds'] / 3600, 1).' hours' }}</dd>
+                </dl>
+            @else<p class="text-lab-sc">Analytics aggregation status unavailable.</p>@endif
+        </x-content>
+        <x-content width="w-full">
             <h2 class="font-bold mb-3">Queues · {{ config('queue.default') }}</h2>
             <table class="admin-ops-table">
                 <thead><tr><th>Queue</th><th>Waiting / delayed</th><th>Reserved</th></tr></thead>

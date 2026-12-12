@@ -28,6 +28,8 @@ Route::post('/post/poll/vote', [App\Http\Controllers\Api\User\Timeline\PostPollC
 
 Route::post('/post/bookmarks/add', [App\Http\Controllers\Api\User\Timeline\PostController::class, 'bookmarkPost']);
 
+Route::post('/post/share', [App\Http\Controllers\Api\User\Timeline\PostController::class, 'recordShare']);
+
 Route::post('/post/reaction/add', [App\Http\Controllers\Api\User\Timeline\PostController::class, 'addReaction']);
 
 Route::post('/post/comment/create', [App\Http\Controllers\Api\User\Timeline\CommentController::class, 'createComment']);

@@ -510,6 +510,8 @@
 					});
 				},
                 sharePost: async () => {
+                    if (! guard()) return;
+                    colibriAPI().userTimeline().with({ post_id: postData.value.id }).sendTo('post/share').catch(() => {});
 					debounce(() => {
 						state.isSharePostOpen = true;
 					}, 50);

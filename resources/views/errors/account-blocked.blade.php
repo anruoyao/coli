@@ -28,6 +28,9 @@
 				<a href="{{ route('user.auth.logout') }}">
 					<x-ui.buttons.pill variant="danger" size="sm" btnText="{{ __('labels.logout') }}"></x-ui.buttons.pill>
 				</a>
+				<a href="{{ route('user.appeals.index') }}">
+					<x-ui.buttons.pill variant="outline" size="sm" btnText="Appeal this decision"></x-ui.buttons.pill>
+				</a>
 				@if(config('mail.from.address'))
 					<a href="mailto:{{ config('mail.from.address') }}?subject={{ __('errors.account_blocked.subject') }}">
 						<x-ui.buttons.pill variant="outline" size="sm" btnText="{{ __('errors.account_blocked.contact') }}"></x-ui.buttons.pill>

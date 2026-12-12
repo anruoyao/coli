@@ -13,7 +13,7 @@ trait Viewable
 
         static::retrieved(function($model) {
             $request = request();
-			$deviceId = $request->cookie('device_id');
+			$deviceId = $request->attributes->get('device_id') ?: $request->cookie('device_id');
 			
 			$dataCapsule = app()->make(DataCapsule::class);
 			$modelName = get_class($model);
