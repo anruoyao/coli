@@ -186,7 +186,6 @@ const Router = createRouter({
             name: 'tag_show'
         },
         {
-		{
             path: '/collections/feed',
             component: function() {
                 return import('@M/views/collections/CollectionFeed.vue');
