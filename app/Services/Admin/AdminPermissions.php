@@ -45,15 +45,24 @@ class AdminPermissions
         }
         $read = fn () => json_decode($query->value('permissions'), true, flags: JSON_THROW_ON_ERROR);
         try {
-            return Cache::remember("admin:role:{$role->value}:{$version}", 600, $read);
+            $permissions = Cache::remember("admin:role:{$role->value}:{$version}", 600, $read);
         } catch (Throwable) {
-            return $read();
+            $permissions = $read();
         }
+
+        return $this->supported($permissions);
+    }
+
+    private function supported(array $permissions): array
+    {
+        return array_values(array_intersect($permissions, array_keys(config('admin_operations.permissions'))));
     }
 
     public function replace(UserRole $role, array $permissions, array $expected): void
     {
         abort_unless(in_array($role, [UserRole::ADMIN, UserRole::MODERATOR], true), 403);
+        $permissions = $this->supported($permissions);
+        $expected = $this->supported($expected);
         sort($permissions);
         sort($expected);
         DB::transaction(function () use ($role, $permissions, $expected) {
@@ -63,8 +72,9 @@ class AdminPermissions
             $query = DB::table('admin_role_permissions')->where('role', $role->value);
             $current = (clone $query)->lockForUpdate()->first();
             $before = json_decode($current->permissions, true, flags: JSON_THROW_ON_ERROR);
-            sort($before);
-            abort_unless($before === $expected, 409, 'The permissions changed. Reload the matrix.');
+            $effective = $this->supported($before);
+            sort($effective);
+            abort_unless($effective === $expected, 409, 'The permissions changed. Reload the matrix.');
             $query->update([
                 'permissions' => json_encode($permissions, JSON_THROW_ON_ERROR),
                 'version' => $current->version + 1,

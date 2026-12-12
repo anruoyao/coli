@@ -22,8 +22,6 @@ class ProfilePostService
             }
 
             $query->where('profile_pinned', false);
-        } elseif ($type === 'works') {
-            $query->whereHas('cosplayWork');
         } else {
             $query->whereNot('type', PostType::TEXT);
         }

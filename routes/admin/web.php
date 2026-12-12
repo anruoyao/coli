@@ -58,13 +58,11 @@ Route::prefix('marketing')->group(base_path('routes/admin/marketing/web.php'));
 
 Route::prefix('throttle')->group(base_path('routes/admin/throttle/web.php'));
 
-Route::prefix('cosplay')->group(base_path('routes/admin/cosplay/web.php'));
-
 Route::prefix('moderation')->name('admin.moderation.')->controller(ModerationController::class)->group(function () {
     Route::middleware('can:admin.moderation.view')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/export', 'export')->name('export');
-        Route::get('/{kind}/{id}/reports', 'related')->whereIn('kind', ['report', 'post', 'collection', 'character'])->whereNumber('id')->name('reports');
+        Route::get('/{kind}/{id}/reports', 'related')->whereIn('kind', ['report', 'post', 'collection'])->whereNumber('id')->name('reports');
     });
     Route::post('/decide', 'decide')->middleware('can:admin.moderation.decide')->name('decide');
     Route::post('/queue/{kind}/{id}', 'enqueue')->whereIn('kind', ['post', 'collection'])->whereNumber('id')

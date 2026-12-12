@@ -37,7 +37,7 @@ class UserOverview
             $user->load('wallet');
         }
         $rows = match ($section) {
-            'posts' => $user->posts()->excludeAds()->with('cosplayWork.character:id,name')->latest('id')->paginate(15),
+            'posts' => $user->posts()->excludeAds()->latest('id')->paginate(15),
             'collections' => $user->collections()->latest('id')->paginate(15),
             'finance' => $user->wallet?->transactions()->latest('id')->paginate(10, ['*'], 'transactions_page'),
             'reports' => $this->reports($user)->with('reporter:id,username')->latest('id')->paginate(15),

@@ -18,7 +18,6 @@ namespace App\Http\Controllers\Api\User\Explore;
 use App\Models\Post;
 use App\Models\User;
 use App\Enums\Post\PostStatus;
-use App\Enums\Cosplay\EntryStatus;
 use Illuminate\Http\Request;
 use App\Actions\Ad\AdShowAction;
 use App\Database\Configs\Table;
@@ -77,15 +76,12 @@ class ExploreController extends Controller
             'filter' => ['sometimes', 'array'],
             'filter.query' => ['nullable', 'string', 'max:255'],
             'filter.type' => ['nullable', 'in:text,image,video,gif,audio,document,poll'],
-            'filter.character_id' => ['nullable', 'integer', 'min:1'],
-            'filter.series_id' => ['nullable', 'integer', 'min:1'],
             'filter.sort' => ['nullable', 'in:latest,popular'],
             'filter.page' => ['sometimes', 'integer', 'between:1,1000000'],
         ]);
         $filter = $request->array('filter');
         $keyword = trim($filter['query'] ?? '');
-        $filtered = $keyword !== '' || !empty($filter['type']) || !empty($filter['character_id'])
-            || !empty($filter['series_id']) || isset($filter['sort']);
+        $filtered = $keyword !== '' || !empty($filter['type']) || isset($filter['sort']);
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
@@ -93,21 +89,20 @@ class ExploreController extends Controller
         $feedORMQuery = Post::timelineFormatPosts()
             ->excludeAds()
             ->when($keyword !== '', function ($query) use ($keyword) {
+                $tagContent = '\p{L}\p{M}\p{N}_';
+                if (preg_match('/^#['.$tagContent.']+$/uD', $keyword)) {
+                    $query->whereRaw('posts.content REGEXP ?', ['(^|[^'.$tagContent.'#])'.$keyword.'([^'.$tagContent.']|$)']);
+
+                    return;
+                }
+
                 $query->where(function ($query) use ($keyword) {
                     $query->whereLike('content', '%'.$keyword.'%')
                         ->orWhereHas('user', fn ($user) => $user->whereLike('username', '%'.$keyword.'%')
-                            ->orWhereLike('first_name', '%'.$keyword.'%')->orWhereLike('last_name', '%'.$keyword.'%'))
-                        ->orWhereHas('cosplayWork.character', fn ($character) => $character->where('status', EntryStatus::ACTIVE)
-                            ->whereLike('name', '%'.$keyword.'%'))
-                        ->orWhereHas('cosplayWork.series', fn ($series) => $series->where('status', EntryStatus::ACTIVE)
-                            ->whereLike('name', '%'.$keyword.'%'));
+                            ->orWhereLike('first_name', '%'.$keyword.'%')->orWhereLike('last_name', '%'.$keyword.'%'));
                 });
             })
             ->when(!empty($filter['type']), fn ($query) => $query->where('type', $filter['type']))
-            ->when(!empty($filter['character_id']), fn ($query) => $query->whereHas('cosplayWork.character',
-                fn ($character) => $character->whereKey($filter['character_id'])->where('status', EntryStatus::ACTIVE)))
-            ->when(!empty($filter['series_id']), fn ($query) => $query->whereHas('cosplayWork.series',
-                fn ($series) => $series->whereKey($filter['series_id'])->where('status', EntryStatus::ACTIVE)))
             ->when(! empty($this->filter['onset']), function($query) {
                 $query->where('id', '>', $this->filter['onset']);
             })->when((! $this->me->isRoot()), function($query) {

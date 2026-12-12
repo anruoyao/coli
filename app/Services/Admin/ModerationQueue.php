@@ -3,12 +3,10 @@
 namespace App\Services\Admin;
 
 use App\Enums\Collection\CollectionStatus;
-use App\Enums\Cosplay\EntryStatus;
 use App\Enums\Media\MediaStatus;
 use App\Enums\Media\MediaType;
 use App\Enums\Post\PostStatus;
 use App\Enums\ReportStatus;
-use App\Models\Character;
 use App\Models\Collection;
 use App\Models\Post;
 use App\Models\User;
@@ -22,7 +20,7 @@ use Illuminate\Support\Str;
 
 class ModerationQueue
 {
-    public const TYPES = ['report' => 'Report', 'post' => 'Post', 'collection' => 'Collection', 'character' => 'Character'];
+    public const TYPES = ['report' => 'Report', 'post' => 'Post', 'collection' => 'Collection'];
 
     public const SEVERITIES = [3 => 'Critical', 2 => 'High', 1 => 'Normal'];
 
@@ -35,7 +33,6 @@ class ModerationQueue
         'report' => [Report::class, 'reports', 'created_at'],
         'post' => [Post::class, 'posts', 'moderation_queued_at'],
         'collection' => [Collection::class, 'collections', 'moderation_queued_at'],
-        'character' => [Character::class, 'characters', 'created_at'],
     ];
 
     public function query(array $filters = []): Builder
@@ -104,7 +101,6 @@ class ModerationQueue
                 ->whereIn('status', [PostStatus::ACTIVE, PostStatus::PUBLISHED]),
             'collection' => $query->whereNull('deleted_at')->whereNotNull('moderation_queued_at')
                 ->whereIn('status', [CollectionStatus::DRAFT, CollectionStatus::PUBLISHED, CollectionStatus::ARCHIVED]),
-            'character' => $query->whereNull('deleted_at')->where('status', EntryStatus::DRAFT),
         };
     }
 
@@ -118,7 +114,6 @@ class ModerationQueue
                 'report' => $query->with(['reporter:id,username', 'reportable' => fn ($morph) => $morph->morphWith([Post::class => ['media' => $this->previewMedia(...)]])]),
                 'post' => $query->with(['user:id,username', 'media' => $this->previewMedia(...)])->withCount('media'),
                 'collection' => $query->with('owner:id,username')->withCount('posts'),
-                'character' => $query->with('series:id,name'),
             };
             $models = $query->get()->keyBy('id');
             foreach ($items as $item) {
@@ -130,7 +125,6 @@ class ModerationQueue
                     'report' => $entry ? trim('@'.$entry->reporter?->username.' · '.$this->reportReason($entry).' '.$entry->reporter_comment) : '',
                     'post' => $entry ? '@'.$entry->user?->username.' · '.$entry->media_count.' media' : '',
                     'collection' => $entry ? '@'.$entry->owner?->username.' · '.$entry->posts_count.' posts' : '',
-                    'character' => $entry?->series?->name ?? '',
                 };
                 $item->targetType = $target?->getMorphClass() ?? $entry?->reportable_type;
                 $item->targetId = $target?->id ?? $entry?->reportable_id;
@@ -182,7 +176,6 @@ class ModerationQueue
         return match (true) {
             $target instanceof Post && $target->status === PostStatus::ACTIVE && me()->can('admin.posts.manage') => route('admin.posts.show', $target->id),
             $target instanceof Collection && me()->can('admin.collections.manage') => route('admin.collections.show', $target->id),
-            $target instanceof Character && me()->can('admin.cosplay.manage') => route('admin.cosplay.characters.edit', $target->id),
             $target instanceof User && me()->can('admin.users.view') => route('admin.users.overview', $target->id),
             default => null,
         };
@@ -213,7 +206,7 @@ class ModerationQueue
     {
         $target = match ($type) {
             'report' => Report::findOrFail($id)->only(['reportable_type', 'reportable_id']),
-            'post', 'collection', 'character' => ['reportable_type' => (new (self::SOURCES[$type][0]))->getMorphClass(), 'reportable_id' => $id],
+            'post', 'collection' => ['reportable_type' => (new (self::SOURCES[$type][0]))->getMorphClass(), 'reportable_id' => $id],
             default => abort(404),
         };
 
@@ -228,6 +221,7 @@ class ModerationQueue
         sort($items);
         foreach ($items as $key) {
             [$type, $id] = explode(':', $key, 2);
+            abort_unless(isset(self::SOURCES[$type]), 409, 'An item is no longer supported. Reload and try again.');
             [$model] = self::SOURCES[$type];
             $entry = $model::lockForUpdate()->find($id);
             abort_unless($entry && $this->pending($type)->where('id', $id)->exists(), 409, 'An item has already left the queue. Reload and try again.');
@@ -237,7 +231,6 @@ class ModerationQueue
                 'report' => $entry->update(['status' => $approved ? ReportStatus::PROCESSED : ReportStatus::IGNORED]),
                 'post' => $this->decidePost($entry, $approved),
                 'collection' => $this->decideCollection($entry, $approved, $reason),
-                'character' => $entry->update(['status' => $approved ? EntryStatus::ACTIVE : EntryStatus::INACTIVE]),
             };
             AdminAudit::record('moderation', $decision, $type, (int) $id, [
                 'before' => $before, 'after' => $entry->status->value,

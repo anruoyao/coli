@@ -16,7 +16,6 @@
 namespace App\Http\Resources\User\Timeline;
 
 use App\Support\Num;
-use App\Http\Resources\Cosplay\CosplayWorkResource;
 use Illuminate\Http\Request;
 use App\Http\Resources\User\Media\MediaResource;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -111,10 +110,6 @@ class TimelineResource extends JsonResource
             $apiData['relations']['link_snapshot'] = LinkSnapshotResource::make($this->linkSnapshot);
         }
         
-        if ($this->relationLoaded('cosplayWork') && $this->cosplayWork) {
-            $apiData['relations']['cosplay_work'] = CosplayWorkResource::make($this->cosplayWork);
-        }
-
         return $apiData;
     }
 
