@@ -1,16 +1,12 @@
 <template>
-	<div class="py-3 border-b border-bord-tr z-50 flex items-center popup-background-pr sticky top-0 cursor-pointer px-4">
-		<div class="flex items-center justify-center shrink-0 ml-4">
-			<div v-for="postData in postsPreviews" class="-ml-4">
+	<button type="button" class="feed-update">
+		<div class="flex items-center shrink-0 ml-4" aria-hidden="true">
+			<div v-for="postData in postsPreviews" :key="postData.relations.user.id" class="-ml-4">
 				<AvatarSmall v-bind:avatarSrc="postData.relations.user.avatar_url"></AvatarSmall>
 			</div>
 		</div>
-		<div class="flex-1 flex items-center justify-end">
-			<h5 class="text-lab-sc font-semibold text-par-n">
-				{{ $t('labels.new_posts') }} <BadgeCounter color="bg-fill-pr !text-lab-sc" v-bind:count="posts.length"></BadgeCounter>
-			</h5>
-		</div>
-	</div>
+		<span>{{ $t('labels.new_posts') }} <BadgeCounter color="bg-fill-pr !text-lab-sc" :count="posts.length" /></span>
+	</button>
 </template>
 
 <script>
