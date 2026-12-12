@@ -155,6 +155,8 @@ Route::prefix('pins')->middleware(['auth:sanctum', 'throttle:api.pins', 'abuse.g
 
 Route::prefix('ai')->middleware(['auth:sanctum', 'throttle:api.ai', 'abuse.guard'])->group(base_path('routes/api/ai/user.php'));
 
+Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api.timeline', 'abuse.guard'])->group(base_path('routes/api/user/content_tools.php'));
+
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
 Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet', 'abuse.guard'])
     ->controller(App\Http\Controllers\Api\User\Payments\PaymentIntentController::class)->group(function () {

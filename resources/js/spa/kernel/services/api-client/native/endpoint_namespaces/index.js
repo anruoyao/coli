@@ -155,6 +155,11 @@ export default {
 
         return this;
     },
+    contentTools: function() {
+        this.namespace = 'v1';
+
+        return this;
+    },
     creatorEconomy: function() {
         this.namespace = 'v1';
 
