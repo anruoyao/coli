@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'digest' => [
+        'subject_daily' => '每日通知摘要',
+        'subject_weekly' => '每周通知摘要',
+        'intro_daily' => ':name，你好！这是你昨天收到的互动。',
+        'intro_weekly' => ':name，你好！这是你上周收到的互动。',
+        'follow_requests' => '关注请求',
+    ],
     'events' => [
         'approved' => '你的作品「:entry」已通过「:contest」的审核。',
         'rejected' => '你的作品「:entry」未通过「:contest」的审核。',

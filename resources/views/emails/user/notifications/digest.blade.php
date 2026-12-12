@@ -14,11 +14,7 @@
 
     <x-emails.spacer space="12"></x-emails.spacer>
     <x-emails.par>
-        {{ $isZh
-            ? "嗨，{$user->name}，过去 3 小时内你的内容收到了新的互动："
-            : ($isJa
-                ? "こんにちは、{$user->name} さん。過去 3 時間にあなたのコンテンツへ新しいインタラクションがありました:"
-                : "Hi {$user->name}, here is what happened to your content in the past 3 hours:") }}
+        {{ __('notifications.digest.intro_'.$payload['period'], ['name' => $user->name], $locale) }}
     </x-emails.par>
 
     <x-emails.spacer space="12"></x-emails.spacer>
@@ -31,7 +27,7 @@
         <x-emails.spacer space="6"></x-emails.spacer>
         @foreach($payload['followers'] as $follower)
             <x-emails.par>
-                <b>{{ $follower['actor_name'] }}</b> {{ $isZh ? '关注了你' : ($isJa ? 'あなたをフォローしました' : 'followed you') }}
+                <b>{{ $follower }}</b> {{ $isZh ? '关注了你' : ($isJa ? 'あなたをフォローしました' : 'followed you') }}
             </x-emails.par>
         @endforeach
         @if($payload['extra_followers'] > 0)
@@ -43,6 +39,15 @@
                         : "and {$payload['extra_followers']} other new follower(s)") }}
             </x-emails.par>
         @endif
+        <x-emails.spacer space="12"></x-emails.spacer>
+    @endif
+
+    @if(count($payload['follow_requests']) > 0)
+        <x-emails.par>
+            <b>{{ __('notifications.digest.follow_requests', locale: $locale) }}</b>
+            （{{ count($payload['follow_requests']) + $payload['extra_follow_requests'] }}）
+        </x-emails.par>
+        <x-emails.par>{{ implode(', ', $payload['follow_requests']) }}</x-emails.par>
         <x-emails.spacer space="12"></x-emails.spacer>
     @endif
 

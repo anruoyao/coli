@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'digest' => [
+        'subject_daily' => 'Daily notification digest',
+        'subject_weekly' => 'Weekly notification digest',
+        'intro_daily' => 'Hi :name, here’s your activity from yesterday.',
+        'intro_weekly' => 'Hi :name, here’s your activity from last week.',
+        'follow_requests' => 'Follow requests',
+    ],
     'events' => [
         'approved' => 'Your entry “:entry” was accepted for :contest.',
         'rejected' => 'Your entry “:entry” was rejected for :contest.',

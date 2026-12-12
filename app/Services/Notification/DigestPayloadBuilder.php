@@ -30,10 +30,11 @@ class DigestPayloadBuilder
     private int $actorLimit;
     private int $commentLimit;
 
-    /** @var array<int, User> 操作者缓存，避免 N+1 */
-    private array $actorCache = [];
+    private Collection $actors;
 
-    public function __construct(private User $user, private Collection $batches)
+    private array $entities;
+
+    public function __construct(private User $user, private Collection $batches, private string $period)
     {
         $language = strtolower((string) ($this->user->language ?: app()->getLocale()));
 
@@ -52,28 +53,26 @@ class DigestPayloadBuilder
 
     public function build(): array
     {
+        $this->actors = User::query()->whereIn('id', $this->batches->pluck('actor_id')->unique())->get()->keyBy('id');
+        foreach (['post' => Post::class, 'comment' => Comment::class, 'story' => StoryFrame::class] as $type => $model) {
+            $ids = $this->batches->where('entity_type', $type)->pluck('entity_id')->unique();
+            $this->entities[$type] = $ids->isEmpty() ? collect() : $model::whereKey($ids->all())->get()->keyBy('id');
+        }
+
         $sections = [];
-        $followers = [];
         $extraEntities = 0;
-        $extraFollowers = 0;
+        $followLists = [];
+        foreach (['followers' => 'user.followed', 'follow_requests' => 'user.followed-requested'] as $key => $type) {
+            $ids = $this->batches->where('type', $type)->pluck('actor_id')->unique()->values();
+            $followLists[$key] = $ids->take($this->actorLimit)->map(fn ($id) => $this->actorName($id))->all();
+            $followLists['extra_'.$key] = max(0, $ids->count() - $this->actorLimit);
+        }
 
-        $grouped = $this->batches->groupBy(fn ($b) => $b->entity_type . ':' . $b->entity_id);
+        $grouped = $this->batches->where('entity_type', '!=', 'follow')->groupBy(fn ($b) => $b->entity_type . ':' . $b->entity_id);
 
-        foreach ($grouped as $key => $group) {
-            [$entityType, $entityId] = explode(':', $key);
-
-            if ($entityType === 'follow') {
-                $actors = $this->actorsOf($group);
-
-                foreach ($actors->take($this->actorLimit) as $actor) {
-                    $followers[] = ['actor_name' => $actor->name, 'actor_id' => $actor->id];
-                }
-
-                $extraFollowers += max(0, $actors->count() - $this->actorLimit);
-
-                continue;
-            }
-
+        foreach ($grouped as $group) {
+            $entityType = $group->first()->entity_type;
+            $entityId = $group->first()->entity_id;
             $section = $this->buildEntitySection($entityType, (int) $entityId, $group);
 
             if ($section === null) {
@@ -91,8 +90,8 @@ class DigestPayloadBuilder
             'locale' => $this->locale,
             'subject' => $this->buildSubject(),
             'sections' => $sections,
-            'followers' => $followers,
-            'extra_followers' => $extraFollowers,
+            ...$followLists,
+            'period' => $this->period,
             'extra_entities' => $extraEntities,
             'total_actors' => $this->batches->pluck('actor_id')->unique()->count(),
         ];
@@ -174,13 +173,13 @@ class DigestPayloadBuilder
     {
         switch ($entityType) {
             case 'post':
-                $post = Post::find($entityId);
+                $post = $this->entities['post']->get($entityId);
                 return $post && ! empty($post->content)
                     ? Str::limit(html_entity_decode($post->content), 42)
                     : $this->fallbackTitle('post');
 
             case 'comment':
-                $comment = Comment::find($entityId);
+                $comment = $this->entities['comment']->get($entityId);
                 return $comment
                     ? match (true) {
                         $this->isZh => '对评论的互动',
@@ -190,7 +189,7 @@ class DigestPayloadBuilder
                     : $this->fallbackTitle('comment');
 
             case 'story':
-                $story = StoryFrame::find($entityId);
+                $story = $this->entities['story']->get($entityId);
                 return $story ? Str::limit(html_entity_decode($story->caption ?? ''), 42) : $this->fallbackTitle('story');
 
             default:
@@ -226,39 +225,16 @@ class DigestPayloadBuilder
 
     private function buildSubject(): string
     {
-        $n = $this->batches->pluck('actor_id')->unique()->count();
-
-        return match (true) {
-            $this->isZh => "过去3小时内，{$n}位用户与你的内容进行了互动",
-            $this->isJa => "過去3時間に{$n}人のユーザーがあなたのコンテンツにインタラクションしました",
-            default => "{$n} users interacted with your content in the past 3 hours",
-        };
+        return __('notifications.digest.subject_'.$this->period, locale: $this->locale);
     }
 
     private function actorName(int $actorId): string
     {
-        return $this->actorOf($actorId)?->name ?? match (true) {
+        return $this->actors->get($actorId)?->name ?? match (true) {
             $this->isZh => '用户',
             $this->isJa => 'ユーザー',
             default => 'User',
         };
     }
 
-    private function actorOf(int $actorId): ?User
-    {
-        if (! array_key_exists($actorId, $this->actorCache)) {
-            $this->actorCache[$actorId] = User::without(['emailNotificationSettings', 'pushNotificationSettings'])->find($actorId);
-        }
-
-        return $this->actorCache[$actorId];
-    }
-
-    private function actorsOf(Collection $group): Collection
-    {
-        $ids = $group->pluck('actor_id')->unique()->values()->all();
-
-        $users = $ids ? User::whereIn('id', $ids)->get()->keyBy('id') : collect();
-
-        return $users->values();
-    }
 }

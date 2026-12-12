@@ -134,8 +134,11 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
             });
 
         })->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
-            // 聚合 Digest 邮件调度（错峰派发，cron 每分钟触发 schedule:run）
-            $schedule->command('notification:send-digest')->everyMinute()->withoutOverlapping();
+            $digestPeriod = config('notifications.digest.period') === 'weekly' ? 'weekly' : 'daily';
+            $digests = $schedule->command('notifications:digest', ['--period' => $digestPeriod])->withoutOverlapping();
+            $digestPeriod === 'weekly' ? $digests->mondays()->at('08:00') : $digests->dailyAt('08:00');
+            $schedule->call(fn () => DB::table('notification_batches')
+                ->where('source_time', '<', today()->subDays(30))->delete())->dailyAt('04:20');
             // 营销活动分片派发（邮件受智能限速约束，每分钟错峰派发）
             $schedule->command('marketing:send')->everyMinute()->withoutOverlapping();
             // API 限流事件裁剪（保留 security.throttle_events.retention_days 天）
