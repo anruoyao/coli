@@ -36,7 +36,23 @@ final class SandboxGateway implements PaymentGateway
         $this->requireConfiguration();
         $intent = PaymentIntent::where('gateway', 'sandbox')->where('reference', $reference)->firstOrFail();
 
-        return new PaymentIntentResult($reference, true, status: $this->outcome(), amount: $intent->amount, currency: $intent->currency);
+        $event = $intent->webhookEvents()->whereIn('type', ['payment.succeeded', 'payment.failed'])
+            ->where('status', 'processed')->latest('id')->value('type');
+        $status = match ($event) {
+            'payment.succeeded' => IntentStatus::Succeeded,
+            'payment.failed' => IntentStatus::Failed,
+            default => $this->outcome(),
+        };
+        if ($status === IntentStatus::Succeeded) {
+            $refunded = (int) $intent->refunds()->where('status', RefundStatus::Succeeded)->sum('amount');
+            $status = match (true) {
+                $refunded === $intent->amount => IntentStatus::Refunded,
+                $refunded > 0 => IntentStatus::PartiallyRefunded,
+                default => $status,
+            };
+        }
+
+        return new PaymentIntentResult($reference, true, status: $status, amount: $intent->amount, currency: $intent->currency);
     }
 
     public function refund(string $reference, ?int $amount = null, string $reason = ''): RefundResult

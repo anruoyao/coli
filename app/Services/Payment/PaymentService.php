@@ -36,7 +36,7 @@ class PaymentService
         }
 
         if (! in_array($data->currency, $capabilities->currencies, true)
-            || $user->wallet()->value('currency') !== $data->currency) {
+            || $user->wallet()->orderBy('id')->value('currency') !== $data->currency) {
             throw new PaymentOperationException('Payment currency must be supported by the gateway and match the wallet.');
         }
         if ($data->amount < 1 || $data->amount > MinorAmount::WALLET_MAX) {
@@ -81,14 +81,15 @@ class PaymentService
 
     public function confirmByWebhook(string $gateway, WebhookEvent $event): PaymentWebhookEvent
     {
-        return DB::transaction(function () use ($gateway, $event) {
+        $record = DB::transaction(function () use ($gateway, $event) {
             $delivery = PaymentWebhookEvent::where('gateway', $gateway)->where('event_id', $event->id);
-            if ($existing = (clone $delivery)->first()) {
+            $existing = (clone $delivery)->first();
+            if ($existing?->processed_at !== null) {
                 return $existing;
             }
 
             $now = now();
-            PaymentWebhookEvent::upsert([[
+            DB::table('payment_webhook_events')->upsert([[
                 'gateway' => $gateway,
                 'event_id' => $event->id,
                 'type' => $event->type,
@@ -104,18 +105,28 @@ class PaymentService
 
             $intent = $this->intentForEvent($gateway, $event);
             $record->payment_intent_id = $intent?->id;
-            $record->status = 'ignored';
             try {
                 $record->status = DB::transaction(fn () => $this->applyEvent($intent, $event));
+                $record->error = null;
             } catch (PaymentOperationException $e) {
                 $record->status = 'rejected';
                 $record->error = $e->getMessage();
+            } catch (GatewayUnavailableException $e) {
+                $record->error = $e->getMessage();
+                $record->save();
+
+                return $record;
             }
             $record->processed_at = $now;
             $record->save();
 
             return $record;
         });
+        if ($record->processed_at === null) {
+            throw new GatewayUnavailableException($record->error);
+        }
+
+        return $record;
     }
 
     private function intentForEvent(string $gateway, WebhookEvent $event): ?PaymentIntent
@@ -197,7 +208,7 @@ class PaymentService
 
             $wallet = $this->lockWallet($locked);
             if ($wallet->transactions()->where('transaction_type', TransactionType::DEPOSIT)
-                ->where('metadata->reference_id', $locked->uuid)->exists()) {
+                ->where('metadata->reference_id', $locked->uuid)->lockForUpdate()->first() !== null) {
                 return;
             }
             $this->changeWallet($wallet, $locked, $locked->amount, TransactionType::DEPOSIT, TransactionDirection::INCOMING);
@@ -217,7 +228,7 @@ class PaymentService
         $operationId ??= (string) Str::uuid();
         [$refund, $send] = DB::transaction(function () use ($intent, $amount, $reason, $operationId) {
             $locked = PaymentIntent::lockForUpdate()->findOrFail($intent->id);
-            $existing = $locked->refunds()->where('operation_id', $operationId)->first();
+            $existing = $locked->refunds()->where('operation_id', $operationId)->lockForUpdate()->first();
             if ($existing !== null) {
                 return [$existing, false];
             }
@@ -225,7 +236,7 @@ class PaymentService
                 throw new PaymentOperationException('Only paid intents with a remaining amount can be refunded.');
             }
 
-            $remaining = $locked->amount - (int) $locked->refunds()->where('status', '!=', RefundStatus::Failed)->sum('amount');
+            $remaining = $locked->amount - (int) $locked->refunds()->where('status', '!=', RefundStatus::Failed)->lockForUpdate()->pluck('amount')->sum();
             $refundAmount = $amount ?? $remaining;
             if ($refundAmount <= 0 || $refundAmount > $remaining) {
                 throw new PaymentOperationException('Refund exceeds the remaining payment amount.');
@@ -279,7 +290,7 @@ class PaymentService
 
         $refund->update(['gateway_refund_id' => $result->reference, 'status' => $result->status, 'metadata' => []]);
         if ($result->status === RefundStatus::Succeeded) {
-            $refunded = (int) $intent->refunds()->where('status', RefundStatus::Succeeded)->sum('amount');
+            $refunded = (int) $intent->refunds()->where('status', RefundStatus::Succeeded)->lockForUpdate()->pluck('amount')->sum();
             $intent->update(['status' => $refunded === $intent->amount ? IntentStatus::Refunded : IntentStatus::PartiallyRefunded]);
         }
     }
@@ -331,7 +342,7 @@ class PaymentService
 
     private function lockWallet(PaymentIntent $intent): Wallet
     {
-        $wallet = Wallet::where('user_id', $intent->user_id)->orderBy('id')->lockForUpdate()->first();
+        $wallet = $intent->user_id === null ? null : Wallet::where('user_id', $intent->user_id)->orderBy('id')->lockForUpdate()->first();
         if ($wallet === null || $wallet->currency !== $intent->currency) {
             throw new PaymentOperationException('Wallet is unavailable or its currency has changed.');
         }

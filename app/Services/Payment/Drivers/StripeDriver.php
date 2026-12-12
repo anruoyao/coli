@@ -37,7 +37,7 @@ class StripeDriver implements PaymentGateway, PaymentGatewayInterface
 
     public function retrieve(string $reference): PaymentIntentResult
     {
-        return $this->intentResult($this->client()->paymentIntents->retrieve($reference));
+        return $this->intentResult($this->client()->paymentIntents->retrieve($reference, ['expand' => ['latest_charge']]));
     }
 
     public function refund(string $reference, ?int $amount = null, string $reason = ''): RefundResult
@@ -117,8 +117,12 @@ class StripeDriver implements PaymentGateway, PaymentGatewayInterface
             default => IntentStatus::Pending,
         };
 
+        if ($status === IntentStatus::Succeeded && ($intent->latest_charge->amount_refunded ?? 0) > 0) {
+            $status = $intent->latest_charge->refunded ? IntentStatus::Refunded : IntentStatus::PartiallyRefunded;
+        }
+
         return new PaymentIntentResult($intent->id, true, status: $status,
-            amount: $status === IntentStatus::Succeeded ? $intent->amount_received : $intent->amount,
+            amount: $status->isPaid() ? $intent->amount_received : $intent->amount,
             currency: strtoupper($intent->currency), clientSecret: $intent->client_secret);
     }
 

@@ -9,7 +9,7 @@ return [
         'users.view' => 'View users and user 360',
         'users.manage' => 'Change account status and review appeals',
         'finance.view' => 'View payments and withdrawals',
-        'finance.manage' => 'Change withdrawal status',
+        'finance.manage' => 'Manage refunds, payment gateways, and withdrawals',
         'posts.manage' => 'Manage publications',
         'collections.manage' => 'Manage collections',
         'cosplay.manage' => 'Manage cosplay catalog',

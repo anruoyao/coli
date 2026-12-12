@@ -80,7 +80,7 @@ class PaymentIntentController extends Controller
     public function methods(Request $request, GatewayManager $gateways): JsonResponse
     {
         $methods = [];
-        $walletCurrency = $request->user()->wallet()->value('currency');
+        $walletCurrency = $request->user()->wallet()->orderBy('id')->value('currency');
         $default = $gateways->defaultName();
         foreach ($gateways->capabilities() as $name => $capabilities) {
             if ($capabilities->configured && in_array($walletCurrency, $capabilities->currencies, true)) {

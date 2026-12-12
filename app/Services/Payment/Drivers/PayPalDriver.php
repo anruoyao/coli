@@ -16,6 +16,7 @@ use App\Services\Payment\Exceptions\InvalidWebhookException;
 use App\Services\Payment\Interfaces\PaymentGatewayInterface;
 use App\Services\Payment\MinorAmount;
 use Illuminate\Http\Client\PendingRequest;
+use InvalidArgumentException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -89,14 +90,18 @@ class PayPalDriver implements PaymentGateway, PaymentGatewayInterface
 
         $amount = data_get($payload, 'resource.amount');
         $refund = null;
-        if (in_array($payload['event_type'], ['PAYMENT.REFUND.PENDING', 'PAYMENT.REFUND.FAILED', 'PAYMENT.CAPTURE.REFUNDED'], true)
-            && isset($payload['resource']['id'], $amount['value'], $amount['currency_code'])) {
-            $refund = $this->refundResult($payload['resource']);
+        try {
+            if (in_array($payload['event_type'], ['PAYMENT.REFUND.PENDING', 'PAYMENT.REFUND.FAILED', 'PAYMENT.CAPTURE.REFUNDED'], true)
+                && isset($payload['resource']['id'], $amount['value'], $amount['currency_code'])) {
+                $refund = $this->refundResult($payload['resource']);
+            }
+            $minor = $status !== null && is_string($amount['value'] ?? null) ? MinorAmount::parse($amount['value']) : null;
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidWebhookException('Invalid PayPal amount.', previous: $e);
         }
 
         return new WebhookEvent($payload['id'], $payload['event_type'], $payload, $reference, $status,
-            $status !== null && isset($amount['value']) ? MinorAmount::parse($amount['value']) : null,
-            $status !== null ? ($amount['currency_code'] ?? null) : null, $refund);
+            $minor, $status !== null ? ($amount['currency_code'] ?? null) : null, $refund);
     }
 
     public function capabilities(): GatewayCapabilities
@@ -152,7 +157,7 @@ class PayPalDriver implements PaymentGateway, PaymentGatewayInterface
 
     private function createOrder(string $amount, string $currency, string $description, string $returnUrl, string $cancelUrl, ?string $uuid, bool $legacy): array
     {
-        $api = $this->api($legacy);
+        $api = $this->api($legacy)->withHeaders(['Prefer' => 'return=representation']);
         if ($uuid !== null) {
             $api->withHeaders(['PayPal-Request-Id' => $uuid]);
         }
@@ -162,7 +167,7 @@ class PayPalDriver implements PaymentGateway, PaymentGatewayInterface
             'purchase_units' => [array_filter([
                 'amount' => ['value' => $amount, 'currency_code' => $currency],
                 'description' => $description,
-                'custom_id' => $uuid,
+                'custom_id' => $legacy ? (string) time() : $uuid,
             ])],
             'application_context' => ['return_url' => $returnUrl, 'cancel_url' => $cancelUrl],
         ])->throw()->json();

@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Payment\Callback;
 
 use App\Enums\Payment\IntentStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use App\Models\PaymentIntent;
 use App\Services\Payment\Drivers\PayPalDriver;
 use App\Services\Payment\GatewayManager;
-use Throwable;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use App\Services\Payment\PaymentCaptureService;
 use App\Services\Payment\PaymentProcessService;
+use Illuminate\Http\Request;
+use Throwable;
 
 class PaypalCallbackController extends Controller
 {
@@ -34,14 +35,18 @@ class PaypalCallbackController extends Controller
                 return redirect()->route('user.desktop.index');
             }
 
+            if (! Payment::where('payment_method', 'paypal')->where('reference_id', $referenceId)->exists()) {
+                return redirect()->route('user.desktop.index');
+            }
+
             $paymentCaptureService = new PaymentCaptureService('paypal');
             $isCaptured = $paymentCaptureService->capturePayment($referenceId);
 
-            if($isCaptured) {
+            if ($isCaptured) {
                 $paymentProcessService = app(PaymentProcessService::class);
-                $paymentProcessService->getHandler($referenceId)->handleSuccess();
+                $paymentProcessService->getHandler($referenceId, 'paypal')->handleSuccess();
             }
-                
+
             return redirect()->route('user.desktop.index');
         } catch (Throwable $th) {
             payment_log($th->getMessage());
