@@ -87,7 +87,6 @@
 
 .ios-tabs[data-glass-host] > button:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -3px; }
 .ios-tabs .ios-tab-selection { border-radius: 9px; background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-border); }
-.ios-home-tabs > button { flex: 1; }
 
 .ios-story-rail { margin: 12px var(--ios-feed-inset) 16px; padding: 8px; overflow: hidden; }
 .ios-story-rail swiper-container { display: block; max-width: 100%; }

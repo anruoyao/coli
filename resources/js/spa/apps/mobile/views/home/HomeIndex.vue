@@ -4,9 +4,7 @@
 
             <div class="ios-home-tools">
                 <PublicationEditorTrigger :avatar="authStore.userData?.avatar_url" />
-                <GlassTabs :model-value="String(state.activeTab)" :options="feedTabs" label="时间线" size="lg"
-                    highlight-class-name="ios-tab-selection" class="ios-tabs ios-home-tabs"
-                    @update:model-value="switchTab(Number($event))" />
+                <FeedTabs :active="state.activeTab" @select="switchTab" />
             </div>
             <div v-if="state.activeTab === 1" class="night-tag-source" :aria-label="$t('tag.followed_source')">
                 <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip" :aria-pressed="recommendationSource === source" :disabled="state.isLoading || state.isRecommendLoading || state.isLoadingContent || state.isUpdating" @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
@@ -44,10 +42,9 @@
 </template>
 
 <script>
-    import { GlassTabs } from '@thegw/liquidglass-vue';
+    import FeedTabs from '@/kernel/vue/components/timeline/FeedTabs.vue';
     import PublicationEditorTrigger from '@/kernel/vue/components/timeline/PublicationEditorTrigger.vue';
 
-    const feedTabs = [{ value: '0', label: '关注' }, { value: '1', label: '推荐' }];
     import { DsButton, DsEmptyState } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, onMounted, computed, onUnmounted } from 'vue';
     import { useTimelineStore } from '@M/store/timeline/timeline.store.js';
@@ -336,7 +333,7 @@
             return {
                 activePosts, activeUpdates, displayedPosts, hasMore, recommendationSource, switchSource,
                 retryFeed,
-                feedError, feedTabs,
+                feedError,
                 loadMorePost,
                 authStore: authStore,
                 guestState: guestState,
@@ -364,7 +361,7 @@
             };
         },
         components: {
-            DsButton, DsEmptyState, GlassTabs, PublicationEditorTrigger,
+            DsButton, DsEmptyState, FeedTabs, PublicationEditorTrigger,
             TimelinePublication: TimelinePublication,
             FeedPlaceholder,
             TimelineContainer: TimelineContainer,

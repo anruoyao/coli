@@ -541,6 +541,42 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     --ios-feed-inset: 16px;
     border: none;
     background: var(--ds-bg-0);
+    .ios-home-tools { gap: 0; padding: 4px 16px 0; border-bottom: 1px solid var(--ds-border); }
+    .ios-composer-action { gap: var(--avatar-gap); font-size: 15px; }
+    .ios-composer-action img { width: var(--avatar); height: var(--avatar); flex-basis: var(--avatar); }
+    .ios-composer .ios-icon-button { color: var(--ds-accent); }
+    .ios-home-tabs {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        color: var(--ds-text-secondary);
+        &::after {
+            content: "";
+            position: absolute;
+            inset: auto auto 0 0;
+            width: 50%;
+            height: 2px;
+            background: var(--ds-accent);
+            pointer-events: none;
+            @media (prefers-reduced-motion: no-preference) { transition: transform 200ms ease-out; }
+        }
+        &:has(button:last-child[aria-pressed="true"])::after { transform: translateX(100%); }
+        button { min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
+        button:hover { background: var(--ds-surface-hover); }
+        button[aria-pressed="true"] { color: var(--ds-text-primary); font-weight: 600; }
+    }
+    .night-tag-source { padding-block: 4px; }
+    .ios-story-rail:has(.story-create) { padding-block: 0; }
+    .ios-story-rail .story-create {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        gap: 8px;
+        color: var(--ds-accent);
+        cursor: pointer;
+    }
+    .ios-story-rail .story-create:hover { color: var(--ds-text-primary); }
     .feed-update {
         position: sticky;
         top: var(--header-offset);
