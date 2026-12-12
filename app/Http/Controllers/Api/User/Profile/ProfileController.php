@@ -25,6 +25,7 @@ use App\Http\Resources\User\Profile\ProfileResource;
 use App\Http\Resources\User\Timeline\TimelineCollection;
 use App\Models\User;
 use App\Services\Relations\BlockService;
+use App\Services\Analytics\CreatorAnalyticsRecorder;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class ProfileController extends Controller
 {
     use SupportsApiResponses;
 
-    public function getProfileData(Request $request)
+    public function getProfileData(Request $request, CreatorAnalyticsRecorder $analytics)
     {
         $validator = Validator::make([
             'id' => $request->get('id', null)
@@ -51,6 +52,11 @@ class ProfileController extends Controller
         $profileData = User::activeByUsername($username)->first();
 
         if($profileData) {
+            if ($request->user()->id !== $profileData->id) {
+                $deviceId = (string) ($request->attributes->get('device_id') ?: $request->cookie('device_id') ?: '');
+                $analytics->recordProfileView($profileData, $deviceId);
+            }
+
             return $this->responseSuccess([
                 'data' => ProfileResource::make($profileData)
             ]);

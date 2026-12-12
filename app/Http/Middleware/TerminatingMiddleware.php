@@ -34,7 +34,11 @@ class TerminatingMiddleware
         $capsuledViews = $dataCapsule->get('resourceViews');
 
         if(! empty($capsuledViews)) {
-            RegisterResourceViews::dispatch($capsuledViews);
+            RegisterResourceViews::dispatch(
+                $capsuledViews,
+                (string) ($request->attributes->get('device_id') ?: $request->cookie('device_id') ?: ''),
+                now()->toIso8601String()
+            );
         }
     }
 }

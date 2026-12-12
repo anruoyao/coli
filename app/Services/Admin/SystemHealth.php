@@ -87,7 +87,18 @@ class SystemHealth
             ];
         });
 
+        $analytics = $this->probe(function () {
+            $run = DB::table('analytics_aggregation_runs')->orderByDesc('aggregated_at')->first();
+
+            return [
+                'date' => $run?->date,
+                'aggregated_at' => $run?->aggregated_at,
+                'delay_seconds' => $run ? max(0, now()->diffInSeconds(\Illuminate\Support\Carbon::parse($run->aggregated_at))) : null,
+            ];
+        });
+
         return [
+            'analytics' => $analytics,
             'queues' => $this->queues(), 'cache' => $cache, 'redis' => $redis, 'seo' => $seo,
             'space' => collect(['Application storage' => storage_path(), 'Public assets' => public_path()])
                 ->map(fn ($path) => ['free' => @disk_free_space($path), 'total' => @disk_total_space($path)]),

@@ -5,6 +5,7 @@ namespace App\Services\Relations;
 use App\Enums\User\FollowStatus;
 use App\Models\{Follow, User};
 use Illuminate\Support\Facades\DB;
+use App\Services\Analytics\CreatorAnalyticsRecorder;
 use Exception;
 
 class FollowService
@@ -68,6 +69,7 @@ class FollowService
             $follow = (clone $query)->lockForUpdate()->firstOrFail();
 
             if ($inserted === 1 && $status === FollowStatus::FOLLOWING) {
+                app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'follow', $this->followerData->id);
                 $this->followingData->increment('followers_count');
                 $this->followerData->increment('following_count');
             }
@@ -85,6 +87,7 @@ class FollowService
                 ->update(['status' => FollowStatus::FOLLOWING->value]);
 
             if ($updated === 1) {
+                app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'follow', $this->followerData->id);
                 $this->followingData->increment('followers_count');
                 $this->followerData->increment('following_count');
             }
@@ -112,6 +115,7 @@ class FollowService
         ])->delete();
 
         if($deleted) {
+            app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'unfollow', $this->followerData->id);
             User::where('id', $this->followingData->id)->where('followers_count', '>', 0)->decrement('followers_count');
             User::where('id', $this->followerData->id)->where('following_count', '>', 0)->decrement('following_count');
         }
