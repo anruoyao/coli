@@ -91,7 +91,7 @@ body:has(.social-start, .night-home, .night-explore-nav) {
     .ios-desktop-app { margin-inline: calc(var(--gutter) + var(--nav-width)) var(--gutter); }
     .ios-desktop-global-bar {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, var(--rail-width));
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, calc(100% - var(--feed-width)));
         min-height: var(--bar-height);
         height: var(--bar-height);
         padding: 0;
@@ -193,9 +193,10 @@ body:has(.social-start, .night-home, .night-explore-nav) {
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
         .feed-publish span { display: none; }
         .sidebar-more > button { justify-content: center; padding: 0; }
-        .ios-desktop-sidebar:has(.sidebar-more [aria-expanded="true"]) { width: 275px; }
-        .ios-desktop-sidebar:has(.sidebar-account-menu [aria-expanded="true"]) { width: 275px; }
         .ios-desktop-global-bar__actions { gap: 0; padding-right: 8px; }
+    }
+    @media (min-width: 640px) and (max-width: 767px) {
+        .ios-desktop-sidebar:has(:is(.sidebar-more, .sidebar-account-menu) [aria-expanded="true"]) { width: 275px; }
     }
     @media (max-width: 639px) {
         --nav-width: 0px;
