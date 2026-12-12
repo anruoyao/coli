@@ -75,7 +75,8 @@ class PWA extends Component
 
     private function getManifestContent()
     {
-        $manifestContent = file_get_contents(public_path('pwa/manifest.json'));
+        $manifestPath = public_path('pwa/manifest.webmanifest');
+        $manifestContent = file_get_contents(file_exists($manifestPath) ? $manifestPath : public_path('pwa/manifest.json'));
         $manifestArray = json_decode($manifestContent, true);
 
         $manifestArray['icons'] = $this->getPwaIcons();
@@ -103,6 +104,7 @@ class PWA extends Component
     private function setManifestContent($manifestContent)
     {
         file_put_contents(public_path('pwa/manifest.json'), $manifestContent);
+        file_put_contents(public_path('pwa/manifest.webmanifest'), $manifestContent);
     }
 
     private function setServiceWorkerContent($serviceWorkerContent)

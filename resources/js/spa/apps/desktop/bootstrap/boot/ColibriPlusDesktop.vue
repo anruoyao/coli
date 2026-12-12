@@ -7,7 +7,8 @@
                 <img v-bind:src="$embedder('assets.logos.url')" alt="Logo" class="w-full">
             </div>
         </div>
-    </template>
+        <InstallPrompt></InstallPrompt>
+</template>
     <template v-else>
         <ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
 
@@ -30,6 +31,7 @@
 </template>
 
 <script>
+    import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
     import { defineComponent, computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { useAppStore } from '@D/store/app/app.store.js';
@@ -168,6 +170,7 @@
             }
         },
         components: {
+            InstallPrompt,
             UserBlockedOverlay: UserBlockedOverlay,
             MaintenanceOverlay: MaintenanceOverlay,
             GuestAuthModal: GuestAuthModal,
