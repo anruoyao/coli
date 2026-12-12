@@ -27,6 +27,7 @@ class GuestContentScope
             ->whereHas('user', fn (Builder $query) => $query->where('status', UserStatus::ACTIVE))
             ->with([
                 'user',
+                'tags' => fn ($tags) => $tags->active(),
                 'reactions',
                 'cosplayWork.character',
                 'cosplayWork.series',
@@ -39,7 +40,7 @@ class GuestContentScope
                     $query->where('status', PostStatus::ACTIVE)
                         ->where('is_sensitive', false)
                         ->whereHas('user', fn (Builder $u) => $u->where('status', UserStatus::ACTIVE))
-                        ->with(['user', 'media']);
+                        ->with(['user', 'media', 'tags' => fn ($tags) => $tags->active()]);
                 },
                 'comments' => function ($query) {
                     $query->with('user:id,avatar')->limit(3);

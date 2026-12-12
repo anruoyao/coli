@@ -3,6 +3,7 @@
 namespace App\Http\Resources\User\Timeline;
 
 use Illuminate\Http\Request;
+use App\Http\Resources\User\TagResource;
 use Illuminate\Support\Carbon;
 use App\Http\Resources\User\Media\MediaResource;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,6 +18,7 @@ class QuoteResource extends JsonResource
             'type' => $this->type,
             'hash_id' => $this->hash_id,
             'relations' => [
+                'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => [
                     'avatar_url' => $this->user->avatar_url,
                     'name' => $this->user->name,

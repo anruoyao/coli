@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Guest;
 
 use Illuminate\Http\Request;
+use App\Http\Resources\User\TagResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -19,6 +20,7 @@ class GuestQuoteResource extends JsonResource
             'type' => $this->type,
             'hash_id' => $this->hash_id,
             'relations' => [
+                'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => GuestUserPreviewResource::make($this->user),
                 'media' => [],
             ],

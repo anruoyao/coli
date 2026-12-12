@@ -79,19 +79,24 @@ class ExploreController extends Controller
             'filter.type' => ['nullable', 'in:text,image,video,gif,audio,document,poll'],
             'filter.character_id' => ['nullable', 'integer', 'min:1'],
             'filter.series_id' => ['nullable', 'integer', 'min:1'],
+            'filter.source' => ['nullable', 'in:tags'],
             'filter.sort' => ['nullable', 'in:latest,popular'],
             'filter.page' => ['sometimes', 'integer', 'between:1,1000000'],
         ]);
         $filter = $request->array('filter');
         $keyword = trim($filter['query'] ?? '');
         $filtered = $keyword !== '' || !empty($filter['type']) || !empty($filter['character_id'])
-            || !empty($filter['series_id']) || isset($filter['sort']);
+            || !empty($filter['series_id']) || isset($filter['sort']) || ($filter['source'] ?? null) === 'tags';
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
 
         $feedORMQuery = Post::timelineFormatPosts()
             ->excludeAds()
+            ->when(($filter['source'] ?? null) === 'tags', fn ($posts) => $posts
+                ->whereHas('user', fn ($user) => $user->active())
+                ->whereHas('tags', fn ($tags) => $tags->active()
+                    ->whereHas('followers', fn ($users) => $users->whereKey($this->me->id))))
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($query) use ($keyword) {
                     $query->whereLike('content', '%'.$keyword.'%')
