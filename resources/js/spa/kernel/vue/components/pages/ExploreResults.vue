@@ -1,7 +1,6 @@
 <script setup>
 import { ref, reactive, watch, onBeforeUnmount, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassButtonGroup, GlassInput, GlassSelect, GlassTabs } from '@thegw/liquidglass-vue';
 import { useRoute, useRouter } from 'vue-router';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -28,8 +27,8 @@ const sortOptions = computed(() => [
     { value: 'popular', label: t('pages.popular') }
 ]);
 const viewOptions = [
-    { value: 'grid', label: 'Grid' },
-    { value: 'list', label: 'List' }
+    { value: 'grid', label: '网格' },
+    { value: 'list', label: '列表' }
 ];
 const loading = ref(true);
 const loadingMore = ref(false);
@@ -106,32 +105,24 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="night-explore">
-        <header class="night-page-heading ios-page-heading">
-            <h1>{{ $t('pages.explore_title') }}</h1>
-            <p>{{ $t('pages.explore_caption') }}</p>
-        </header>
         <form class="night-filters ios-explore-filters" role="search" @submit.prevent="load(true)">
-            <GlassInput v-model="filters.query" type="search" :label="$t('pages.search')" :placeholder="$t('pages.search_placeholder')" />
-            <div class="ios-explore-filter-row">
-                <GlassTabs
-                    :model-value="filters.type"
-                    :options="typeOptions"
-                    :label="$t('pages.content_type')"
-                    size="md"
-                    class="ios-tabs ios-explore-tabs"
-                    highlight-class-name="ios-tab-selection"
-                    @update:model-value="filters.type = $event || ''"
-                />
-                <GlassSelect v-model="filters.sort" :label="$t('pages.sort')" :options="sortOptions" />
-                <GlassButtonGroup :options="viewOptions" :label="$t('pages.results')" size="md" @select="viewMode = $event" />
+            <input v-model="filters.query" type="search" :aria-label="$t('pages.search')" :placeholder="$t('pages.search_placeholder')" />
+            <div class="explore-types" role="group" :aria-label="$t('pages.content_type')">
+                <button v-for="option in typeOptions" :key="option.value" type="button" :aria-pressed="filters.type === option.value" @click="filters.type = option.value">{{ option.label }}</button>
+            </div>
+            <div class="explore-display" role="group" :aria-label="$t('pages.sort')">
+                <button v-for="option in sortOptions" :key="option.value" type="button" :aria-pressed="filters.sort === option.value" @click="filters.sort = option.value">{{ option.label }}</button>
+                <button v-for="option in viewOptions" :key="option.value" type="button" :title="option.label" :aria-label="option.label" :aria-pressed="viewMode === option.value" @click="viewMode = option.value">
+                    {{ option.label }}
+                </button>
             </div>
         </form>
         <div class="night-results-heading" role="status" aria-live="polite">
             <h2>{{ $t('pages.results') }}</h2>
             <span>{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
         </div>
-        <div v-if="loading" class="night-work-grid" :aria-label="$t('pages.loading')">
-            <DsSkeleton v-for="item in 6" :key="item" variant="rect" height="260px" :label="$t('pages.loading')" />
+        <div v-if="loading" class="night-work-grid" :class="`night-work-grid--${viewMode}`" :aria-label="$t('pages.loading')">
+            <DsSkeleton v-for="item in 6" :key="item" variant="rect" :label="$t('pages.loading')" />
         </div>
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" :view="viewMode" />
         <DsEmptyState v-else-if="!error" :title="$t('pages.no_results')" :description="$t('pages.no_results_caption')" :action-label="$t('pages.clear_filters')" @action="resetFilters" />
