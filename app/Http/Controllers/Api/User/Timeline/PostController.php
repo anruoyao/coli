@@ -15,11 +15,13 @@
 
 namespace App\Http\Controllers\Api\User\Timeline;
 
+use App\Actions\Collection\SyncPostCollections;
 use App\Actions\Post\DeletePostAction;
 use App\Enums\Post\PostStatus;
 use App\Enums\Post\ContentRating;
 use App\Events\User\Timeline\PostCreatedEvent;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\User\Timeline\PublishPostRequest;
 use App\Http\Requests\User\Timeline\UpdatePostRequest;
 use App\Http\Resources\User\Morph\LinkSnapshotResource;
 use App\Http\Resources\User\Timeline\Editor\DraftPostResource;
@@ -52,9 +54,9 @@ class PostController extends Controller
         ValidatesPollData,
         ValidatesPostData;
     
-    public function createPost(Request $request)
+    public function createPost(PublishPostRequest $request, SyncPostCollections $collections)
     {
-        $finalPost = $this->savePostTransaction(function () use ($request) {
+        $finalPost = $this->savePostTransaction(function () use ($request, $collections) {
             $this->initializePostAndValidateData($request);
             $this->defineAndSetPostStatus();
 
@@ -91,6 +93,10 @@ class PostController extends Controller
             $this->draftPost->save();
 
             $post = $this->draftPost->refresh();
+            if ($request->has('collections')) {
+                $collections->execute($request->user(), $post, $request->validated('collections'));
+            }
+
             $post->user->increment('publications_count');
 
             return $post;
@@ -99,14 +105,16 @@ class PostController extends Controller
         event(new PostCreatedEvent($finalPost));
 
         return $this->responseSuccess([
-            'data' => TimelineResource::make($finalPost->load(['tags' => fn ($tags) => $tags->active()])),
+            'data' => TimelineResource::make($finalPost->load(['tags' => fn ($tags) => $tags->active(),
+                'collections' => Post::visibleCollectionSummaries($request->user()),
+            ])),
         ]);
     }
 
-    public function updatePost(UpdatePostRequest $request, Post $post)
+    public function updatePost(UpdatePostRequest $request, Post $post, SyncPostCollections $collections)
     {
         $data = $request->validated();
-        $post = $this->savePostTransaction(function () use ($data, $post) {
+        $post = $this->savePostTransaction(function () use ($request, $data, $post, $collections) {
             $post = Post::whereIn('status', [PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO])
                 ->lockForUpdate()->findOrFail($post->id);
             $this->authorize('update', $post);
@@ -134,6 +142,10 @@ class PostController extends Controller
                 $post->save();
             }
 
+            if (array_key_exists('collections', $data)) {
+                $collections->execute($request->user(), $post, $data['collections']);
+            }
+
             return $post;
         });
 
@@ -144,7 +156,9 @@ class PostController extends Controller
             }
         }
 
-        return $this->responseSuccess(['data' => TimelineResource::make($post->load(['tags' => fn ($tags) => $tags->active()]))]);
+        return $this->responseSuccess(['data' => TimelineResource::make($post->load(['tags' => fn ($tags) => $tags->active(),
+                'collections' => Post::visibleCollectionSummaries($request->user()),
+            ]))]);
     }
 
     private function savePostTransaction(callable $save): Post

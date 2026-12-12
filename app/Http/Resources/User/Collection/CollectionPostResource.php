@@ -19,6 +19,7 @@ class CollectionPostResource extends JsonResource
             'content' => e($this->content),
             'is_sensitive' => $this->is_sensitive,
             'position' => $this->pivot->position,
+            'sequence' => $this->pivot->position + 1,
             'note' => $this->pivot->note,
             'date' => ['iso' => $this->created_at->getIso()],
             'relations' => [

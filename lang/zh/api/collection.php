@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'selection_invalid' => '所选合集已不可用，请重新选择。',
+    'selector_help' => '最多选择 10 个合集收录这条帖子。',
+    'search_placeholder' => '搜索我的合集',
+    'no_search_results' => '没有匹配的合集。',
+    'selection_limit' => '最多选择 10 个合集。',
+    'included_in' => '收录于',
+    'start_reading' => '开始阅读',
+    'continue_reading' => '继续阅读',
+    'reading' => '正在阅读合集',
+    'close_reader' => '关闭阅读器',
+    'position' => '第 {current} / {total} 帖',
+    'previous' => '上一篇',
+    'next' => '下一篇',
+    'loading' => '加载中...',
+    'open_post' => '打开帖子',
+    'load_more' => '加载更多帖子',
     'title' => '合集',
     'posts' => '帖子',
     'followers' => '关注者',

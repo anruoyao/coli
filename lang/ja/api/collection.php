@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'selection_invalid' => '選択したコレクションを利用できません。',
+    'selector_help' => 'この投稿を最大10件のコレクションに追加できます。',
+    'search_placeholder' => 'コレクションを検索',
+    'no_search_results' => '一致するコレクションがありません。',
+    'selection_limit' => '選択できるコレクションは10件までです。',
+    'included_in' => '収録先',
+    'start_reading' => '読み始める',
+    'continue_reading' => '続きを読む',
+    'reading' => 'コレクションを読む',
+    'close_reader' => 'リーダーを閉じる',
+    'position' => '{total}件中 {current}件目',
+    'previous' => '前の投稿',
+    'next' => '次の投稿',
+    'loading' => '読み込み中...',
+    'open_post' => '投稿を開く',
+    'load_more' => 'さらに読み込む',
     'title' => 'コレクション',
     'posts' => '投稿',
     'followers' => 'フォロワー',

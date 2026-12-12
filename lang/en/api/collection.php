@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'selection_invalid' => 'One or more selected collections are unavailable.',
+    'selector_help' => 'Choose up to 10 collections for this post.',
+    'search_placeholder' => 'Search your collections',
+    'no_search_results' => 'No matching collections.',
+    'selection_limit' => 'You can select up to 10 collections.',
+    'included_in' => 'Included in',
+    'start_reading' => 'Start reading',
+    'continue_reading' => 'Continue reading',
+    'reading' => 'Reading collection',
+    'close_reader' => 'Close reader',
+    'position' => 'Post {current} of {total}',
+    'previous' => 'Previous',
+    'next' => 'Next',
+    'loading' => 'Loading...',
+    'open_post' => 'Open post',
+    'load_more' => 'Load more posts',
     'title' => 'Collections',
     'posts' => 'posts',
     'followers' => 'followers',

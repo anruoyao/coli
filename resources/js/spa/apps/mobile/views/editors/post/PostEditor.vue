@@ -16,6 +16,12 @@
 						class="resize-none w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
                     v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
                     <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
+                    <CollectionSelector
+                        v-model="selectedCollectionIds"
+                        v-bind:storage-key="postCollectionsStorageKey"
+                        v-bind:disabled="state.postSubmitting"
+                        class="mt-5"
+                    ></CollectionSelector>
                     <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
                 </section>
                 <section class="night-editor-section"><h2>{{ $t('pages.media_section') }}</h2>
@@ -114,6 +120,7 @@
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
+    import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
 	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, useId } from 'vue';
 	import { useRouter } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
@@ -182,7 +189,8 @@
                 let formData = {
                     content: postData.value.content,
                     content_rating: postEditorStore.marks.contentRating,
-                    ai_generated: postEditorStore.isAiGenerated
+                    ai_generated: postEditorStore.isAiGenerated,
+                    collections: selectedCollectionIds.value
                 };
 
                 return formData;
@@ -394,7 +402,7 @@
 			};
 		},
 		components: {
-            TagEditor, PostComplianceFields, DsButton, DsSkeleton,
+            TagEditor, CollectionSelector, PostComplianceFields, DsButton, DsSkeleton,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			Border: Border,

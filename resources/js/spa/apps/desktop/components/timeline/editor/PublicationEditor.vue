@@ -47,6 +47,12 @@
                     </div>
                 </div>
                 <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
+                <CollectionSelector
+                    v-model="selectedCollectionIds"
+                    v-bind:storage-key="postCollectionsStorageKey"
+                    v-bind:disabled="state.postSubmitting"
+                    class="mt-5"
+                ></CollectionSelector>
                 <MentionsPicker
                     v-on:select="selectMention"
                 classes="absolute top-0 left-0 w-80 z-50 border border-bord-pr rounded-lg popup-background-tr"></MentionsPicker>
@@ -230,6 +236,7 @@
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
+    import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
     import { defineComponent, defineAsyncComponent, onMounted, ref, reactive, computed, nextTick, useId } from 'vue';
     import { PostTypeUtils, PostType } from '@/kernel/enums/post/post.type.js';
 
@@ -264,6 +271,7 @@
             const postAudioFileInput = ref(null);
             const postTextInputField = ref('');
             const ignoredLinkSnapshots = ref([]);
+            const selectedCollectionIds = ref([]);
 
             const { openCheatSheetPanel } = useCheatSheet();
             const { autoResize, insertSymbolAtCaret, matchMention, matchLink, completeText } = useInputHandlers();
@@ -388,7 +396,8 @@
                 let formData = {
                     content: postData.value.content,
                     content_rating: postEditorStore.marks.contentRating,
-                    ai_generated: postEditorStore.isAiGenerated
+                    ai_generated: postEditorStore.isAiGenerated,
+                    collections: selectedCollectionIds.value
                 };
 
                 if(PostTypeUtils.isPoll(postData.value.type)) {
@@ -478,6 +487,8 @@
                 state: state,
                 userData: userData,
                 postData: postData,
+                selectedCollectionIds: selectedCollectionIds,
+                postCollectionsStorageKey: computed(() => `mariawk:post-editor:collections:${userData.value?.id || 'guest'}`),
                 textInputHandler: textInputHandler,
                 postTextInputField: postTextInputField,
                 PostTypeUtils: PostTypeUtils,
@@ -641,7 +652,7 @@
             };
         },
         components: {
-            TagEditor, PostComplianceFields, DsButton, DsSkeleton,
+            TagEditor, CollectionSelector, PostComplianceFields, DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

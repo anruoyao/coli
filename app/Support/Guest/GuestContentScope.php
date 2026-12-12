@@ -25,6 +25,7 @@ class GuestContentScope
             ->whereHas('user', fn (Builder $query) => $query->where('status', UserStatus::ACTIVE))
             ->with([
                 'user',
+                'collections' => Post::visibleCollectionSummaries(null),
                 'tags' => fn ($tags) => $tags->active(),
                 'reactions',
                 'media',

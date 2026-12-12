@@ -7,13 +7,14 @@ use App\Models\Collection;
 use App\Models\CollectionPost;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Collection\CollectionCache;
 use App\Services\Collection\CollectionPosts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class AddPostToCollection
 {
-    public function __construct(private CollectionPosts $posts) {}
+    public function __construct(private CollectionPosts $posts, private CollectionCache $cache) {}
 
     public function execute(User $actor, Collection $collection, Post $post, array $attributes = []): Collection
     {
@@ -43,6 +44,7 @@ class AddPostToCollection
             $items->splice($position === false ? $items->count() : min($position, $items->count()), 0, [$item]);
             $this->posts->savePositions($items);
             $collection->syncPostsCount();
+            $this->cache->forget($collection);
 
             if ($isNew) {
                 CollectionPostAdded::dispatch($collection, $post);
@@ -60,6 +62,7 @@ class AddPostToCollection
             CollectionPost::where('collection_id', $collection->id)->where('post_id', $post->id)->delete();
             $this->posts->savePositions($this->posts->ordered($collection));
             $collection->syncPostsCount();
+            $this->cache->forget($collection);
 
             return $collection;
         }, 3);

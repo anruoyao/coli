@@ -92,24 +92,43 @@ export function createCollectionsStore(storeId) {
                 this.isLoadingMore = false;
                 this.error = null;
             },
-            fetchCollection: async function(slug) {
-                this.isLoading = true;
+            fetchCollection: async function(slug, options = {}) {
+                const page = options.page || 1;
+                this.isLoading = page === 1;
+                this.isLoadingMore = page > 1;
                 this.error = null;
 
                 try {
-                    const response = await useCollectionsApi().show(slug, { per_page: 20 });
+                    const response = await useCollectionsApi().show(slug, { page: page, per_page: options.per_page || 100 });
                     const collection = collectionResponse(response);
 
-                    this.collection = collection;
+                    if (page === 1 || ! this.collection) {
+                        this.collection = collection;
+                    } else {
+                        this.collection.posts = (this.collection.posts || []).concat(collection.posts || []);
+                    }
                     this.pagination = paginationResponse(response);
 
-                    return collection;
+                    return this.collection;
                 } catch (error) {
                     this.error = error;
                     throw error;
                 } finally {
                     this.isLoading = false;
+                    this.isLoadingMore = false;
                 }
+            },
+            loadMoreCollection: async function(slug) {
+                if (this.isLoadingMore || ! this.pagination.has_more) {
+                    return false;
+                }
+
+                await this.fetchCollection(slug, {
+                    page: (this.pagination.current_page || 1) + 1,
+                    per_page: this.pagination.per_page || 100
+                });
+
+                return true;
             },
             fetchCollections: async function(options = {}) {
                 const page = options.page || 1;

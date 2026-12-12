@@ -93,3 +93,18 @@
 .night-profile-metrics { align-items: center; padding-block: var(--ds-space-3); }
 .night-profile-metrics > button { min-height: 44px; }
 .night-page--mobile .night-profile-header .flex.items-center.gap-3 { padding-bottom: var(--ds-space-4); }
+
+.night-collection-reader {
+    scroll-margin-top: var(--ds-space-6);
+}
+
+[data-collection-post-id] {
+    scroll-margin-top: var(--ds-space-6);
+    transition: border-color var(--ds-duration-fast) var(--ds-ease-standard), background-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+@media (max-width: 639px) {
+    .night-editor-section {
+        padding: var(--ds-space-4);
+    }
+}
