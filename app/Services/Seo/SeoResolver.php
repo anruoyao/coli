@@ -5,6 +5,7 @@ namespace App\Services\Seo;
 use App\Enums\Job\JobType;
 use App\Enums\Media\MediaType;
 use App\Models\JobListing;
+use App\Models\CommissionRequest;
 use App\Http\Middleware\EnsureAgeVerified;
 use App\Models\Post;
 use App\Models\Product;
@@ -43,6 +44,14 @@ class SeoResolver
 
         if (preg_match('#^stories/([a-zA-Z0-9\-]{8,})$#', $path, $matches)) {
             return $this->story($matches[1]);
+        }
+
+        if ($path === 'commissions') {
+            return $this->commissions();
+        }
+
+        if (preg_match('#^commissions/([0-9a-fA-F-]{36})$#', $path, $matches)) {
+            return $this->commission($matches[1]);
         }
 
         if (preg_match('#^jobs/([a-zA-Z0-9]{10,})$#', $path, $matches)) {
@@ -189,6 +198,60 @@ class SeoResolver
                 'story' => $story,
                 'image' => $image,
             ],
+        );
+    }
+
+    protected function commissions(): SeoMeta
+    {
+        $requests = CommissionRequest::query()->where('status', 'open')->latest('id')->limit(12)->get();
+        $description = 'Browse creative commission requests and hire independent creators with escrow-backed payments.';
+
+        return new SeoMeta(
+            title: 'Creative commissions',
+            description: $description,
+            canonical: url('/commissions'),
+            jsonLd: [
+                '@context' => 'https://schema.org',
+                '@type' => 'CollectionPage',
+                'name' => 'Creative commissions',
+                'description' => $description,
+                'url' => url('/commissions'),
+            ],
+            bodyView: 'apps.seo.parts.commissions',
+            data: ['requests' => $requests],
+        );
+    }
+
+    protected function commission(string $uuid): ?SeoMeta
+    {
+        $commission = CommissionRequest::query()->with('user')->where('uuid', $uuid)
+            ->where('status', 'open')->first();
+        if (! $commission) {
+            return null;
+        }
+
+        $description = $this->excerpt($commission->brief);
+
+        return new SeoMeta(
+            title: $commission->title,
+            description: $description,
+            canonical: url('/commissions/'.$commission->uuid),
+            type: 'website',
+            jsonLd: [
+                '@context' => 'https://schema.org',
+                '@type' => 'CreativeWork',
+                'name' => $commission->title,
+                'description' => $description,
+                'url' => url('/commissions/'.$commission->uuid),
+                'datePosted' => $commission->created_at?->toIso8601String(),
+                'creator' => [
+                    '@type' => 'Person',
+                    'name' => $commission->user->name,
+                    'url' => $commission->user->profile_url,
+                ],
+            ],
+            bodyView: 'apps.seo.parts.commission',
+            data: ['commission' => $commission],
         );
     }
 
