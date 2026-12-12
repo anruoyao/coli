@@ -1,6 +1,6 @@
 <template>
     <Teleport v-if="showScrollTopButton" to="body">
-        <div class="fixed bottom-6 right-6 size-14">
+        <div class="feed-scroll-top fixed bottom-6 right-6 size-14">
             <PrimaryFabButton iconName="chevron-up" v-on:click="scrollToTop"></PrimaryFabButton>
         </div>
     </Teleport>

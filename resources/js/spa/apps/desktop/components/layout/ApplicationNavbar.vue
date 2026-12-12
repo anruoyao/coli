@@ -149,6 +149,30 @@
             <span>{{ $t('editor.new_post') }}</span>
         </button>
     </nav>
+    <nav v-if="$route.name === 'home_index' || $route.matched.some(record => record.name === 'explore_index')" class="compact-navigation ios-mobile-tabbar">
+        <div class="ios-mobile-tabbar__items">
+            <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
+                <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
+                <span>{{ $t('labels.home') }}</span>
+            </RouterLink>
+            <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }">
+                <SvgIcon name="hash-02" classes="size-icon-normal" />
+                <span>{{ $t('labels.explore') }}</span>
+            </RouterLink>
+            <button type="button" class="ios-mobile-tab ios-mobile-tab--create" @click="authStore.isGuest ? requestGate() : openEditor()">
+                <span class="ios-mobile-tab__create-icon"><SvgIcon name="plus" classes="size-icon-normal" /></span>
+                <span>{{ $t('editor.new_post') }}</span>
+            </button>
+            <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab">
+                <SvgIcon name="search-lg" classes="size-icon-normal" />
+                <span>{{ $t('labels.search') }}</span>
+            </RouterLink>
+            <button type="button" class="ios-mobile-tab" :aria-expanded="expanded" @click.stop="$emit('toggle')">
+                <SvgIcon name="dots-horizontal" classes="size-icon-normal" />
+                <span>{{ $t('labels.more') }}</span>
+            </button>
+        </div>
+    </nav>
 </template>
 
 <script>
@@ -163,6 +187,8 @@
     import BRD from '@/kernel/websockets/brd/index.js';
 
     export default defineComponent({
+        props: { expanded: Boolean },
+        emits: ['toggle'],
         setup: function() {
             const authStore = useAuthStore();
             const notificationsStore = useNotificationsStore();

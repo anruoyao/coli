@@ -1,6 +1,6 @@
 <template>
 	<div class="relative">
-		<PrimaryIconButton v-on:click="openNotificationsModal" buttonColor="text-lab-pr" iconName="bell-01" iconType="line"></PrimaryIconButton>
+		<PrimaryIconButton :aria-label="$t('labels.notifications')" v-on:click="openNotificationsModal" buttonColor="text-lab-pr" iconName="bell-01" iconType="line"></PrimaryIconButton>
 		<span class="absolute -top-1.5 -right-0.5">
 			<BadgeCounter v-if="notificationsCount.raw" v-bind:count="notificationsCount.formatted"></BadgeCounter>
 		</span>

@@ -1,5 +1,6 @@
 <template>
-    <aside class="ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50">
+    <aside ref="sidebar" class="ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50"
+        :class="{ 'sidebar-expanded': expanded }" v-outside-click="collapse" @keydown.esc="closeMenu">
         <div class="flex w-page-offset h-full">
             <ApplicationActionBar></ApplicationActionBar>
             <div class="flex-1 h-full shrink-0">
@@ -14,7 +15,7 @@
                         </div>
                     </div>
                     <div class="pl-6">
-                        <ApplicationNavbar></ApplicationNavbar>
+                        <ApplicationNavbar :expanded="expanded" @toggle="expanded = !expanded" />
                     </div>
                     <div class="ios-desktop-sidebar__bottom pl-6 mt-auto mb-4">
                         <SidebarUserCard />
@@ -27,7 +28,8 @@
 </template>
 
 <script>
-    import { defineComponent } from 'vue';
+    import { defineComponent, ref, watch } from 'vue';
+    import { useRoute } from 'vue-router';
 
     import ApplicationNavbar from '@D/components/layout/ApplicationNavbar.vue';
     import ApplicationActionBar from '@D/components/layout/parts/navbar/ApplicationActionBar.vue';
@@ -35,6 +37,19 @@
     import SidebarUserCard from '@D/components/layout/SidebarUserCard.vue';
 
     export default defineComponent({
+        setup() {
+            const route = useRoute();
+            const expanded = ref(false);
+            const sidebar = ref(null);
+            const collapse = () => { expanded.value = false; };
+            watch(() => route.fullPath, collapse);
+            function closeMenu() {
+                if (!expanded.value) return;
+                collapse();
+                sidebar.value.querySelector('.compact-navigation [aria-expanded]')?.focus();
+            }
+            return { expanded, sidebar, collapse, closeMenu };
+        },
         components: {
             ApplicationNavbar: ApplicationNavbar,
             ApplicationActionBar: ApplicationActionBar,

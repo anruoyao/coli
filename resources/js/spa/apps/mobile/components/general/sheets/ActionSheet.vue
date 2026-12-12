@@ -1,6 +1,6 @@
 <template>
 	<Teleport to="body">
-		<div v-on:click.stop.self="close" class="fixed inset-0 z-100 flex flex-col bg-black/70 pt-14 bg-cover">
+		<div ref="sheet" role="dialog" aria-modal="true" tabindex="-1" @keydown.esc.stop="close" v-on:click.stop.self="close" class="mobile-sheet fixed inset-0 z-100 flex flex-col bg-black/70 pt-14 bg-cover">
 			<Transition name="slide-up">
 				<div v-if="renderActionSheet" class="relative max-h-full flex flex-col mt-auto rounded-t-3xl"
 				v-bind:class="[isMuted ? 'bg-bg-sc' : 'bg-bg-pr']">
@@ -11,7 +11,7 @@
 					class="flex justify-center cursor-pointer h-14 shrink-0 items-center">
 						<div class="w-1/10 h-[3px] bg-lab-sc rounded-full" v-bind:class="{'opacity-50': isLocked}"></div>
 					</div>
-					<div class="flex-1 overflow-hidden"
+					<div class="flex-1 overflow-y-auto overscroll-contain"
 					v-bind:class="['mb-4', $isStandalone() ? 'pb-4' : 'pb-safe-bottom']">
 						<slot></slot>
 					</div>
@@ -37,6 +37,8 @@
 			}
 		},
 		setup: function(props, context) {
+			const sheet = ref(null);
+			const trigger = document.activeElement;
 			const renderActionSheet = ref(false);
 
 			const close = function() {
@@ -55,16 +57,17 @@
 			onMounted(function() {
 				freezeScroll();
 
-				setTimeout(function() {
-					renderActionSheet.value = true;
-				}, 200);
+				sheet.value.focus({ preventScroll: true });
+				renderActionSheet.value = true;
 			});
 
 			onUnmounted(function() {
 				unfreezeScroll();
+				if (document.activeElement === document.body) trigger?.focus({ preventScroll: true });
 			});
 
 			return {
+				sheet,
 				close: close,
 				renderActionSheet: renderActionSheet
 			};
@@ -73,23 +76,16 @@
 </script>
 
 <style scoped>
+	.mobile-sheet :deep(button) { min-width: 44px; min-height: 44px; }
 	.slide-up-enter-active,
 	.slide-up-leave-active {
-	  transition: transform 0.1s ease, opacity 0.1s ease;
+	  transition: transform 240ms ease-out, opacity 240ms ease-out;
 	}
-	.slide-up-enter-from {
-	  transform: translateY(100%);
+	.slide-up-enter-from, .slide-up-leave-to {
+	  transform: translateY(8px);
 	  opacity: 0;
 	}
-	.slide-up-enter-to {
-	  transform: translateY(0%);
-	  opacity: 1;
-	}
-	.slide-up-leave-from {
-	  transform: translateY(0%);
-	  opacity: 1;
-	}
-	.slide-up-leave-to {
-	  transform: translateY(100%);
+	@media (prefers-reduced-motion: reduce) {
+		.slide-up-enter-active, .slide-up-leave-active { transition: none; }
 	}
 </style>

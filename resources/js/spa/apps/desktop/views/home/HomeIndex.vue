@@ -1,7 +1,6 @@
 <template>
     <TimelineContainer class="night-page night-page--desktop night-home">
         <template v-if="!authStore.isGuest">
-            <HomeHeader />
             <div class="ios-home-tools">
                 <PublicationEditorTrigger :avatar="authStore.userData?.avatar_url" />
                 <GlassTabs :model-value="String(state.activeTab)" :options="feedTabs" label="时间线" size="lg"
@@ -56,7 +55,6 @@
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
-    import HomeHeader from '@D/views/home/parts/HomeHeader.vue';
     import FeedUpdate from '@D/components/timeline/update/FeedUpdate.vue';
 
     export default defineComponent({
@@ -359,7 +357,6 @@
             FeedPlaceholder,
             TimelineContainer: TimelineContainer,
             ScrollTopButton: ScrollTopButton,
-            HomeHeader: HomeHeader,
             FeedUpdate: FeedUpdate
         }
     });

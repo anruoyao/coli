@@ -1,11 +1,10 @@
 <template>
-	<PageHeader v-bind:titleText="$t('labels.hello_user', { name: userData.first_name })">
-		<div class="relative">
-			<div class="opacity-80 hover:opacity-100 translate-x-1">
-				<PrimaryIconButton v-on:click.stop="state.mainMenu.open" iconSize="icon-normal" iconName="chevron-down" buttonColor="text-lab-sc"></PrimaryIconButton>
-			</div>
+		<div class="sidebar-account-menu" @keydown.esc.stop="state.mainMenu.close(); $refs.trigger.focus()">
+			<button ref="trigger" type="button" class="ios-icon-button" :aria-label="$t('labels.more')" :aria-expanded="state.mainMenu.status" @click.stop="state.mainMenu.toggle">
+				<SvgIcon name="dots-horizontal" classes="size-5" />
+			</button>
 
-			<div v-outside-click="state.mainMenu.close" v-if="state.mainMenu.status" class="absolute top-full right-0 w-96 z-50">
+			<div v-outside-click="state.mainMenu.close" v-if="state.mainMenu.status" class="absolute bottom-full right-0 w-full z-50" @click="state.mainMenu.close">
 				<RichMenu>
 					<RichMenuItem
 						v-on:click="openAccountSwitcherModal"
@@ -40,7 +39,6 @@
 				</RichMenu>
 			</div>
 		</div>
-	</PageHeader>
 </template>
 
 <script>
@@ -49,9 +47,6 @@
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
 	import { useMenu } from '@/kernel/vue/composables/menu/index.js';
 
-	import PageHeader from '@D/components/layout/PageHeader.vue';
-	import PrimaryIconButton from '@D/components/inter-ui/buttons/PrimaryIconButton.vue';
-	import AvatarSmall from '@D/components/general/avatars/AvatarSmall.vue';
 	import RichMenu from '@D/components/general/rich-menu/RichMenu.vue';
 	import RichMenuItem from '@D/components/general/rich-menu/RichMenuItem.vue';
 
@@ -74,11 +69,8 @@
 			}
 		},
 		components: {
-			PageHeader: PageHeader,
-			AvatarSmall: AvatarSmall,
 			RichMenu: RichMenu,
 			RichMenuItem: RichMenuItem,
-			PrimaryIconButton: PrimaryIconButton,
 		}
 	})
 </script>

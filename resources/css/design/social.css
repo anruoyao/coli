@@ -59,7 +59,13 @@
     .ios-desktop-sidebar__bottom { padding-block: 8px; margin-bottom: 0; gap: 4px; grid-template-columns: minmax(0, 1fr); }
     .ios-desktop-sidebar__bottom > .flex { margin: 0; gap: 0 8px; }
     .ios-desktop-sidebar__bottom a:not(.ios-sidebar-user-card) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-right: 0; }
-    .ios-sidebar-user-card { background: transparent; border: 0; min-height: 56px; color: var(--ds-text-primary); }
+    .sidebar-account { position: relative; display: flex; align-items: center; min-width: 0; }
+    .sidebar-account-menu .popup-card { border-color: var(--ds-border); box-shadow: none; border-radius: 8px; }
+    .sidebar-account-menu .popup-background-tr { backdrop-filter: none; background: var(--ds-surface); }
+    .sidebar-account-menu .popup-card button { padding: 10px; overflow-wrap: anywhere; }
+    .ios-sidebar-user-card { min-width: 0; background: transparent; border: 0; min-height: 56px; color: var(--ds-text-primary); }
+    .ios-sidebar-user-card__copy strong { font-size: 15px; }
+    .ios-sidebar-user-card__copy small { font-size: 13px; }
     .ios-sidebar-user-card:hover, .sidebar-more > button:hover { background: var(--ds-surface-hover); }
     .app-desktop-navigation { padding: 0; gap: 0 !important; }
     .app-desktop-navigation span.ml-3 { font-size: 20px; font-weight: 500; line-height: 24px; }
@@ -116,13 +122,15 @@
     .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
     .night-explore-nav a { border-radius: 0; font-size: 15px; }
     .night-explore-nav a.router-link-active { background: transparent; border-bottom-color: var(--ds-accent); }
-    .ios-mobile-header__row { min-height: 52px; padding-inline: 16px; }
+    .ios-mobile-header__row { min-height: calc(var(--bar-height) - 1px); padding-inline: 16px; }
+    .ios-mobile-header__home, .ios-mobile-header__title { font: 600 20px/24px var(--ds-font-sans); }
     .ios-mobile-header--hidden { transform: none; }
     .ios-mobile-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
     .ios-mobile-tabbar { padding: 0 8px env(safe-area-inset-bottom); background: var(--ds-bg-1); backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .ios-mobile-tab { min-height: 55px; }
+    .ios-mobile-tab { height: 55px; font-size: 11px; line-height: 14px; }
     .ios-mobile-tab > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ios-mobile-tab.router-link-active svg { fill: currentColor; }
+    .ios-mobile-tab:is(.active, .router-link-active) { color: var(--ds-accent); font-weight: 600; }
+    .ios-mobile-tab:is(.active, .router-link-active) svg { fill: currentColor; }
 
     @media (max-width: 1199px) {
         --rail-width: 0px;
@@ -138,14 +146,65 @@
         --nav-width: 64px;
         .ios-desktop-sidebar__inner { padding: 0 6px; }
         .ios-desktop-sidebar__inner > :first-child { margin: 0; }
-        .ios-desktop-sidebar__bottom > :not(.ios-sidebar-user-card) { display: none; }
+        .ios-desktop-sidebar__bottom > :not(.ios-sidebar-user-card, .sidebar-account) { display: none; }
+        .sidebar-account { flex-direction: column; }
+        .ios-sidebar-user-card { padding: 0; justify-content: center; }
         .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
         .feed-publish span { display: none; }
         .sidebar-more > button { justify-content: center; padding: 0; }
         .ios-desktop-sidebar:has(.sidebar-more [aria-expanded="true"]) { width: 275px; }
+        .ios-desktop-sidebar:has(.sidebar-account-menu [aria-expanded="true"]) { width: 275px; }
         .ios-desktop-global-bar__actions { gap: 0; padding-right: 8px; }
     }
+    @media (max-width: 639px) {
+        --nav-width: 0px;
+        .ios-desktop-sidebar {
+            width: 100%;
+            inset: auto 0 0;
+            height: auto;
+            border: 0;
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            overflow: visible;
+        }
+        .ios-desktop-sidebar__inner { display: block; padding: 0; }
+        .ios-desktop-sidebar__inner > :first-child { display: none; }
+        .ios-desktop-sidebar:not(.sidebar-expanded) :is(.app-desktop-navigation, .ios-desktop-sidebar__bottom) { display: none; }
+        .compact-navigation { display: block; }
+        .sidebar-expanded .ios-desktop-sidebar__inner {
+            position: absolute;
+            right: 8px;
+            bottom: calc(64px + env(safe-area-inset-bottom));
+            width: min(275px, 100% - 16px);
+            height: auto;
+            max-height: calc(100dvh - 130px - env(safe-area-inset-bottom));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 8px;
+            background: var(--ds-surface);
+            border: 1px solid var(--ds-border);
+            border-radius: 12px;
+        }
+        .sidebar-expanded :is(.app-desktop-navigation span.ml-3, .feed-publish span, .ios-sidebar-user-card__copy) { display: block; }
+        .sidebar-expanded :is(.sidenav-active, .sidenav-inactive, .sidebar-more > button, .ios-sidebar-user-card) { justify-content: flex-start; padding: 0 12px; }
+        .sidebar-expanded .sidebar-account { flex-direction: row; }
+        .ios-desktop-page { border-right: 0; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+        .ios-desktop-global-bar { grid-template-columns: minmax(0, 1fr) 44px auto; }
+        .ios-desktop-global-bar__actions { border: none; }
+        .feed-search { margin: 0; background: none; box-shadow: none; color: var(--ds-text-primary); }
+        .feed-search input { display: none; }
+    }
+}
+
+.compact-navigation { display: none; }
+html:has(.night-home, .night-explore-nav) {
+    scroll-padding-block: calc(60px + env(safe-area-inset-top)) calc(72px + env(safe-area-inset-bottom));
+}
+html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-inset-top)); }
+@media (max-width: 639px) {
+    body:has(.night-home) .feed-scroll-top { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 
 #colibriplus-desktop-app:not([data-v-app])::before,

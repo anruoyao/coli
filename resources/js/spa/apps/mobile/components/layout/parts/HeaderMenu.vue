@@ -5,7 +5,7 @@
 			<template v-if="authStore.isGuest">
 				<div class="mb-4">
 					<ActionSheetGroup>
-						<ActionSheetItem v-bind:notLast="true" v-on:click="goLogin" iconName="login-01" v-bind:textLabel="$t('buttons.login')"></ActionSheetItem>
+						<ActionSheetItem v-bind:notLast="true" v-on:click="goLogin" iconName="log-in-02" v-bind:textLabel="$t('buttons.login')"></ActionSheetItem>
 						<ActionSheetItem v-on:click="goSignup" iconName="user-plus-01" v-bind:textLabel="$t('buttons.signup')"></ActionSheetItem>
 					</ActionSheetGroup>
 				</div>

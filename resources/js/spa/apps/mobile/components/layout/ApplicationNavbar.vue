@@ -8,7 +8,7 @@
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
                 <span>{{ $t('labels.home') }}</span>
             </RouterLink>
-            <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :aria-label="$t('labels.explore')">
+            <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }" :aria-label="$t('labels.explore')">
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
