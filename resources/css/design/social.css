@@ -1,0 +1,102 @@
+@font-face {
+    font-family: "Feed SC";
+    src: url("https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+3000-30FF, U+3400-9FFF, U+FF00-FFEF;
+}
+
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-home, .night-explore-nav) {
+    --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Feed SC", sans-serif;
+    font: 15px/20px var(--ds-font-sans);
+    font-variant-numeric: tabular-nums;
+    --bar-height: 53px;
+    --gutter: max(0px, (100% - 1225px) / 2);
+    --nav-width: 275px;
+
+    [data-theme="dark"] & {
+        --ds-bg-0: #000;
+        --ds-bg-1: #16181c;
+        --ds-bg-2: #1f2226;
+        --ds-surface: #16181c;
+        --ds-surface-hover: #1f2226;
+        --ds-border: #2f3336;
+        --ds-text-primary: #e7e9ea;
+        --ds-text-secondary: #93999e;
+    }
+    .ios-desktop-sidebar {
+        left: var(--gutter);
+        width: var(--nav-width);
+        border-color: var(--ds-border);
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    .ios-desktop-sidebar > .flex { width: 100%; }
+    .ios-desktop-sidebar > .flex > :first-child { position: absolute; padding: 0; bottom: 0; }
+    .ios-desktop-sidebar > .flex > .flex-1 { min-width: 0; }
+    .ios-desktop-sidebar__inner { padding: 0 16px; }
+    .ios-desktop-sidebar__inner > :first-child { margin: 0 12px; min-height: 53px; display: flex; }
+    .ios-desktop-sidebar__inner > .pl-6 { padding: 0; }
+    .ios-desktop-sidebar__bottom { padding-block: 16px; gap: 4px; }
+    .ios-desktop-sidebar__bottom > .flex { gap: 0 10px; }
+    .ios-sidebar-user-card { background: transparent; border: 0; }
+    .app-desktop-navigation { padding: 0; gap: 0 !important; }
+    .app-desktop-navigation span.ml-3 { font-size: 20px; font-weight: 500; line-height: 24px; }
+    .app-desktop-navigation .sidenav-active span.ml-3 { font-weight: 600; }
+    .app-desktop-navigation .size-icon-normal { width: 26px; height: 26px; }
+    .ios-desktop-app { margin-inline: calc(var(--gutter) + var(--nav-width)) var(--gutter); }
+    .ios-desktop-global-bar { min-height: var(--bar-height); height: var(--bar-height); padding: 0 16px; gap: 16px; backdrop-filter: blur(10px); }
+    .ios-desktop-global-bar h1 { font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; }
+    .ios-desktop-global-bar__search { margin-left: auto; min-width: 0; width: min(55%, 360px); }
+    .ios-desktop-global-bar__search [data-glass-host] { min-height: 44px; }
+    .ios-desktop-app__body { padding: 0; gap: 0; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); }
+    .ios-desktop-page { min-height: calc(100dvh - var(--bar-height)); border-right: 1px solid var(--ds-border); background: var(--ds-bg-0); }
+    .ios-desktop-app__body > .ios-desktop-context-rail {
+        top: var(--bar-height);
+        max-height: calc(100dvh - var(--bar-height));
+        padding: 16px;
+        border: none;
+        border-radius: 0;
+        background: var(--ds-bg-0);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .night-tag-chip { min-height: 44px; }
+    .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
+    .night-explore-nav a { border-radius: 0; font-size: 15px; }
+    .night-explore-nav a.router-link-active { background: transparent; border-bottom-color: var(--ds-accent); }
+    .ios-mobile-header__row { min-height: 52px; padding-inline: 16px; }
+    .ios-mobile-header--hidden { transform: none; }
+    .ios-mobile-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .ios-mobile-tabbar { padding: 0 8px env(safe-area-inset-bottom); background: var(--ds-bg-1); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .ios-mobile-tab { min-height: 55px; }
+    .ios-mobile-tab > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ios-mobile-tab.router-link-active svg { fill: currentColor; }
+
+    @media (max-width: 1199px) {
+        .ios-desktop-app__body { grid-template-columns: minmax(0, 1fr); }
+        .ios-desktop-page { max-width: 600px; margin: 0; }
+    }
+    @media (max-width: 1023px) {
+        .ios-desktop-app { margin-left: var(--nav-width) !important; }
+    }
+    @media (max-width: 767px) {
+        --nav-width: 64px;
+        .ios-desktop-sidebar__inner { padding: 0 6px; }
+        .feed-publish span { display: none; }
+        .ios-desktop-global-bar { gap: 8px; padding-inline: 8px; }
+        .ios-desktop-global-bar__actions { gap: 0; }
+    }
+}
+
+.feed-publish {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    min-height: 52px;
+    border-radius: 12px;
+    background: var(--ds-accent-solid);
+    color: var(--ds-on-accent);
+    font-weight: 600;
+}

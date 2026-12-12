@@ -144,6 +144,10 @@
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
+        <button v-if="!authStore.isGuest" class="feed-publish" type="button" @click="openEditor">
+            <SvgIcon name="plus" classes="size-icon-normal" />
+            <span>{{ $t('editor.new_post') }}</span>
+        </button>
     </nav>
 </template>
 
@@ -214,6 +218,7 @@
             return {
                 authStore: authStore,
                 requestGate: requestGate,
+                openEditor: () => colibriEventBus.emit('post-editor:open', {}),
                 notificationsCount: notificationsCount,
                 inboxCount: inboxCount,
                 userData: authStore.userData,

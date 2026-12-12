@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./social.css";
 
 :root {
     --ios-title: 2.125rem;

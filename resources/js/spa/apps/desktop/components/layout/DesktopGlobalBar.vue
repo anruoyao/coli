@@ -1,5 +1,7 @@
 <template>
     <header class="ios-desktop-global-bar" :aria-label="$t('labels.search')">
+        <h1 v-if="$route.name === 'home_index'">{{ $t('labels.home') }}</h1>
+        <h1 v-else-if="$route.matched.some(record => record.name === 'explore_index')">{{ $t('labels.explore') }}</h1>
         <div class="ios-desktop-global-bar__search">
             <GlassSearch
                 v-model="query"
