@@ -21,8 +21,8 @@ load();
 <template>
     <section class="night-trending-tags" :aria-label="$t('tag.trending')">
         <h2 class="ds-h4">{{ $t('tag.trending') }}</h2>
-        <DsSkeleton v-if="loading" variant="rect" height="48px" :label="$t('labels.loading')" />
-        <div v-else-if="error" class="night-feedback" role="alert">{{ $t('tag.error') }} <DsButton size="sm" variant="ghost" @click="load">{{ $t('tag.retry') }}</DsButton></div>
+        <DsSkeleton v-if="loading" variant="rect" height="44px" :label="$t('labels.loading')" />
+        <div v-else-if="error" class="night-feedback night-feedback--error" role="alert"><span>{{ $t('tag.error') }}</span> <DsButton size="sm" variant="ghost" @click="load">{{ $t('tag.retry') }}</DsButton></div>
         <div v-else class="night-tag-cloud">
             <RouterLink v-for="tag in tags" :key="tag.id" :to="{ name: 'tag_show', params: { slug: tag.slug } }" class="night-tag-chip" :class="{ 'night-tag-chip--featured': tag.is_featured }" :title="$t('tag.recent', { count: tag.recent_posts_count })">
                 #{{ tag.name }} <small>{{ tag.posts_count }}</small>

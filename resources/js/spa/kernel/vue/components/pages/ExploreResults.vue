@@ -8,6 +8,8 @@ import { useInfiniteScroll } from '@/kernel/vue/composables/infinite-scroll/inde
 import { DsButton, DsEmptyState } from '../design/index.js';
 import WorkGrid from './WorkGrid.vue';
 import WorkPlaceholder from './WorkPlaceholder.vue';
+import gridIcon from '/resources/assets/ui-icons/line/grid-01.svg?raw';
+import listIcon from '/resources/assets/ui-icons/line/layout-alt-02.svg?raw';
 
 const route = useRoute();
 const router = useRouter();
@@ -31,8 +33,8 @@ const sortOptions = computed(() => [
     { value: 'popular', label: t('pages.popular') }
 ]);
 const viewOptions = computed(() => [
-    { value: 'grid', label: t('tag.grid_view') },
-    { value: 'list', label: t('tag.list_view') }
+    { value: 'grid', label: t('tag.grid_view'), icon: gridIcon },
+    { value: 'list', label: t('tag.list_view'), icon: listIcon }
 ]);
 const hasFilters = computed(() => Boolean(filters.query || filters.type || filters.sort !== 'latest'));
 const loading = ref(true);
@@ -111,20 +113,27 @@ onBeforeUnmount(() => {
 <template>
     <section class="night-explore">
         <form class="night-filters ios-explore-filters" role="search" @submit.prevent="load(true)">
-            <input v-model="filters.query" type="search" :aria-label="$t('pages.search')" :placeholder="$t('pages.search_placeholder')" />
+            <label class="explore-query">
+                <SvgIcon name="search-lg" classes="size-5" aria-hidden="true" />
+                <input v-model="filters.query" type="search" :aria-label="$t('pages.search')" :placeholder="$t('pages.search_placeholder')" />
+            </label>
             <div class="explore-types" role="group" :aria-label="$t('pages.content_type')">
                 <button v-for="option in typeOptions" :key="option.value" type="button" :aria-pressed="filters.type === option.value" @click="filters.type = option.value">{{ option.label }}</button>
             </div>
-            <div class="explore-display" role="group" :aria-label="$t('pages.sort')">
+        </form>
+        <div class="night-results-heading">
+            <div class="explore-summary" role="status" aria-live="polite" aria-atomic="true">
+                <h2>{{ $t('pages.results') }}</h2>
+                <span v-if="loading || posts.length">{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
+            </div>
+            <div class="explore-sort" role="group" :aria-label="$t('pages.sort')">
                 <button v-for="option in sortOptions" :key="option.value" type="button" :aria-pressed="filters.sort === option.value" @click="filters.sort = option.value">{{ option.label }}</button>
+            </div>
+            <div class="explore-display" role="group" :aria-label="$t('pages.results')">
                 <button v-for="option in viewOptions" :key="option.value" type="button" :title="option.label" :aria-label="option.label" :aria-pressed="viewMode === option.value" @click="viewMode = option.value">
-                    {{ option.label }}
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true" v-html="option.icon"></svg>
                 </button>
             </div>
-        </form>
-        <div v-if="loading || posts.length" class="night-results-heading" role="status" aria-live="polite">
-            <h2>{{ $t('pages.results') }}</h2>
-            <span>{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
         </div>
         <WorkPlaceholder v-if="loading" :view="viewMode" />
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" :view="viewMode" />

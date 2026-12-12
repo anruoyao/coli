@@ -1,5 +1,6 @@
 <script setup>
 import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
+import ProgressiveImageLoader from '@/kernel/vue/components/media/image/ProgressiveImageLoader.vue';
 import { useI18n } from 'vue-i18n';
 import { postImage, postText } from './post-preview.js';
 
@@ -51,12 +52,12 @@ function authorLabel(post) {
                 class="night-work-link"
             >
                 <div class="night-work-image">
-                    <img
+                    <ProgressiveImageLoader
                         v-if="postImage(post)"
                         :src="postImage(post)"
                         :alt="post.relations?.user?.name || ''"
-                        width="600" height="750" loading="lazy" decoding="async"
-                    >
+                        :width="600" :height="view === 'list' ? 450 : 750"
+                    />
                     <div v-else class="night-work-text">
                         <span class="night-eyebrow">{{ mediaLabel(post) }}</span>
                         <p v-if="view === 'grid'">
@@ -77,6 +78,7 @@ function authorLabel(post) {
             <RouterLink
                 v-if="post.relations?.user?.username"
                 :to="{ name: 'profile_index', params: { id: post.relations.user.username } }"
+                :title="authorLabel(post)"
                 class="night-work-author"
             >
                 <template v-for="(part, index) in fragments(authorLabel(post), query)" :key="index">
