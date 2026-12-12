@@ -14,6 +14,12 @@ const Router = createRouter({
     },
 	routes: [
         {
+            path: '/creator/earnings',
+            component: () => import('@/kernel/vue/components/creator/CreatorEarningsDashboard.vue'),
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'creator_earnings'
+        },
+        {
             path: '/wallet',
             component: function() {
                 return import('@M/views/wallet/WalletIndex.vue');

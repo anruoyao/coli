@@ -190,7 +190,11 @@ class PaymentService
 
         if ($event->status === IntentStatus::Succeeded) {
             $intent->update(['status' => $event->status, 'paid_at' => now()]);
-            $this->creditWallet($intent);
+            if (in_array(data_get($intent->metadata, 'request.purpose'), ['membership', 'gift'], true)) {
+                app(\App\Services\CreatorEconomy\CreatorEconomyService::class)->settlePaidIntent($intent);
+            } else {
+                $this->creditWallet($intent);
+            }
         } else {
             $intent->update(['status' => $event->status]);
         }
@@ -241,9 +245,14 @@ class PaymentService
             if ($refundAmount <= 0 || $refundAmount > $remaining) {
                 throw new PaymentOperationException('Refund exceeds the remaining payment amount.');
             }
+            if (! $this->creditsWallet($locked) && ($refundAmount !== $remaining || $remaining !== $locked->amount)) {
+                throw new PaymentOperationException('Creator economy payments can only be refunded in full.');
+            }
 
-            $wallet = $this->lockWallet($locked);
-            $this->changeWallet($wallet, $locked, $refundAmount, TransactionType::REFUND, TransactionDirection::OUTGOING, $operationId);
+            if ($this->creditsWallet($locked)) {
+                $wallet = $this->lockWallet($locked);
+                $this->changeWallet($wallet, $locked, $refundAmount, TransactionType::REFUND, TransactionDirection::OUTGOING, $operationId);
+            }
 
             return [$locked->refunds()->create([
                 'operation_id' => $operationId,
@@ -283,7 +292,7 @@ class PaymentService
         if ($refund->status !== RefundStatus::Pending) {
             return;
         }
-        if ($result->status === RefundStatus::Failed) {
+        if ($result->status === RefundStatus::Failed && $this->creditsWallet($intent)) {
             $this->changeWallet($this->lockWallet($intent), $intent, $refund->amount,
                 TransactionType::REFUND, TransactionDirection::INCOMING, $refund->operation_id);
         }
@@ -292,6 +301,14 @@ class PaymentService
         if ($result->status === RefundStatus::Succeeded) {
             $refunded = (int) $intent->refunds()->where('status', RefundStatus::Succeeded)->lockForUpdate()->pluck('amount')->sum();
             $intent->update(['status' => $refunded === $intent->amount ? IntentStatus::Refunded : IntentStatus::PartiallyRefunded]);
+            if ($intent->status === IntentStatus::Refunded) {
+                $economy = app(\App\Services\CreatorEconomy\CreatorEconomyService::class);
+                match (data_get($intent->metadata, 'request.purpose')) {
+                    'gift' => $economy->reverseGiftEarnings($intent),
+                    'membership' => $economy->reverseMembershipEarnings($intent),
+                    default => null,
+                };
+            }
         }
     }
 
@@ -338,6 +355,11 @@ class PaymentService
                 yield [$intent->uuid, $intent->gateway, $intent->status->value, 'unavailable', 'Gateway lookup failed'];
             }
         }
+    }
+
+    private function creditsWallet(PaymentIntent $intent): bool
+    {
+        return ! in_array(data_get($intent->metadata, 'request.purpose'), ['membership', 'gift'], true);
     }
 
     private function lockWallet(PaymentIntent $intent): Wallet

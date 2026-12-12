@@ -8,4 +8,5 @@ enum CollectionVisibility: string
     case UNLISTED = 'unlisted';
     case PRIVATE = 'private';
     case PAID = 'paid';
+    case MEMBERS_ONLY = 'members_only';
 }

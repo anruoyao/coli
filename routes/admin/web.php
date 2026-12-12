@@ -84,3 +84,5 @@ Route::controller(OperationsController::class)->name('admin.')->group(function (
     Route::get('/reviews', 'reviews')->middleware('can:admin.reviews.access')->name('reviews.index');
     Route::post('/reviews/{id}', 'resolveReview')->whereNumber('id')->middleware('can:admin.reviews.access')->name('reviews.resolve');
 });
+
+Route::prefix('creator-economy')->middleware('can:admin.finance.view')->group(base_path('routes/admin/creator_economy.php'));

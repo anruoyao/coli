@@ -80,6 +80,7 @@
                     <option value="unlisted">{{ $t('collection.visibility.unlisted') }}</option>
                     <option value="private">{{ $t('collection.visibility.private') }}</option>
                     <option value="paid">{{ $t('collection.visibility.paid') }}</option>
+                    <option value="members_only">{{ $t('collection.visibility.members_only') }}</option>
                 </select>
                 <div class="flex gap-2">
                     <button type="submit" class="rounded-full bg-brand-900 px-4 py-2 text-par-s font-semibold text-white disabled:opacity-60" v-bind:disabled="saving || ! state.title.trim()">

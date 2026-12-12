@@ -9,7 +9,7 @@
 
 		<div class="block">
 			<h1 class="text-title-2 font-semibold leading-none text-lab-pr2 mb-1">
-				{{ profileData.name }} <VerificationBadge size="sm" v-if="profileData.verified"></VerificationBadge>
+				{{ profileData.name }} <VerificationBadge size="sm" v-if="profileData.verified"></VerificationBadge> <span v-if="profileData.membership_badge" class="inline-flex rounded-full bg-brand-50 px-2 py-0.5 align-middle text-cap-s font-semibold text-brand-900">Member</span>
 			</h1>
 			<p class="text-par-n text-lab-sc">
 				<span class="inline-flex items-center gap-1">

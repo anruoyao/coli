@@ -36,6 +36,7 @@ return [
         'public' => '公开',
         'unlisted' => '不公开列出',
         'private' => '私密',
+        'members_only' => '会员专属',
         'paid' => '付费',
     ],
     'feed' => '合集动态',

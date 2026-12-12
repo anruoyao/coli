@@ -36,6 +36,7 @@ return [
         'public' => 'Public',
         'unlisted' => 'Unlisted',
         'private' => 'Private',
+        'members_only' => 'Members only',
         'paid' => 'Paid',
     ],
     'feed' => 'Collection feed',

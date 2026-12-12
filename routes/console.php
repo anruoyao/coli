@@ -52,3 +52,5 @@ Artisan::command('db:test', function () {
         $this->error('Could not connect to the database: ' . $e->getMessage());
     }
 });
+
+Schedule::command('memberships:expire')->dailyAt('00:15')->withoutOverlapping();

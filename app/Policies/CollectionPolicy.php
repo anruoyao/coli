@@ -5,6 +5,8 @@ namespace App\Policies;
 use App\Enums\User\UserStatus;
 use App\Models\Collection;
 use App\Models\User;
+use App\Enums\Collection\CollectionVisibility;
+use App\Services\CreatorEconomy\CreatorEconomyService;
 use Illuminate\Auth\Access\Response;
 
 class CollectionPolicy
@@ -16,6 +18,11 @@ class CollectionPolicy
 
     public function view(User $user, Collection $collection): Response
     {
+        if ($collection->visibility === CollectionVisibility::MEMBERS_ONLY
+            && app(CreatorEconomyService::class)->canViewMembersOnly($user, $collection->user_id)) {
+            return Response::allow();
+        }
+
         return Collection::visibleTo($user, direct: true)->whereKey($collection->id)->exists()
             ? Response::allow()
             : Response::denyAsNotFound();
