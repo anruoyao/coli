@@ -1,4 +1,3 @@
-@import "@fontsource/outfit";
 @import "tailwindcss";
 
 @import "../themes/devices/desktop.css" layer(theme);
@@ -8,8 +7,5 @@
 
 @import "../design/admin.css";
 
-@theme {
-	--font-outfit: "Outfit", sans-serif;
-}
 
 @import "../themes/base.css" layer(theme);

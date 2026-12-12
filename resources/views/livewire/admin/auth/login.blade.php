@@ -11,6 +11,9 @@
         <div class="mb-2">
             <x-form.text-input
                 name="authCreds.login"
+                :labelText="__('auth.login_or_email')"
+                :aria-label="__('auth.login_or_email')"
+                autocomplete="username"
                 wire:model.trim="authCreds.login"
             placeholder="{{ __('auth.login_or_email') }}"></x-form.text-input>
         </div>
@@ -18,11 +21,15 @@
         <x-form.group>
             <x-form.text-input
                 name="authCreds.password"
+                :labelText="__('auth.enter_password')"
+                :aria-label="__('auth.enter_password')"
+                inputType="password"
+                autocomplete="current-password"
                 :isPassword="true"
                 wire:model.trim="authCreds.password"
             placeholder="{{ __('auth.enter_password') }}"></x-form.text-input>
         </x-form.group>
 
-        <x-ui.buttons.pill width="w-full" wire:loading.attr="disabled" type="submit" btnText="{{ __('buttons.login') }}"></x-ui.buttons.pill>
+        <button class="admin-ops-button admin-button-primary w-full" wire:loading.attr="disabled" type="submit">{{ __('buttons.login') }}</button>
     </form>
 </div>

@@ -5,64 +5,31 @@
 @endsection
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/collections.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/collections.index_title') }}"></x-admin.title>
 
-    <dl class="admin-queue-summary" aria-label="Collection totals">
+    <dl class="admin-panel admin-queue-summary mb-4" aria-label="Collection totals">
         <div><dt>{{ __('admin/collections.stats.total') }}</dt><dd>{{ number_format($stats['total']) }}</dd></div>
         <div><dt>{{ __('admin/collections.stats.public') }}</dt><dd>{{ number_format($stats['public']) }}</dd></div>
         <div><dt>{{ __('admin/collections.stats.private') }}</dt><dd>{{ number_format($stats['private']) }}</dd></div>
         <div><dt>{{ __('admin/collections.stats.average_posts') }}</dt><dd>{{ number_format($stats['average_posts'], 1) }}</dd></div>
     </dl>
 
-    <x-table.table>
+    <x-admin.table>
         <x-slot:filter>
             <form action="{{ route('admin.collections.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-                <input
-                    type="search"
-                    name="keyword"
-                    value="{{ $filters['keyword'] }}"
-                    placeholder="{{ __('admin/collections.filters.keyword') }}"
-                    class="h-12 rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                <select name="status" class="h-12 rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                    <option value="all">{{ __('admin/collections.filters.all_statuses') }}</option>
-                    @foreach($statuses as $status)
-                        <option value="{{ $status }}" @selected($filters['status'] === $status)>
-                            {{ __('admin/collections.statuses.' . $status) }}
-                        </option>
-                    @endforeach
-                </select>
-                <select name="visibility" class="h-12 rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                    <option value="all">{{ __('admin/collections.filters.all_visibility') }}</option>
-                    @foreach($visibilities as $visibility)
-                        <option value="{{ $visibility->value }}" @selected($filters['visibility'] === $visibility->value)>
-                            {{ __('admin/collections.visibilities.' . $visibility->value) }}
-                        </option>
-                    @endforeach
-                </select>
-                <select name="author" class="h-12 rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                    <option value="">{{ __('admin/collections.filters.all_authors') }}</option>
-                    @foreach($authors as $author)
-                        <option value="{{ $author->id }}" @selected($filters['author'] === $author->id)>
-                            {{ $author->name }} · @{{ $author->username }}
-                        </option>
-                    @endforeach
-                </select>
-                <div>
-                    <label class="block text-par-s text-lab-sc mb-1">{{ __('admin/collections.filters.from') }}</label>
-                    <input type="date" name="from" value="{{ $filters['from'] }}" class="h-12 w-full rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                </div>
-                <div>
-                    <label class="block text-par-s text-lab-sc mb-1">{{ __('admin/collections.filters.to') }}</label>
-                    <input type="date" name="to" value="{{ $filters['to'] }}" class="h-12 w-full rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                </div>
-                <select name="sort" class="h-12 rounded-xl bg-input-pr px-4 text-par-m text-lab-pr outline-hidden border-2 border-transparent focus:border-brand-900">
-                    <option value="latest" @selected($filters['sort'] === 'latest')>{{ __('admin/collections.filters.sort_latest') }}</option>
-                    <option value="posts" @selected($filters['sort'] === 'posts')>{{ __('admin/collections.filters.sort_posts') }}</option>
-                    <option value="followers" @selected($filters['sort'] === 'followers')>{{ __('admin/collections.filters.sort_followers') }}</option>
-                    <option value="featured" @selected($filters['sort'] === 'featured')>{{ __('admin/collections.filters.sort_featured') }}</option>
-                </select>
+                <x-admin.filter-field :label="__('admin/collections.filters.keyword')" name="keyword" type="search" :value="$filters['keyword']" />
+                <x-admin.filter-field :label="__('admin/collections.filters.all_statuses')" name="status" :value="$filters['status']"
+                    :options="['all' => __('admin/collections.filters.all_statuses')] + collect($statuses)->mapWithKeys(fn ($status) => [$status => __('admin/collections.statuses.'.$status)])->all()" />
+                <x-admin.filter-field :label="__('admin/collections.filters.all_visibility')" name="visibility" :value="$filters['visibility']"
+                    :options="['all' => __('admin/collections.filters.all_visibility')] + collect($visibilities)->mapWithKeys(fn ($visibility) => [$visibility->value => __('admin/collections.visibilities.'.$visibility->value)])->all()" />
+                <x-admin.filter-field :label="__('admin/collections.filters.all_authors')" name="author" :value="$filters['author']"
+                    :options="['' => __('admin/collections.filters.all_authors')] + $authors->mapWithKeys(fn ($author) => [$author->id => $author->name.' · @'.$author->username])->all()" />
+                <x-admin.filter-field :label="__('admin/collections.filters.from')" name="from" type="date" :value="$filters['from']" />
+                <x-admin.filter-field :label="__('admin/collections.filters.to')" name="to" type="date" :value="$filters['to']" />
+                <x-admin.filter-field :label="__('admin/collections.filters.sort_latest')" name="sort" :value="$filters['sort']"
+                    :options="collect(['latest', 'posts', 'followers', 'featured'])->mapWithKeys(fn ($sort) => [$sort => __('admin/collections.filters.sort_'.$sort)])->all()" />
                 <div class="flex items-end gap-2">
-                    <x-ui.buttons.pill size="sm" type="submit" btnText="{{ __('admin/collections.filters.apply') }}"></x-ui.buttons.pill>
+                    <x-admin.button type="submit" variant="primary">{{ __('admin/collections.filters.apply') }}</x-admin.button>
                     <a href="{{ route('admin.collections.index') }}" class="inline-flex items-center h-12 px-5 rounded-full text-par-n text-lab-sc hover:text-brand-900">
                         {{ __('admin/collections.filters.clear') }}
                     </a>
@@ -88,11 +55,11 @@
                 <x-table.empty colspan="8"></x-table.empty>
             @endif
         </x-table.tbody>
-    </x-table.table>
+    </x-admin.table>
 
     @unless($collections->isEmpty())
         <div class="mt-4">
-            {{ $collections->onEachSide(1)->withQueryString()->links('pagination.index') }}
+            {{ $collections->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
         </div>
     @endunless
 

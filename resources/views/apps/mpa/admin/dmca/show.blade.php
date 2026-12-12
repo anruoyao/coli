@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title :titleText="__('compliance.dmca_title').' #'.$complaint->id" />
+    <x-admin.title :titleText="__('compliance.dmca_title').' #'.$complaint->id" />
     <x-content width="w-full">
         <a class="underline" href="{{ route('admin.dmca.index') }}">{{ __('compliance.back_to_queue') }}</a>
         <dl class="grid gap-2 mt-4">
@@ -43,6 +43,6 @@
                 </li>
             @endforeach
         </ul>
-        {{ $history->links('pagination.index') }}
+        {{ $history->links('components.admin.pagination') }}
     </x-content>
 @endsection

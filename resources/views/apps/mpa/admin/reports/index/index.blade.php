@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/reports.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/reports.index_title') }}"></x-admin.title>
 
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <x-content><span class="text-lab-sc">Pending</span><strong class="block text-title-3">{{ $pending }}</strong></x-content>
@@ -9,7 +9,7 @@
         <x-content><span class="text-lab-sc">Urgent</span><strong class="block text-title-3">{{ $urgent }}</strong></x-content>
     </div>
 
-	<x-table.table>
+	<x-admin.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.reported_by') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.reason') }}</x-table.th>
@@ -31,11 +31,11 @@
 				<x-table.empty colspan="8"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($reports->isEmpty())
 		<div class="mt-4">
-			{{ $reports->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $reports->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection

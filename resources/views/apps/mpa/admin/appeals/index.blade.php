@@ -1,14 +1,14 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Appeal tickets" />
-    <dl class="admin-queue-summary" aria-label="Appeal ticket counts">
+    <x-admin.title titleText="Appeal tickets" />
+    <dl class="admin-toolbar admin-glass admin-queue-summary" aria-label="Appeal ticket counts">
         <div><dt>Open</dt><dd>{{ (int) $counts->open }}</dd></div>
         <div><dt>Reviewing</dt><dd>{{ (int) $counts->reviewing }}</dd></div>
         <div><dt>Closed</dt><dd>{{ (int) $counts->closed }}</dd></div>
     </dl>
     <x-content width="w-full">
-        <div class="overflow-x-auto"><table class="admin-ops-table">
+        <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Appeal tickets"><table class="admin-ops-table">
             <thead><tr><th>Ticket</th><th>User</th><th>Type</th><th>Status</th><th>Assignee</th><th>Updated</th></tr></thead>
             <tbody>
                 @forelse($tickets as $ticket)
@@ -22,6 +22,6 @@
                 @empty<tr><td colspan="6" class="text-lab-sc">No appeal tickets.</td></tr>@endforelse
             </tbody>
         </table></div>
-        <div class="mt-4">{{ $tickets->links('pagination.index') }}</div>
+        <div class="mt-4">{{ $tickets->links('components.admin.pagination') }}</div>
     </x-content>
 @endsection

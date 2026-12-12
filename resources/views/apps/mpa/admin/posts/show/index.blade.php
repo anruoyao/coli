@@ -2,7 +2,7 @@
 
 @section('pageContent')
 <div x-data="alpineComponent">
-    <x-page-title titleText=" {{ __('admin/posts.show_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/posts.show_title') }}"></x-admin.title>
     @if(!$postData->ad_id)
         @include('admin::operations.enqueue', ['kind' => 'post', 'entry' => $postData])
     @endif

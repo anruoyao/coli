@@ -2,7 +2,7 @@
 
 @section('pageContent')
 	<div class="mb-4">
-		<x-page-title titleText=" {{ __('admin/config.index_title') }}"></x-page-title>
+		<x-admin.title titleText=" {{ __('admin/config.index_title') }}"></x-admin.title>
 	</div>
     <div class="grid grid-cols-1 gap-8">
         <div class="col-span-1">

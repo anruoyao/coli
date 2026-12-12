@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/reports.show_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/reports.show_title') }}"></x-admin.title>
 
 	<div x-data="alpineComponent">
 		<x-sided-content>

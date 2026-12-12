@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Second review" />
+    <x-admin.title titleText="Second review" />
     <x-content width="w-full">
         @forelse($reviews as $review)
             <article class="rounded-xl border border-bord-sc p-4 mb-4">
@@ -20,6 +20,6 @@
                 @endif
             </article>
         @empty<p class="text-lab-sc">No requests are waiting for a second review.</p>@endforelse
-        {{ $reviews->links('pagination.index') }}
+        {{ $reviews->links('components.admin.pagination') }}
     </x-content>
 @endsection

@@ -1,10 +1,10 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/payments.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/payments.index_title') }}"></x-admin.title>
     @include('admin::payments.intents.navigation')
 
-	<x-table.table>
+	<x-admin.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.user') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.amount') }}</x-table.th>
@@ -26,11 +26,11 @@
 				<x-table.empty colspan="9"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($payments->isEmpty())
 		<div class="mt-4">
-			{{ $payments->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $payments->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection

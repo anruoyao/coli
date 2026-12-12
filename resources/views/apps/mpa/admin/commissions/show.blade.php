@@ -1,9 +1,9 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Commission order"></x-page-title>
-    <div class="mb-4"><a href="{{ route('admin.commissions.index') }}">Back to commission orders</a></div>
-    <section class="mb-6 rounded border p-4">
+    <x-admin.title titleText="Commission order"></x-admin.title>
+    <div class="mb-4"><a class="admin-ops-button" href="{{ route('admin.commissions.index') }}">Back to commission orders</a></div>
+    <section class="admin-panel mb-6">
         <dl class="grid grid-cols-2 gap-3">
             <dt>Order</dt><dd>{{ $order->uuid }}</dd>
             <dt>Status</dt><dd>{{ $order->status }}</dd>
@@ -17,7 +17,7 @@
     </section>
     <h2 class="mb-3 text-lg font-semibold">Dispute history</h2>
     @foreach ($order->disputes as $dispute)
-        <article class="mb-4 rounded border p-4">
+        <article class="admin-panel mb-4">
             <p class="mb-2">{{ $dispute->status }} · opened by {{ $dispute->opener?->username }} · {{ $dispute->created_at }}</p>
             <p class="mb-3 whitespace-pre-line">{{ $dispute->reason }}</p>
             @if ($dispute->resolution)<p class="mb-3 whitespace-pre-line">{{ $dispute->resolution }}</p>@endif
@@ -26,12 +26,12 @@
                     <form method="POST" action="{{ route('admin.commissions.resolve', $dispute->id) }}" class="grid gap-3">
                         @csrf
                         <label>Gross amount released to creator in cents
-                            <input class="block w-full" type="number" name="release_amount_cents" min="0" max="{{ $order->amount_cents }}" value="{{ old('release_amount_cents', $order->amount_cents) }}" required>
+                            <input class="admin-ops-input block w-full" type="number" name="release_amount_cents" min="0" max="{{ $order->amount_cents }}" value="{{ old('release_amount_cents', $order->amount_cents) }}" required>
                         </label>
                         <label>Resolution note
-                            <textarea class="block w-full" name="resolution" rows="4" minlength="10" maxlength="5000" required>{{ old('resolution') }}</textarea>
+                            <textarea class="admin-ops-input block w-full" name="resolution" rows="4" minlength="10" maxlength="5000" required>{{ old('resolution') }}</textarea>
                         </label>
-                        <button type="submit" class="w-fit rounded bg-slate-900 px-4 py-2 text-white">Submit resolution</button>
+                        <div><x-admin.button type="submit" variant="primary">Submit resolution</x-admin.button></div>
                     </form>
                 @endcan
             @endif

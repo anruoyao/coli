@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="支付网关状态" />
+    <x-admin.title titleText="支付网关状态" />
     @include('admin::payments.intents.navigation')
     @include('admin::payments.intents.feedback')
 
@@ -21,7 +21,7 @@
         </form>
     @endcan
 
-    <x-table.table>
+    <x-admin.table>
         <x-table.thead>
             <x-table.th>网关</x-table.th><x-table.th>配置</x-table.th><x-table.th>货币</x-table.th>
             <x-table.th>退款</x-table.th><x-table.th>Webhook</x-table.th><x-table.th>最近 Webhook</x-table.th>
@@ -44,5 +44,5 @@
                 </x-table.tr>
             @endforeach
         </x-table.tbody>
-    </x-table.table>
+    </x-admin.table>
 @endsection

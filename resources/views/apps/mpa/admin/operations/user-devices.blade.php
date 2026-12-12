@@ -7,7 +7,7 @@
         @empty<tr><td colspan="4">No devices recorded.</td></tr>@endforelse
     </tbody>
 </table></div>
-<div class="mt-3 mb-6">{{ $rows->links('pagination.index') }}</div>
+<div class="mt-3 mb-6">{{ $rows->links('components.admin.pagination') }}</div>
 <h2 class="font-bold mb-2">Web and app sessions</h2>
 <div class="overflow-x-auto"><table class="admin-ops-table">
     <thead><tr><th>Client</th><th>IP address</th><th>Started</th><th>Last seen</th></tr></thead>
@@ -17,4 +17,4 @@
         @empty<tr><td colspan="4">No sessions recorded.</td></tr>@endforelse
     </tbody>
 </table></div>
-<div class="mt-3">{{ $sessions->links('pagination.index') }}</div>
+<div class="mt-3">{{ $sessions->links('components.admin.pagination') }}</div>

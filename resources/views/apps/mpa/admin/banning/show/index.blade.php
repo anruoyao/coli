@@ -5,7 +5,7 @@
 @endsection
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/ban.show_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/ban.show_title') }}"></x-admin.title>
 
 	<div x-data="alpineComponent">
 		<x-sided-content>

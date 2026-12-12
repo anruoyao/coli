@@ -1,9 +1,8 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="User 360" />
-    <x-content width="w-full">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+    <x-admin.title titleText="User 360">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
             <x-entity.header :avatarUrl="$userData->avatar_url" :name="$userData->name" :caption="'@'.$userData->username.' · #'.$userData->id" />
             <div class="flex gap-3 flex-wrap">
                 <a class="admin-ops-button" href="{{ route('admin.users.index') }}">All users</a>
@@ -11,7 +10,9 @@
                 <a class="admin-ops-button" href="{{ $userData->profile_url }}">Public profile</a>
             </div>
         </div>
-        <dl class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+    </x-admin.title>
+    <x-content width="w-full">
+        <dl class="grid grid-cols-2 md:grid-cols-4 gap-4">
             @foreach(['Type' => $userData->type->label(), 'Status' => $userData->status->value, 'Joined' => $userData->getCreatedAt()->getFormatted(), 'Last active' => ($userData->last_active ? $userData->getLastActive()->getTimeAgo() : '—'), 'Email' => hide_email_address($userData->email), 'Posts' => $userData->posts_count, 'Collections' => $userData->collections_count, 'Followers' => $userData->followers_count] as $label => $value)
                 <div><dt class="text-par-s text-lab-sc">{{ $label }}</dt><dd class="font-medium admin-ops-copy">{{ $value }}</dd></div>
             @endforeach
@@ -31,13 +32,13 @@
             @endunless
         @endcan
     </x-content>
-    <div class="my-4 flex flex-wrap gap-2">
+    <nav class="admin-toolbar admin-glass my-4" aria-label="User 360 sections">
         @foreach(['posts' => 'Works', 'collections' => 'Collections', 'finance' => 'Transactions & withdrawals', 'reports' => 'Reports', 'devices' => 'Devices & logins', 'history' => 'Action history', 'appeals' => 'Appeals'] as $key => $label)
             @if($key !== 'finance' || me()->can('admin.finance.view'))
                 <a href="{{ route('admin.users.overview', ['userId' => $userData->id, 'section' => $key]) }}" class="admin-ops-button {{ $section === $key ? 'text-brand-900' : '' }}" @if($section === $key) aria-current="page" @endif>{{ $label }}</a>
             @endif
         @endforeach
-    </div>
+    </nav>
     <x-content width="w-full">
         @if($section === 'finance')
             @include('admin::operations.user-finance')
@@ -78,7 +79,7 @@
                     @empty<tr><td colspan="{{ count($headings) }}">No records found.</td></tr>@endforelse
                 </tbody>
             </table></div>
-            <div class="mt-4">{{ $rows->links('pagination.index') }}</div>
+            <div class="mt-4">{{ $rows->links('components.admin.pagination') }}</div>
         @endif
     </x-content>
 @endsection

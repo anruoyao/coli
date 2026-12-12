@@ -5,25 +5,67 @@
 @endsection
 
 @section('pageContent')
-    <x-page-title :titleText="__('admin/dashboard.title')" />
+    <x-admin.title :titleText="__('admin/dashboard.title')" :plain="true" />
 
-    <x-content width="w-full">
-        <h2 class="mb-2 font-semibold">Today</h2>
-        <dl class="admin-overview-grid" aria-label="Today's activity">
-            <div><dt>Daily active users</dt><dd>{{ number_format($metrics['today']['dau']) }}</dd><small>Unique accounts active today</small></div>
-            <div><dt>New users</dt><dd>{{ number_format($metrics['today']['new']) }}</dd><small>Registered today</small></div>
-            <div><dt>Posts</dt><dd>{{ number_format($metrics['today']['posts']) }}</dd><small>Active publications created today</small></div>
-            <div><dt>Comments</dt><dd>{{ number_format($metrics['today']['comments']) }}</dd><small>Comments created today</small></div>
-            @can('admin.finance.view')
-                <div><dt>Transaction volume</dt><dd>{{ $metrics['today']['payments'] ? collect($metrics['today']['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') : '0' }}</dd><small>Completed payments initiated today</small></div>
-            @endcan
-            <div><dt>Online now</dt><dd>{{ number_format($metrics['online']['total']) }}</dd><small>Active web and app sessions</small></div>
-        </dl>
-    </x-content>
+    <section class="admin-monitor-hero" data-admin-glass="hero" aria-labelledby="admin-today">
+        <div class="admin-monitor-inner">
+            <h2 id="admin-today">Today</h2>
+            <dl class="admin-monitor-metrics">
+                <div><dt>Daily active users</dt><dd>{{ number_format($metrics['today']['dau']) }}</dd></div>
+                <div><dt>New registrations</dt><dd>{{ number_format($metrics['today']['new']) }}</dd></div>
+                <div><dt>Online now</dt><dd>{{ number_format($metrics['online']['total']) }}</dd></div>
+                @can('admin.finance.view')
+                    <div><dt>Completed payment volume</dt><dd>{{ collect($metrics['today']['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') ?: '0' }}</dd></div>
+                @else
+                    <div><dt>Posts today</dt><dd>{{ number_format($metrics['today']['posts']) }}</dd></div>
+                @endcan
+            </dl>
+        </div>
+    </section>
 
-    <div class="mt-6">
-        <x-content width="w-full">
-            <h2 class="mb-3 font-semibold">Needs attention</h2>
+    <div class="admin-monitor-grid">
+        <section class="admin-panel" aria-labelledby="admin-trends">
+            <div class="admin-section-heading">
+                <h2 id="admin-trends">Daily trends</h2>
+                <div class="admin-segments" data-admin-glass="range" aria-label="Trend period" role="group">
+                    @foreach([7, 30] as $period)
+                        <a href="{{ route('admin.dash.index', ['days' => $period]) }}" @if($days === $period) aria-current="page" @endif>{{ $period }} days</a>
+                    @endforeach
+                </div>
+            </div>
+            <p class="admin-caption">Earlier dates use activity recorded on accounts and sessions.</p>
+            <div class="admin-trend-grid" aria-hidden="true">
+                @foreach(['dau' => 'Daily active users', 'new' => 'New users', 'posts' => 'Posts', 'comments' => 'Comments'] as $key => $label)
+                    @php($max = max(1, ...array_column($metrics['series'], $key)))
+                    <div class="admin-trend-chart">
+                        <div class="admin-trend-label"><h3>{{ $label }}</h3><strong>{{ number_format($metrics['today'][$key]) }}</strong></div>
+                        <div class="admin-trend">
+                            @foreach($metrics['series'] as $date => $row)
+                                <span title="{{ $date }} · {{ $row[$key] }}" style="--bar-height: {{ max(2, $row[$key] / $max * 100) }}%"></span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div data-admin-glass="accordion">
+                <details>
+                    <summary class="text-brand-900">Daily totals by date</summary>
+                    <x-admin.table label="Daily trends by date">
+                        <thead><tr><th scope="col">Date</th><th scope="col">DAU</th><th scope="col">New users</th><th scope="col">Posts</th><th scope="col">Comments</th>@can('admin.finance.view')<th scope="col">Completed volume</th>@endcan</tr></thead>
+                        <tbody>
+                            @foreach(array_reverse($metrics['series'], true) as $date => $row)
+                                <tr><th scope="row">{{ $date }}</th><td>{{ $row['dau'] }}</td><td>{{ $row['new'] }}</td><td>{{ $row['posts'] }}</td><td>{{ $row['comments'] }}</td>
+                                    @can('admin.finance.view')<td>{{ collect($row['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') ?: '0' }}</td>@endcan
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </x-admin.table>
+                </details>
+            </div>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="admin-attention">
+            <h2 id="admin-attention">Needs attention</h2>
             <ul class="admin-attention-list">
                 @foreach([
                     ['Reports', $metrics['moderation']['report'], 'admin.moderation.view', 'admin.moderation.index', ['type' => 'report']],
@@ -32,74 +74,26 @@
                     ['Failed jobs', $metrics['failed'], 'admin.system.view', 'admin.system.index', []],
                 ] as [$label, $value, $permission, $name, $params])
                     @can($permission)
-                        <li>
-                            <a href="{{ route($name, $params) }}{{ $name === 'admin.system.index' ? '#failed-jobs' : '' }}">
-                                <span>{{ $label }}</span>
-                                <strong>{{ $value === null ? 'Unavailable' : number_format($value) }}</strong>
-                            </a>
-                        </li>
+                        <li><a href="{{ route($name, $params) }}{{ $name === 'admin.system.index' ? '#failed-jobs' : '' }}">
+                            <span>{{ $label }}</span><strong>{{ $value === null ? 'Unavailable' : number_format($value) }}</strong><span aria-hidden="true">›</span>
+                        </a></li>
                     @endcan
                 @endforeach
             </ul>
-            <p class="mt-4 text-lab-sc">{{ number_format(array_sum($metrics['moderation'])) }} awaiting moderation · Queue backlog {{ $metrics['backlog'] === null ? 'unavailable' : number_format($metrics['backlog']) }}</p>
-        </x-content>
-    </div>
+            <p class="admin-caption mt-3">{{ number_format(array_sum($metrics['moderation'])) }} awaiting moderation · Queue backlog {{ $metrics['backlog'] === null ? 'unavailable' : number_format($metrics['backlog']) }}</p>
+        </section>
 
-    <div class="mt-6">
-        <x-content width="w-full">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 class="font-semibold">Daily trends</h2>
-                <x-tabs.tabs>
-                    @foreach([7, 30] as $period)
-                        <x-tabs.tab-item :active="$days === $period" :href="route('admin.dash.index', ['days' => $period])" :textLabel="$period.' days'" />
-                    @endforeach
-                </x-tabs.tabs>
-            </div>
-            <p class="mb-4 text-par-s text-lab-sc">Daily activity history builds as users return. Earlier dates use activity recorded on accounts and sessions.</p>
-            <div class="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-                @foreach(['dau' => 'Daily active users', 'new' => 'New users', 'posts' => 'Posts', 'comments' => 'Comments'] as $key => $label)
-                    @php($max = max(1, max(array_column($metrics['series'], $key))))
-                    <div class="rounded-xl border border-bord-sc p-4">
-                        <h3 class="text-par-s font-medium">{{ $label }}</h3>
-                        <div class="admin-trend" aria-label="{{ $label }} over {{ $days }} days">
-                            @foreach($metrics['series'] as $date => $row)
-                                <span title="{{ $date }} · {{ $row[$key] }}" style="--bar-height: {{ max(2, $row[$key] / $max * 100) }}%"></span>
-                            @endforeach
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            <details>
-                <summary class="cursor-pointer text-brand-900">Daily totals by date</summary>
-                <div class="mt-3 overflow-x-auto">
-                    <table class="admin-ops-table">
-                        <thead><tr><th>Date</th><th>DAU</th><th>New users</th><th>Posts</th><th>Comments</th>@can('admin.finance.view')<th>Completed volume</th>@endcan</tr></thead>
-                        <tbody>
-                            @foreach(array_reverse($metrics['series'], true) as $date => $row)
-                                <tr><td>{{ $date }}</td><td>{{ $row['dau'] }}</td><td>{{ $row['new'] }}</td><td>{{ $row['posts'] }}</td><td>{{ $row['comments'] }}</td>
-                                    @can('admin.finance.view')<td>{{ collect($row['payments'])->map(fn ($amount, $currency) => $currency.' '.number_format($amount, 2))->implode(' · ') ?: '0' }}</td>@endcan
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </details>
-        </x-content>
-    </div>
-
-    <div class="mt-6">
-        <x-content width="w-full">
-            <h2 class="mb-2 font-semibold">Registration funnel</h2>
-            <p class="mb-4 text-par-s text-lab-sc">Accounts created in the last {{ $days }} calendar days. Interaction means a reaction or comment from another account on a cohort member’s post.</p>
+        <section class="admin-panel admin-funnel" aria-labelledby="admin-funnel">
+            <h2 id="admin-funnel">Registration funnel</h2>
+            <p class="admin-caption">Accounts created in the last {{ $days }} calendar days. Interaction is a reaction or comment from another account on a cohort member’s post.</p>
             <ol class="admin-funnel-list">
                 @foreach($metrics['cohort'] as $stage => $count)
-                    <li>
-                        <span>{{ $stage }}</span>
-                        <strong>{{ number_format($count) }}</strong>
-                        <span>{{ $metrics['cohort']['Registered'] ? number_format(100 * $count / $metrics['cohort']['Registered'], 1).'%' : '—' }}</span>
+                    @php($share = $metrics['cohort']['Registered'] ? 100 * $count / $metrics['cohort']['Registered'] : null)
+                    <li><span>{{ $stage }}</span><strong>{{ number_format($count) }}</strong><span>{{ $share === null ? '—' : number_format($share, 1).'%' }}</span>
+                        <div class="admin-funnel-track" aria-hidden="true"><span style="width: {{ min(100, $share ?? 0) }}%"></span></div>
                     </li>
                 @endforeach
             </ol>
-        </x-content>
+        </section>
     </div>
 @endsection

@@ -1,6 +1,6 @@
 <section class="my-6 border-t border-bord-tr pt-4">
     <h2 class="mb-2 text-title-2 font-semibold">{{ __('events.entries') }}</h2>
-    <x-table.table>
+    <x-admin.table>
         <x-table.thead>
             <x-table.th>{{ __('events.title') }}</x-table.th>
             <x-table.th>{{ __('events.status') }}</x-table.th>
@@ -42,8 +42,8 @@
                 <x-table.empty :colspan="$editable ? 5 : 4" />
             @endforelse
         </x-table.tbody>
-    </x-table.table>
-    {{ $entries->links('pagination.index') }}
+    </x-admin.table>
+    {{ $entries->links('components.admin.pagination') }}
 </section>
 <section class="my-6 border-t border-bord-tr pt-4">
     <h2 class="mb-2 text-title-2 font-semibold">{{ __('events.judge') }}</h2>

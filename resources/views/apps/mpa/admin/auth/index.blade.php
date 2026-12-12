@@ -1,4 +1,4 @@
-@extends('authLayout::index')
+@extends('adminLayout::auth')
 
 @section('pageContent')
     <div class="block">

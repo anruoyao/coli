@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title :titleText="'#'.$tag->name" />
+    <x-admin.title :titleText="'#'.$tag->name" />
     <p class="text-lab-sc mb-6">{{ __('admin/tags.summary', ['posts' => $tag->posts_count, 'followers' => $tag->followers_count, 'recent' => $recent]) }}</p>
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <x-content>

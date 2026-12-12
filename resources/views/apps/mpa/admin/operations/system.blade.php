@@ -1,13 +1,13 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="System health" />
+    <x-admin.title titleText="System health" />
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
         <x-content width="w-full">
             <h2 class="font-bold mb-3">Cache and Redis</h2>
             <dl class="grid grid-cols-2 gap-3">
-                <dt>Cache ({{ config('cache.default') }})</dt><dd>{{ $cache ? 'Read/write OK' : 'Unavailable' }}</dd>
-                <dt>Redis</dt><dd>{{ $redis ? 'Reachable' : 'Unavailable' }}</dd>
+                <dt>Cache ({{ config('cache.default') }})</dt><dd><span class="admin-badge" data-tone="{{ $cache ? 'success' : 'danger' }}" data-admin-glass="badge">{{ $cache ? 'Read/write OK' : 'Unavailable' }}</span></dd>
+                <dt>Redis</dt><dd><span class="admin-badge" data-tone="{{ $redis ? 'success' : 'danger' }}" data-admin-glass="badge">{{ $redis ? 'Reachable' : 'Unavailable' }}</span></dd>
             </dl>
         </x-content>
         <x-content width="w-full">
@@ -60,7 +60,7 @@
                         @empty<tr><td colspan="4">No failed jobs.</td></tr>@endforelse
                     </tbody>
                 </table></div>
-                <div class="mt-3">{{ $failedJobs->fragment('failed-jobs')->links() }}</div>
+                <div class="mt-3">{{ $failedJobs->fragment('failed-jobs')->links('components.admin.pagination') }}</div>
             @else<p class="text-lab-sc">Failed-job records unavailable for this connection.</p>@endif
         </x-content>
     </div>
@@ -73,6 +73,6 @@
                 @empty<tr><td colspan="4">No webhook deliveries recorded.</td></tr>@endforelse
             </tbody>
         </table></div>
-        <div class="mt-3">{{ $webhooks->fragment('webhook-deliveries')->links() }}</div>
+        <div class="mt-3">{{ $webhooks->fragment('webhook-deliveries')->links('components.admin.pagination') }}</div>
     </x-content>
 @endsection

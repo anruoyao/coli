@@ -16,9 +16,9 @@
         $fields['status'] = array_combine($statuses, array_map(fn ($status) => __('events.'.$status), $statuses));
     @endphp
     <a class="text-brand-900 hover:underline" href="{{ route('admin.events.index') }}">{{ __('events.heading') }}</a>
-    <x-page-title :titleText="$record->exists ? $record->title : __($isContest ? 'events.new_contest' : 'events.new_event')" />
+    <x-admin.title :titleText="$record->exists ? $record->title : __($isContest ? 'events.new_contest' : 'events.new_event')" />
     @include('admin::events.errors')
-    <form method="POST" action="{{ $record->exists ? route($prefix.'update', $record) : route($prefix.'store') }}" class="my-6">
+    <form method="POST" action="{{ $record->exists ? route($prefix.'update', $record) : route($prefix.'store') }}" class="admin-panel my-6">
         @csrf
         @if($record->exists)
             @method('PUT')
@@ -55,7 +55,7 @@
             @endunless
         </fieldset>
         @if($editable)
-            <div class="mt-4"><x-ui.buttons.pill type="submit" :btnText="__('events.save')" /></div>
+            <div class="mt-4"><x-admin.button type="submit" variant="primary">{{ __('events.save') }}</x-admin.button></div>
         @endif
     </form>
 

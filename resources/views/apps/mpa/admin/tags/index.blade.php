@@ -1,28 +1,21 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title :titleText="__('admin/tags.title')" />
-    <dl class="flex flex-wrap gap-x-8 gap-y-3 border-b border-bord-pr pb-4 mb-5">
+    <x-admin.title :titleText="__('admin/tags.title')" />
+    <dl class="admin-panel admin-queue-summary mb-4">
         @foreach($stats as $key => $value)
             <div><dt class="text-par-s text-lab-sc">{{ __('admin/tags.'.$key) }}</dt><dd class="text-title-3 font-semibold tabular-nums">{{ number_format($value) }}</dd></div>
         @endforeach
     </dl>
-    <x-table.table>
+    <x-admin.table>
         <x-slot:filter>
             <form method="GET" action="{{ route('admin.tags.index') }}" class="flex flex-wrap gap-3">
-                <input type="search" name="q" value="{{ $filters['q'] }}" aria-label="{{ __('admin/tags.search') }}" placeholder="{{ __('admin/tags.search') }}" class="h-12 rounded-xl bg-input-pr px-4 text-lab-pr">
-                <select name="status" aria-label="{{ __('admin/tags.status') }}" class="h-12 rounded-xl bg-input-pr px-4 text-lab-pr">
-                    <option value="">{{ __('admin/tags.all_statuses') }}</option>
-                    @foreach(['active', 'banned'] as $status)
-                        <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ __('admin/tags.'.$status) }}</option>
-                    @endforeach
-                </select>
-                <select name="sort" aria-label="{{ __('admin/tags.sort') }}" class="h-12 rounded-xl bg-input-pr px-4 text-lab-pr">
-                    @foreach(['latest', 'posts', 'followers', 'featured', 'name'] as $sort)
-                        <option value="{{ $sort }}" @selected($filters['sort'] === $sort)>{{ __('admin/tags.'.$sort) }}</option>
-                    @endforeach
-                </select>
-                <x-ui.buttons.pill size="sm" type="submit" :btnText="__('admin/tags.apply')" />
+                <x-admin.filter-field :label="__('admin/tags.search')" name="q" type="search" :value="$filters['q']" />
+                <x-admin.filter-field :label="__('admin/tags.status')" name="status" :value="$filters['status']"
+                    :options="['' => __('admin/tags.all_statuses'), 'active' => __('admin/tags.active'), 'banned' => __('admin/tags.banned')]" />
+                <x-admin.filter-field :label="__('admin/tags.sort')" name="sort" :value="$filters['sort']"
+                    :options="collect(['latest', 'posts', 'followers', 'featured', 'name'])->mapWithKeys(fn ($key) => [$key => __('admin/tags.'.$key)])->all()" />
+                <x-admin.button type="submit" variant="primary">{{ __('admin/tags.apply') }}</x-admin.button>
             </form>
         </x-slot:filter>
         <x-table.thead>
@@ -44,6 +37,6 @@
                 <x-table.empty colspan="6" />
             @endforelse
         </x-table.tbody>
-    </x-table.table>
-    <div class="mt-4">{{ $tags->onEachSide(1)->links('pagination.index') }}</div>
+    </x-admin.table>
+    <div class="mt-4">{{ $tags->onEachSide(1)->links('components.admin.pagination') }}</div>
 @endsection

@@ -2,7 +2,7 @@
 
 @section('pageContent')
     <div class="flex items-start justify-between mb-4">
-        <x-page-title titleText="{{ __('admin/marketing.index_title') }}"></x-page-title>
+        <x-admin.title titleText="{{ __('admin/marketing.index_title') }}"></x-admin.title>
         @if(config('notifications.marketing.enabled', false))
             <a href="{{ route('admin.marketing.create') }}" class="inline-block">
                 <x-ui.buttons.pill size="md" btnText="{{ __('admin/marketing.create_button') }}"></x-ui.buttons.pill>
@@ -20,7 +20,7 @@
         </p>
     @endunless
 
-    <x-table.table>
+    <x-admin.table>
         <x-table.thead>
             <x-table.th>{{ __('admin/marketing.table.title') }}</x-table.th>
             <x-table.th>{{ __('admin/marketing.table.target_type') }}</x-table.th>
@@ -76,11 +76,11 @@
                 <x-table.empty colspan="8"></x-table.empty>
             @endif
         </x-table.tbody>
-    </x-table.table>
+    </x-admin.table>
 
     @unless($campaigns->isEmpty())
         <div class="mt-4">
-            {{ $campaigns->onEachSide(1)->withQueryString()->links('pagination.index') }}
+            {{ $campaigns->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
         </div>
     @endunless
 @endsection

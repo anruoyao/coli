@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/storage.show_title') }} ({{ $diskId }})"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/storage.show_title') }} ({{ $diskId }})"></x-admin.title>
 
     <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 gap-4">
         <x-metric.card title="{{ __('admin/storage.metrics.image.title') }}" desc="{{ __('admin/storage.metrics.image.description') }}" value="{{ file_size_format($diskStats['image']['content_size']) }}" iconName="image-01"/>

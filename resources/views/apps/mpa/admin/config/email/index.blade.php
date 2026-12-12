@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/config.email_settings') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/config.email_settings') }}"></x-admin.title>
 
 	<div class="mb-4">
 		<x-tabs.tabs>

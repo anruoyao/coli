@@ -1,16 +1,16 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title :titleText="__('events.heading')" />
+    <x-admin.title :titleText="__('events.heading')" />
     @include('admin::events.errors')
     @foreach([['label' => 'heading', 'new' => 'new_event', 'route' => 'admin.events.', 'items' => $events],
         ['label' => 'contests', 'new' => 'new_contest', 'route' => 'admin.events.contests.', 'items' => $contests]] as $section)
         <section class="my-6">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="admin-toolbar admin-glass justify-between">
                 <h2 class="text-title-2 font-semibold">{{ __('events.'.$section['label']) }}</h2>
-                <a class="text-brand-900 hover:underline" href="{{ route($section['route'].'create') }}">{{ __('events.'.$section['new']) }}</a>
+                <a class="admin-ops-button" href="{{ route($section['route'].'create') }}">{{ __('events.'.$section['new']) }}</a>
             </div>
-            <x-table.table>
+            <x-admin.table>
                 <x-table.thead>
                     <x-table.th>{{ __('events.title') }}</x-table.th>
                     <x-table.th>{{ __('events.status') }}</x-table.th>
@@ -29,8 +29,8 @@
                         <x-table.empty colspan="4" />
                     @endforelse
                 </x-table.tbody>
-            </x-table.table>
-            {{ $section['items']->withQueryString()->links('pagination.index') }}
+            </x-admin.table>
+            {{ $section['items']->withQueryString()->links('components.admin.pagination') }}
         </section>
     @endforeach
 @endsection

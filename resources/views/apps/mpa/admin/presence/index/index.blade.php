@@ -7,7 +7,7 @@
 @endsection
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/presence.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/presence.index_title') }}"></x-admin.title>
 
     <div class="mb-4">
         <x-tabs.tabs>
