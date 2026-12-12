@@ -344,9 +344,14 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .night-work-grid--grid .ds-skeleton { display: block; height: auto; aspect-ratio: 4 / 5; }
     .night-work-grid--list .ds-skeleton { display: block; height: 104px; }
 }
-:is(.night-explore, .night-home) .ds-empty { padding: 32px 16px; border: none; background: var(--ds-bg-0); }
-:is(.night-home, .night-explore) :is(.ds-button, .night-feedback button) { min-height: 44px; }
-:is(.night-home, .night-explore) .night-feedback { justify-content: space-between; margin: 16px; background: var(--ds-surface); }
+.night-page :is(.night-explore, .night-home), .night-page.night-home {
+    .ds-empty { padding: 32px 16px; gap: 8px; border: none; background: var(--ds-bg-0); }
+    .ds-empty h3 { font: 600 17px/24px var(--ds-font-sans); }
+    .ds-empty-icon, .ds-empty-description { color: var(--ds-text-secondary); }
+    .ds-empty .ds-button { margin-top: 8px; }
+    .ds-button { min-width: 44px; min-height: 44px; }
+    .night-feedback { justify-content: space-between; margin: 16px; padding: 8px 12px; background: var(--ds-surface); color: var(--ds-text-primary); }
+}
 
 .feed-count { display: none; }
 .ios-post-actions .feed-comments { width: auto; gap: 4px; }

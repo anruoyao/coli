@@ -16,15 +16,20 @@
                 <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
                 <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
                 <TimelinePublication v-for="post in activePosts" :key="post.hash_id" :postData="post" @delete="handlePostDelete(post)" />
-                <DsEmptyState v-if="!activePosts.length && !globalPinnedPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
+                <DsEmptyState v-if="!activePosts.length && !globalPinnedPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
+                    <template #icon><SvgIcon name="message-circle-02" type="line" classes="size-7" /></template>
                     <RouterLink :to="{ name: 'explore_posts' }" class="ds-button ds-button--secondary">{{ $t('labels.explore') }}</RouterLink>
                 </DsEmptyState>
             </template>
         </template>
         <template v-else>
-            <FeedPlaceholder v-if="guestState.isLoading" />
-            <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
-            <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
+            <FeedPlaceholder v-if="guestState.isLoading || state.isLoading" />
+            <template v-else>
+                <TimelinePublication v-for="post in guestPosts" :key="post.hash_id" :postData="post" />
+                <DsEmptyState v-if="!guestPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
+                    <template #icon><SvgIcon name="message-circle-02" type="line" classes="size-7" /></template>
+                </DsEmptyState>
+            </template>
         </template>
         <div v-if="feedError" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="retryFeed">{{ $t('pages.retry') }}</DsButton></div>
         <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
