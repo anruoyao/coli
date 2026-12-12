@@ -1,6 +1,9 @@
 <script setup>
 import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
+import { useI18n } from 'vue-i18n';
 import { postImage, postText } from './post-preview.js';
+
+const { t, te, locale } = useI18n();
 
 defineProps({
     posts: { type: Array, default: () => [] },
@@ -27,6 +30,13 @@ function title(post) {
     return postText(post) || post.relations?.user?.name || '';
 }
 
+function mediaLabel(post) {
+    if (post.meta?.is_sensitive) return t('labels.sensitive_content.title');
+    if (post.type === 'text') return locale.value.startsWith('zh') ? '文字' : 'Text';
+    const key = `editor.main_menu.${post.type}.title`;
+    return te(key) ? t(key) : t('pages.work');
+}
+
 function authorLabel(post) {
     const user = post.relations.user;
     return `${user.name} · @${user.username}`;
@@ -48,12 +58,16 @@ function authorLabel(post) {
                         width="600" height="750" loading="lazy" decoding="async"
                     >
                     <div v-else class="night-work-text">
-                        <span class="night-eyebrow">{{ $t(post.meta?.is_sensitive ? 'labels.sensitive_content.title' : `labels.media_type_labels.${post.type}`) }}</span>
-                        <p>{{ postText(post).slice(0, 180) || $t('pages.work') }}</p>
+                        <span class="night-eyebrow">{{ mediaLabel(post) }}</span>
+                        <p v-if="view === 'grid'">
+                            <template v-for="(part, index) in fragments(postText(post).slice(0, 180) || $t('pages.work'), query)" :key="index">
+                                <mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template>
+                            </template>
+                        </p>
                     </div>
-                    <span v-if="post.type === 'video'" class="night-media-label">{{ $t('labels.media_type_labels.video') }}</span>
+                    <span v-if="post.type === 'video' && postImage(post)" class="night-media-label">{{ $t('editor.main_menu.video.title') }}</span>
                 </div>
-                <h3 class="night-work-title">
+                <h3 v-if="view === 'list' || postImage(post)" class="night-work-title">
                     <template v-for="(part, index) in fragments(title(post), query)" :key="index">
                         <mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template>
                     </template>

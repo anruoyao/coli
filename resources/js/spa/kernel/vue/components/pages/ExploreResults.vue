@@ -5,12 +5,12 @@ import { useRoute, useRouter } from 'vue-router';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useInfiniteScroll } from '@/kernel/vue/composables/infinite-scroll/index.js';
-import { DsButton, DsEmptyState, DsSkeleton } from '../design/index.js';
+import { DsButton, DsEmptyState } from '../design/index.js';
 import WorkGrid from './WorkGrid.vue';
 
 const route = useRoute();
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const filters = reactive({
     query: String(route.query.q || ''),
     type: String(route.query.type || ''),
@@ -20,16 +20,20 @@ const posts = ref([]);
 const viewMode = ref('grid');
 const typeOptions = computed(() => [
     { value: '', label: t('pages.all_content') },
-    ...['image', 'video', 'text', 'gif', 'audio', 'document', 'poll'].map(type => ({ value: type, label: t(`labels.media_type_labels.${type}`) }))
+    ...['image', 'video', 'text', 'gif', 'audio', 'document', 'poll'].map(type => ({
+        value: type,
+        label: type === 'text' ? (locale.value.startsWith('zh') ? '文字' : 'Text') : t(`editor.main_menu.${type}.title`)
+    }))
 ]);
 const sortOptions = computed(() => [
     { value: 'latest', label: t('pages.latest') },
     { value: 'popular', label: t('pages.popular') }
 ]);
-const viewOptions = [
-    { value: 'grid', label: '网格' },
-    { value: 'list', label: '列表' }
-];
+const viewOptions = computed(() => [
+    { value: 'grid', label: t('tag.grid_view') },
+    { value: 'list', label: t('tag.list_view') }
+]);
+const hasFilters = computed(() => Boolean(filters.query || filters.type || filters.sort !== 'latest'));
 const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref(false);
@@ -117,19 +121,26 @@ onBeforeUnmount(() => {
                 </button>
             </div>
         </form>
-        <div class="night-results-heading" role="status" aria-live="polite">
+        <div v-if="loading || posts.length" class="night-results-heading" role="status" aria-live="polite">
             <h2>{{ $t('pages.results') }}</h2>
             <span>{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
         </div>
-        <div v-if="loading" class="night-work-grid" :class="`night-work-grid--${viewMode}`" :aria-label="$t('pages.loading')">
-            <DsSkeleton v-for="item in 6" :key="item" variant="rect" :label="$t('pages.loading')" />
+        <div v-if="loading" class="night-work-grid" :class="`night-work-grid--${viewMode}`" aria-hidden="true">
+            <div v-for="item in 6" :key="item" class="night-work work-placeholder">
+                <span class="night-work-image ds-skeleton"></span>
+                <span class="ds-skeleton work-placeholder__title"></span>
+                <span class="ds-skeleton work-placeholder__author"></span>
+            </div>
         </div>
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" :view="viewMode" />
-        <DsEmptyState v-else-if="!error" :title="$t('pages.no_results')" :description="$t('pages.no_results_caption')" :action-label="$t('pages.clear_filters')" @action="resetFilters" />
+        <DsEmptyState v-else-if="!error" role="status" :title="$t('pages.no_results')" :description="$t('pages.no_results_caption')"
+            :action-label="hasFilters ? $t('pages.clear_filters') : ''" @action="resetFilters">
+            <template #icon><SvgIcon name="search-lg" classes="size-7" /></template>
+        </DsEmptyState>
         <div v-if="error" class="night-feedback night-feedback--error" role="alert">
             <p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="load(posts.length === 0)">{{ $t('pages.retry') }}</DsButton>
         </div>
-        <div v-else-if="more && !loading" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('pages.load_more') }}</DsButton></div>
+        <div v-else-if="posts.length && more && !loading" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('pages.load_more') }}</DsButton></div>
         <p v-else-if="!loading && posts.length" class="night-end" role="status">{{ $t('pages.end') }}</p>
     </section>
 </template>
