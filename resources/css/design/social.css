@@ -14,7 +14,7 @@
 }
 
 body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
-    --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
+    --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Droid Sans Fallback", "Feed SC", "PingFang TC", "Noto Sans CJK TC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
     font-family: var(--ds-font-sans);
     letter-spacing: 0;
 }
@@ -54,10 +54,10 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
     .ios-desktop-sidebar {
         left: var(--gutter);
         width: var(--nav-width);
-        border-color: var(--ds-border);
-        background: color-mix(in srgb, var(--ds-bg-0) 84%, transparent);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
+        border-right: 1px solid var(--ds-border);
+        background: var(--ds-bg-0);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
         overflow-y: auto;
         scrollbar-width: thin;
     }
@@ -69,7 +69,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
     .ios-desktop-sidebar__inner > :first-child { margin: 0 6px; min-height: var(--bar-height); display: flex; }
     .ios-desktop-sidebar__inner > :first-child a { display: grid; place-items: center; min-width: 44px; height: 44px; }
     .ios-desktop-sidebar__inner > .pl-6 { padding: 0; }
-    .ios-desktop-sidebar__bottom { padding-block: 8px; margin-bottom: 0; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+    .ios-desktop-sidebar__bottom { padding: 8px 0; margin-bottom: 0; gap: 4px; grid-template-columns: minmax(0, 1fr); }
     .ios-desktop-sidebar__bottom > .flex { margin: 0; gap: 0 8px; }
     .ios-desktop-sidebar__bottom a:not(.ios-sidebar-user-card) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-right: 0; }
     .sidebar-account { position: relative; display: flex; align-items: center; min-width: 0; }
@@ -104,7 +104,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
         gap: 0;
         border-color: var(--ds-border);
     }
-    .ios-desktop-global-bar h1 { padding-left: 16px; font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; }
+    .ios-desktop-global-bar h1 { padding-left: 16px; font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ios-desktop-global-bar__actions { grid-area: 1 / 2; gap: 4px; padding: 4px 12px; border-right: 1px solid var(--ds-border); }
     .feed-search {
         grid-area: 1 / 3;
@@ -167,8 +167,8 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
         scrollbar-width: none;
     }
     .night-page--mobile .night-tag-cloud .night-tag-chip, .night-tag-source .night-tag-chip { flex: none; max-width: none; white-space: nowrap; }
-    .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
-    .night-explore-nav a { min-width: 44px; height: 48px; padding: 0 12px; border-radius: 0; font-size: 15px; justify-content: center; }
+    .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; overflow-x: auto; scrollbar-width: none; }
+    .night-explore-nav a { flex: none; min-width: 44px; height: 48px; padding: 0 12px; border-radius: 0; border-bottom: 2px solid transparent; font-size: 15px; justify-content: center; }
     .night-explore-nav a:is(.active, .router-link-active, [aria-current="page"]) { color: var(--ds-text-primary); font-weight: 600; background: transparent; border-bottom-color: var(--ds-accent); }
     .ios-mobile-header__row { min-height: calc(var(--bar-height) - 1px); padding-inline: 16px; }
     .ios-mobile-header__home, .ios-mobile-header__title { font: 600 20px/24px var(--ds-font-sans); }
@@ -375,7 +375,7 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         border-bottom: 1px solid var(--ds-border);
         border-radius: 0;
     }
-    input { min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--ds-border); border-radius: 10px; background: var(--ds-surface); }
+    input { min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--ds-border); border-radius: 10px; background: var(--ds-surface); font: 400 16px/20px var(--ds-font-sans); }
     .explore-types, .explore-display { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
     .explore-display button:nth-child(3) { margin-left: auto; }
     .ios-explore-filters button { flex: none; min-width: 44px; min-height: 44px; padding-inline: 10px; border-radius: 8px; color: var(--ds-text-secondary); }
