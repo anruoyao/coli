@@ -3,7 +3,7 @@
         v-on:drop.prevent="handleFileDrop"
 		v-on:dragenter.prevent="state.isDragging = true"
 		v-on:dragover.prevent="state.isDragging = true">
-        <div v-if="state.isLoading" class="p-5"><DsSkeleton variant="rect" height="160px" :label="$t('cosplay.loading')" /></div>
+        <div v-if="state.isLoading" class="p-5"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
         <form v-else class="block" :aria-busy="state.postSubmitting" v-on:submit.prevent="submitForm">
             <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
             <section class="night-editor-section">
@@ -102,7 +102,6 @@
                     </div>
                 </template>
             </section>
-            <section class="night-editor-section"><h2>{{ $t('pages.archive_section') }}</h2><CosplayArchiveFields v-model="cosplay" :errors="fieldErrors" /></section>
             <div v-if="validationError" class="night-feedback night-feedback--error" role="alert">{{ validationError }}</div>
             <div class="night-editor-actions">
                 <DsButton variant="secondary" :disabled="state.postSubmitting || !!state.postMediaUploadProgress" @click="saveDraft">{{ $t('pages.save_draft') }}</DsButton>
@@ -234,7 +233,6 @@
 <script>
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
-    import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
     import { defineComponent, defineAsyncComponent, onMounted, ref, reactive, computed, nextTick, useId } from 'vue';
     import { PostTypeUtils, PostType } from '@/kernel/enums/post/post.type.js';
 
@@ -406,10 +404,6 @@
                     formData['quoted_post_id'] = postEditorStore.quotedPost.id;
                 }
 
-                if (postEditorStore.cosplay !== undefined) {
-                    formData.cosplay = postEditorStore.cosplay;
-                }
-
                 return formData;
             }
 
@@ -485,10 +479,6 @@
 
             return {
                 draftStatus, draftError, saveDraft, validationError, fieldErrors, contentErrorId,
-                cosplay: computed({
-                    get: () => postEditorStore.cosplay,
-                    set: value => { postEditorStore.cosplay = value; }
-                }),
                 state: state,
                 userData: userData,
                 postData: postData,
@@ -660,7 +650,7 @@
             };
         },
         components: {
-            CosplayArchiveFields, DsButton, DsSkeleton,
+            DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

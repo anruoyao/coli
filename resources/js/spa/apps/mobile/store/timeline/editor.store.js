@@ -6,7 +6,6 @@ const usePostEditorStore = defineStore('mobile_post_editor_store', {
     state: function() {
 		return {
             draftPost: {},
-            cosplay: undefined,
             preservedPostData: {
 
             },
@@ -63,7 +62,6 @@ const usePostEditorStore = defineStore('mobile_post_editor_store', {
             this.draftPost = postData;
         },
         finishEditing: function() {
-            this.cosplay = undefined;
             this.initialType = PostType.TEXT;
             this.mentionName = null;
             this.marks.isSensitive = false;

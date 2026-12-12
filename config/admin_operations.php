@@ -12,10 +12,9 @@ return [
         'finance.manage' => 'Change withdrawal status',
         'posts.manage' => 'Manage publications',
         'collections.manage' => 'Manage collections',
-        'cosplay.manage' => 'Manage cosplay catalog',
         'cache.manage' => 'Reset application caches',
         'system.view' => 'View system health',
         'audit.view' => 'Query and export admin audit logs',
     ],
-    'moderator_defaults' => ['dashboard.view', 'moderation.view', 'moderation.decide', 'collections.manage', 'cosplay.manage'],
+    'moderator_defaults' => ['dashboard.view', 'moderation.view', 'moderation.decide', 'collections.manage'],
 ];

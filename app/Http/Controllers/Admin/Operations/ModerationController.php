@@ -36,7 +36,7 @@ class ModerationController extends Controller
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'max:50'],
-            'items.*' => ['required', 'string', 'distinct', 'regex:/^(report|post|collection|character):[1-9][0-9]{0,17}$/D'],
+            'items.*' => ['required', 'string', 'distinct', 'regex:/^(report|post|collection):[1-9][0-9]{0,17}$/D'],
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'level' => ['required', 'integer', Rule::in(array_keys(ModerationQueue::SEVERITIES))],
             'category' => ['required', Rule::in(array_keys(ModerationQueue::REASONS))],

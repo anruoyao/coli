@@ -13,6 +13,7 @@
     import { defineComponent, computed, reactive, ref, onMounted } from 'vue';
     import { checkTextOverflow } from '@/kernel/helpers/html/index.js';
     
+    import MarkdownHashtagPlugin from '@/kernel/plugins/markdownit/hashtag.plugin.js';
     import MarkdownMentionPlugin from '@/kernel/plugins/markdownit/mention.plugin.js';
     import MarkdownUnderlinePlugin from '@/kernel/plugins/markdownit/underline.plugin.js';
     import MarkdownHighlightPlugin from '@/kernel/plugins/markdownit/highlight.plugin.js';
@@ -33,6 +34,7 @@
                     linkify: true,
                 });
 
+                parser.use(MarkdownHashtagPlugin);
                 parser.use(MarkdownMentionPlugin);
                 parser.use(MarkdownUnderlinePlugin);
                 parser.use(MarkdownHighlightPlugin);

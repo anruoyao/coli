@@ -34,7 +34,7 @@
 					</div>
 				</div>
 	
-                <div v-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('cosplay.error') }}</p><DsButton variant="secondary" @click="fetchComments">{{ $t('cosplay.retry') }}</DsButton></div>
+                <div v-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="fetchComments">{{ $t('pages.retry') }}</DsButton></div>
 				<div v-if="!authStore.isGuest" class="shrink-0 border-t border-t-bord-pr">
 					<CommentEditor v-on:created="handleCommentCreate" v-bind:postId="postData.id"></CommentEditor>
 				</div>

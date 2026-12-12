@@ -16,20 +16,6 @@
 .night-page-heading h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.15; font-weight: 700; letter-spacing: -.035em; margin-block: var(--ds-space-2) var(--ds-space-3); }
 .night-page-heading > p:last-child { color: var(--ds-text-secondary); font-size: var(--ds-font-caption); max-width: 38rem; }
 .night-eyebrow { font-family: var(--ds-font-mono); font-size: .75rem; letter-spacing: .1em; color: var(--ds-accent); }
-.night-hero-grid { display: grid; gap: 2px; }
-.night-hero { position: relative; display: block; overflow: hidden; background: var(--ds-bg-2); min-width: 0; aspect-ratio: 4 / 3; }
-.night-hero:not(:first-child) { display: none; }
-.night-hero img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--ds-duration-slow) var(--ds-ease-standard); }
-.night-hero:hover img { transform: scale(1.025); }
-.night-hero-caption { position: absolute; inset-inline: 0; bottom: 0; padding: var(--ds-space-4); color: #f2f4fa; background: rgb(3 5 12 / 88%); border-top: 1px solid rgb(255 255 255 / 20%); }
-.night-hero-caption h2 { font-size: clamp(1.1rem, 2vw, 1.5rem); line-height: 1.35; font-weight: 600; margin-block: var(--ds-space-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.night-hero-caption .night-eyebrow { color: #61d9df; }
-.night-hero-caption > span:last-child { font-size: .875rem; }
-.night-hero-skeleton { height: 300px; }
-.night-section-links { display: flex; border-block: 1px solid var(--ds-border); }
-.night-section-links a { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4); min-height: 48px; color: var(--ds-text-secondary); font-size: var(--ds-font-caption); }
-.night-section-links a + a { border-inline-start: 1px solid var(--ds-border); }
-.night-section-links a:hover { background: var(--ds-surface-hover); color: var(--ds-accent); }
 .night-feed-tabs { display: flex; border-bottom: 1px solid var(--ds-border); background: var(--ds-bg-0); }
 .night-feed-tabs button { flex: 1; min-height: 48px; padding: var(--ds-space-3); color: var(--ds-text-secondary); border-bottom: 2px solid transparent; cursor: pointer; font-weight: 600; }
 .night-feed-tabs button[aria-pressed="true"] { color: var(--ds-brand); border-bottom-color: var(--ds-brand); }
@@ -63,17 +49,8 @@
 .night-profile-tabs, .night-explore-nav { display: flex; overflow-x: auto; border-bottom: 1px solid var(--ds-border); background: var(--ds-bg-0); }
 .night-profile-tabs a, .night-explore-nav a { flex-shrink: 0; padding: var(--ds-space-3) var(--ds-space-4); min-height: 48px; color: var(--ds-text-secondary); font-size: var(--ds-font-caption); white-space: nowrap; border-bottom: 2px solid transparent; }
 .night-profile-tabs [aria-current="page"], .night-explore-nav [aria-current="page"] { color: var(--ds-brand); border-color: var(--ds-brand); }
-.night-profile-works { padding: var(--ds-space-5) var(--ds-space-4); }
 .night-post .night-post-content { border-block: 1px solid var(--ds-border); }
-.night-post-archive { padding: var(--ds-space-5) var(--ds-space-4); border-bottom: 1px solid var(--ds-border); }
-.night-post-archive h2 { font-size: var(--ds-font-h4); font-weight: 600; }
-.night-archive-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-4); margin-block: var(--ds-space-4); }
-.night-archive-grid dt { color: var(--ds-text-muted); font-size: .75rem; margin-bottom: var(--ds-space-1); }
-.night-archive-grid dd { color: var(--ds-text-primary); font-size: var(--ds-font-caption); }
-.night-archive-grid a { color: var(--ds-brand); text-decoration: underline; text-underline-offset: 4px; }
-.night-credits { border-top: 1px solid var(--ds-border); padding-top: var(--ds-space-4); margin-bottom: var(--ds-space-4); }
-.night-credits li { display: flex; gap: var(--ds-space-4); justify-content: space-between; font-size: var(--ds-font-caption); padding-block: var(--ds-space-2); }
-.night-credits li span:first-child { color: var(--ds-text-muted); }
+.night-post-collection-actions { padding: var(--ds-space-5) var(--ds-space-4); border-bottom: 1px solid var(--ds-border); }
 .night-comment-heading { font-size: var(--ds-font-h4); font-weight: 600; padding: var(--ds-space-5) var(--ds-space-4); border-bottom: 1px solid var(--ds-border); }
 .night-comment-thread { border-bottom: 1px solid var(--ds-border); padding-block: var(--ds-space-2); }
 .night-editor { color: var(--ds-text-primary); background: var(--ds-bg-0); font-family: var(--ds-font-sans); line-height: var(--ds-leading-body); }
@@ -87,11 +64,6 @@
 .night-upload-trigger:hover { border-color: var(--ds-accent); }
 .night-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-3); padding: var(--ds-space-4) var(--ds-space-5); border-top: 1px solid var(--ds-border); }
 .night-editor-status { font-size: var(--ds-font-caption); color: var(--ds-success); }
-.night-editor .night-cosplay-fields { border-radius: var(--ds-radius-sm); background: var(--ds-bg-1); }
-.night-cosplay-fields :is(input, select) { color: var(--ds-text-primary); background: var(--ds-bg-2); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-sm); min-height: 44px; }
-.night-cosplay-fields :is(button, summary) { min-height: 44px; }
-.night-cosplay-fields input[type="checkbox"] { min-height: 20px; width: 20px; height: 20px; accent-color: var(--ds-brand-solid); }
-.night-cosplay-fields [aria-invalid="true"] { border-color: var(--ds-danger); }
 .night-page--mobile .night-profile-tabs { position: sticky; top: 0; z-index: var(--ds-z-sticky); }
 .night-page--mobile .night-feed-tabs { position: sticky; top: 0; z-index: var(--ds-z-sticky); }
 .night-editor--mobile { height: 100dvh; }
@@ -100,20 +72,11 @@
 .night-editor--mobile .night-editor-tools { display: flex; flex-wrap: wrap; transform: none; gap: 2px; }
 @media (min-width: 640px) {
     .night-page--desktop .night-page-heading { padding: var(--ds-space-8) var(--ds-space-6); }
-    .night-page--desktop .night-hero-grid { grid-template-columns: 1.6fr 1fr; }
-    .night-page--desktop .night-hero { display: block; aspect-ratio: auto; min-height: 220px; }
-    .night-page--desktop .night-hero--lead { grid-row: span 2; min-height: 480px; }
-    .night-page--desktop .night-hero:only-child { grid-column: span 2; aspect-ratio: 16 / 10; }
-    .night-page--desktop .night-hero-caption { padding: var(--ds-space-4); }
-    .night-page--desktop .night-hero:not(:first-child) .night-hero-caption h2 { font-size: 1rem; -webkit-line-clamp: 1; }
-    .night-page--desktop .night-hero:not(:first-child) .night-hero-caption .night-eyebrow { display: none; }
     .night-page--desktop .night-work-grid { gap: var(--ds-space-8) var(--ds-space-4); }
-    .night-page--desktop .night-filter-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .night-page--desktop .night-filters { padding-inline: var(--ds-space-6); }
     .night-page--desktop .night-explore > :is(.night-work-grid, .night-results-heading, .night-feedback) { margin-inline: var(--ds-space-6); }
-    .night-page--desktop .night-post-archive { padding: var(--ds-space-6); }
+    .night-page--desktop .night-post-collection-actions { padding: var(--ds-space-6); }
 }
-@media (prefers-reduced-motion: reduce) { .night-hero img { transition: none; } }
 .night-post-content .night-publication-body { display: flex; flex-direction: column; }
 .night-post-content .night-publication-media { order: -1; margin-block: var(--ds-space-3) var(--ds-space-5); }
 .night-page--desktop .night-post-content > .px-4 > .ml-small-avatar { margin-left: 0; padding-left: 0; }
@@ -126,10 +89,7 @@
 .night-editor-actions .ds-button { min-height: 44px; }
 .night-editor-tools { flex-wrap: wrap; }
 .night-editor [role="progressbar"] { color: var(--ds-accent); }
-.night-work-character { font-size: .75rem; color: var(--ds-accent); margin-top: var(--ds-space-2); }
 .night-work-author { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .night-profile-metrics { align-items: center; padding-block: var(--ds-space-3); }
 .night-profile-metrics > button { min-height: 44px; }
 .night-page--mobile .night-profile-header .flex.items-center.gap-3 { padding-bottom: var(--ds-space-4); }
-
-.night-hero-skeleton > span { display: block; height: 100%; }

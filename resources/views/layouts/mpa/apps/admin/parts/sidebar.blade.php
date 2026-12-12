@@ -97,15 +97,6 @@
             text="{{ __('admin/sidebar.collections') }}"/>
             @endcan
 
-            @can('admin.cosplay.manage')
-            <x-sidebar.navlist-item
-                href="{{ route('admin.cosplay.characters.index') }}"
-                iconName="library"
-                iconType="solar"
-                :current="route_is('admin.cosplay.*')"
-                text="{{ __('admin/cosplay.title') }}"/>
-            @endcan
-
             @if(me()->isAdmin() || me()->isRoot())
             <x-sidebar.navlist-item
                 href="{{ route('admin.ads.index') }}"

@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\Events\Admin\User\UserStatusChangedEvent;
 use App\Http\Middleware\UserOnlineMiddleware;
 use App\Models\AdminConfigChangeLog;
-use App\Models\Character;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Wallet\CashoutService;
@@ -34,13 +33,12 @@ class AdminOperationsTest extends TestCase
         $post = Post::create(['user_id' => $author->id, 'type' => 'text', 'status' => 'active', 'content' => 'Pending text', 'moderation_queued_at' => now()]);
         $collection = $author->collections()->create(['title' => 'Pending collection']);
         $collection->forceFill(['moderation_queued_at' => now()])->save();
-        $character = Character::create(['name' => 'Pending character', 'status' => 'draft']);
         $report = $post->reports()->create(['reporter_id' => $reporter->id, 'type' => 'post', 'reason_index' => 3]);
         DB::table('user_activity_days')->insert(['user_id' => $author->id, 'day' => today()->toDateString()]);
 
         $this->get(route('admin.dash.index', ['days' => 30]))->assertOk()->assertSee('Registration funnel');
-        $this->get(route('admin.moderation.index'))->assertOk()->assertSee('Pending character')->assertSee('Pending collection')->assertSee('Pending text');
-        $this->get(route('admin.moderation.index', ['reporter_id' => $reporter->id, 'severity' => 3]))->assertOk()->assertSee('Pending text')->assertDontSee('Pending character');
+        $this->get(route('admin.moderation.index'))->assertOk()->assertSee('Pending collection')->assertSee('Pending text');
+        $this->get(route('admin.moderation.index', ['reporter_id' => $reporter->id, 'severity' => 3]))->assertOk()->assertSee('Pending text')->assertDontSee('Pending collection');
         $this->get(route('admin.moderation.reports', ['post', $post->id]))->assertOk()->assertSee($reporter->username);
         $response = $this->get(route('admin.moderation.export'))->assertOk()->assertDownload('moderation.csv');
         $this->assertStringContainsString('report,'.$report->id, $response->streamedContent());
@@ -55,14 +53,13 @@ class AdminOperationsTest extends TestCase
         $this->get(route('admin.permissions.index'))->assertOk();
         $this->get(route('admin.system.index'))->assertOk()->assertSee('Failed jobs');
 
-        $action = ['items' => ['post:'.$post->id, 'collection:'.$collection->id, 'character:'.$character->id, 'report:'.$report->id],
+        $action = ['items' => ['post:'.$post->id, 'collection:'.$collection->id, 'report:'.$report->id],
             'decision' => 'approve', 'level' => 2, 'category' => 'policy', 'reason' => 'Reviewed together'];
         $this->post(route('admin.moderation.decide'), $action)->assertRedirect();
         $this->assertNull($post->fresh()->moderation_queued_at);
         $this->assertSame('published', $collection->fresh()->status->value);
-        $this->assertSame('active', $character->fresh()->status->value);
         $this->assertSame('processed', $report->fresh()->status->value);
-        $this->assertSame(4, AdminConfigChangeLog::where('config_key', 'moderation')->where('action', 'approve')->count());
+        $this->assertSame(3, AdminConfigChangeLog::where('config_key', 'moderation')->where('action', 'approve')->where('admin_id', $admin->id)->count());
         $this->post(route('admin.moderation.decide'), $action)->assertConflict();
         $this->get(route('admin.audit.index', ['area' => 'moderation']))->assertOk()->assertSee('Reviewed together');
         $export = $this->get(route('admin.audit.export', ['area' => 'moderation']))->assertOk()->assertDownload('admin-audit.csv');

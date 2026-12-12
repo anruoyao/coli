@@ -22,12 +22,7 @@ function fragments(text, query) {
 }
 
 function title(post) {
-    return postText(post) || post.relations?.cosplay_work?.costume_version || post.relations?.user?.name || '';
-}
-
-function characterLabel(post) {
-    const work = post.relations?.cosplay_work;
-    return [work?.character?.name, work?.series?.name].filter(Boolean).join(' · ');
+    return postText(post) || post.relations?.user?.name || '';
 }
 
 function authorLabel(post) {
@@ -47,7 +42,7 @@ function authorLabel(post) {
                     <img
                         v-if="postImage(post)"
                         :src="postImage(post)"
-                        :alt="post.relations?.cosplay_work?.costume_version || post.relations?.user?.name || ''"
+                        :alt="post.relations?.user?.name || ''"
                         width="600" height="750" loading="lazy" decoding="async"
                     >
                     <div v-else class="night-work-text">
@@ -61,11 +56,6 @@ function authorLabel(post) {
                         <mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template>
                     </template>
                 </h3>
-                <p v-if="characterLabel(post)" class="night-work-character">
-                    <template v-for="(part, index) in fragments(characterLabel(post), query)" :key="index">
-                        <mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template>
-                    </template>
-                </p>
             </RouterLink>
             <RouterLink
                 v-if="post.relations?.user?.username"

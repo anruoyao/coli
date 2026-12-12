@@ -47,7 +47,7 @@
             @include('admin::operations.user-devices')
         @else
             @php($headings = match($section) {
-                'posts' => ['Work', 'Character', 'Status', 'Comments', 'Created'],
+                'posts' => ['Post', 'Status', 'Comments', 'Created'],
                 'collections' => ['Collection', 'Status', 'Visibility', 'Posts', 'Created'],
                 'reports' => ['Report', 'Direction', 'Reporter', 'Status', 'Created'],
                 'history' => ['Action', 'Admin', 'Details', 'Created'],
@@ -62,7 +62,7 @@
                                     <td>
                                         @php($title = \Illuminate\Support\Str::limit(strip_tags($row->title ?: $row->content), 110) ?: 'Post #'.$row->id)
                                         @if(me()->can('admin.posts.manage') && $row->status->value === 'active')<a class="text-brand-900 underline" href="{{ route('admin.posts.show', $row->id) }}">{{ $title }}</a>@else{{ $title }}@endif
-                                    </td><td>{{ $row->cosplayWork?->character?->name ?? '—' }}</td><td>{{ $row->status->value }}</td><td>{{ $row->comments_count }}</td><td>{{ $row->created_at?->getFormatted() }}</td>
+                                    </td><td>{{ $row->status->value }}</td><td>{{ $row->comments_count }}</td><td>{{ $row->created_at?->getFormatted() }}</td>
                                     @break
                                 @case('collections')
                                     <td>@can('admin.collections.manage')<a class="text-brand-900 underline" href="{{ route('admin.collections.show', $row->id) }}">{{ $row->title }}</a>@else{{ $row->title }}@endcan</td><td>{{ $row->status->value }}</td><td>{{ $row->visibility->value }}</td><td>{{ $row->posts_count }}</td><td>{{ $row->created_at?->toDateTimeString() }}</td>

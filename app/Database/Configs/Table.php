@@ -23,6 +23,7 @@ class Table
     public const POST_POLLS = 'post_polls';
     public const USERS = 'users';
     public const POSTS = 'posts';
+    // These table names are retained for the historical catalog migrations.
     public const SERIES = 'series';
     public const CHARACTERS = 'characters';
     public const COSPLAY_WORKS = 'cosplay_works';

@@ -1,11 +1,9 @@
 <?php
 
-namespace Tests\Feature\Cosplay;
+namespace Tests\Feature\Explore;
 
 use App\Http\Middleware\UserOnlineMiddleware;
-use App\Models\Character;
 use App\Models\Post;
-use App\Models\Series;
 use App\Models\User;
 use App\Services\Ad\AdFeedInjectionService;
 use App\Services\Profile\ProfilePostService;
@@ -33,52 +31,56 @@ class DiscoveryPresentationTest extends TestCase
     {
         $suffix = Str::lower(Str::random(14));
         $author = $this->author($suffix);
-        $series = Series::create(['name' => "World $suffix"]);
-        $character = Character::create(['name' => "Character $suffix", 'series_id' => $series->id]);
         $older = $this->makePost($author, "Keyword $suffix", ['created_at' => now()->subDay(), 'views_count' => 100]);
         $newer = $this->makePost($author, "Keyword $suffix", ['created_at' => now(), 'views_count' => 1]);
-        $newer->cosplayWork()->create(['character_id' => $character->id, 'series_id' => $series->id]);
         $this->actingAs($author, 'sanctum');
 
         $this->postJson('/api/explore/posts', ['filter' => ['query' => $suffix, 'sort' => 'latest']])
             ->assertOk()->assertJsonPath('data.0.id', $newer->id)->assertJsonPath('data.1.id', $older->id);
         $this->postJson('/api/explore/posts', ['filter' => ['query' => $suffix, 'sort' => 'popular']])
             ->assertOk()->assertJsonPath('data.0.id', $older->id);
-        $this->postJson('/api/explore/posts', ['filter' => ['character_id' => $character->id]])
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.relations.cosplay_work.character.name', $character->name);
-        $this->postJson('/api/explore/posts', ['filter' => ['series_id' => $series->id]])
-            ->assertOk()->assertJsonCount(1, 'data');
         $this->postJson('/api/explore/posts', ['filter' => ['query' => $suffix, 'type' => 'video']])
             ->assertOk()->assertJsonCount(0, 'data');
         $this->postJson('/api/explore/posts', ['filter' => ['sort' => 'invalid']])->assertUnprocessable();
     }
 
-    public function test_works_filter_preserves_profile_paging_and_guest_archive(): void
+    public function test_discovery_finds_complete_unicode_hashtags(): void
     {
         $suffix = Str::lower(Str::random(14));
         $author = $this->author($suffix);
-        $character = Character::create(['name' => "Visible $suffix"]);
-        $legacy = $this->makePost($author, 'Legacy text');
-        $first = $this->makePost($author, 'First work');
-        $second = $this->makePost($author, 'Second work');
-        foreach ([$first, $second] as $post) {
-            $post->cosplayWork()->create(['character_id' => $character->id]);
-        }
+        $tag = '#标签_'.$suffix;
+        $tagged = $this->makePost($author, "制作笔记（{$tag}）");
+        $this->makePost($author, $tag.'_extended');
+        $this->makePost($author, "prefix$tag");
+        $this->makePost($author, substr($tag, 1));
+        $this->actingAs($author, 'sanctum');
+
+        $this->postJson('/api/explore/posts', ['filter' => ['query' => $tag]])
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $tagged->id);
+    }
+
+    public function test_media_filter_preserves_profile_paging_and_guest_posts(): void
+    {
+        $suffix = Str::lower(Str::random(14));
+        $author = $this->author($suffix);
+        $text = $this->makePost($author, 'Text post');
+        $first = $this->makePost($author, 'First image', ['type' => 'image']);
+        $second = $this->makePost($author, 'Second image', ['type' => 'image']);
         config(['post.paginate_per' => 1]);
         $service = app(ProfilePostService::class);
         $query = Post::timelineFormatPosts()->where('user_id', $author->id);
-        $page = $service->page($query, 'works', 0);
+        $page = $service->page($query, 'media', 0);
         $this->assertSame([$second->id], $page['posts']->pluck('id')->all());
         $this->assertTrue($page['meta']['has_more']);
-        $next = $service->page($query, 'works', $page['meta']['next_cursor']);
+        $next = $service->page($query, 'media', $page['meta']['next_cursor']);
         $this->assertSame([$first->id], $next['posts']->pluck('id')->all());
         $this->assertFalse($next['meta']['has_more']);
         $guestPost = GuestContentScope::findById($second->id);
         $data = GuestPostResource::make($guestPost)->resolve(request());
-        $this->assertSame($character->id, $data['relations']['cosplay_work']->resolve(request())['character']['id']);
+        $this->assertSame($second->id, $data['id']);
         $this->actingAs($author, 'sanctum');
-        $this->getJson('/api/profile/profile/posts?'.http_build_query(['id' => $author->id, 'filter' => ['type' => 'works']]))
-            ->assertOk()->assertJsonPath('data.0.id', $second->id)->assertJsonMissing(['id' => $legacy->id]);
+        $this->getJson('/api/profile/profile/posts?'.http_build_query(['id' => $author->id, 'filter' => ['type' => 'media']]))
+            ->assertOk()->assertJsonPath('data.0.id', $second->id)->assertJsonMissing(['id' => $text->id]);
     }
 
     private function author(string $suffix): User

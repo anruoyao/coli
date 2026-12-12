@@ -15,12 +15,10 @@
 
 namespace App\Http\Controllers\Api\User\Timeline;
 
-use App\Actions\Cosplay\SaveCosplayWork;
 use App\Actions\Post\DeletePostAction;
 use App\Enums\Post\PostStatus;
 use App\Events\User\Timeline\PostCreatedEvent;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\User\Timeline\PublishPostRequest;
 use App\Http\Requests\User\Timeline\UpdatePostRequest;
 use App\Http\Resources\User\Morph\LinkSnapshotResource;
 use App\Http\Resources\User\Timeline\Editor\DraftPostResource;
@@ -53,9 +51,9 @@ class PostController extends Controller
         ValidatesPollData,
         ValidatesPostData;
     
-    public function createPost(PublishPostRequest $request, SaveCosplayWork $saveWork)
+    public function createPost(Request $request)
     {
-        $finalPost = $this->savePostTransaction(function () use ($request, $saveWork) {
+        $finalPost = $this->savePostTransaction(function () use ($request) {
             $this->initializePostAndValidateData($request);
             $this->defineAndSetPostStatus();
 
@@ -80,10 +78,6 @@ class PostController extends Controller
             }
 
             $this->draftPost->save();
-            $data = $request->validated();
-            if (array_key_exists('cosplay', $data)) {
-                $saveWork->execute($this->draftPost, $data['cosplay']);
-            }
 
             $post = $this->draftPost->refresh();
             $post->user->increment('publications_count');
@@ -94,14 +88,14 @@ class PostController extends Controller
         event(new PostCreatedEvent($finalPost));
 
         return $this->responseSuccess([
-            'data' => TimelineResource::make($finalPost->load('cosplayWork')),
+            'data' => TimelineResource::make($finalPost),
         ]);
     }
 
-    public function updatePost(UpdatePostRequest $request, Post $post, SaveCosplayWork $saveWork)
+    public function updatePost(UpdatePostRequest $request, Post $post)
     {
         $data = $request->validated();
-        $post = $this->savePostTransaction(function () use ($data, $post, $saveWork) {
+        $post = $this->savePostTransaction(function () use ($data, $post) {
             $post = Post::whereIn('status', [PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO])
                 ->lockForUpdate()->findOrFail($post->id);
             $this->authorize('update', $post);
@@ -116,10 +110,6 @@ class PostController extends Controller
                 }
             }
 
-            if (array_key_exists('cosplay', $data)) {
-                $saveWork->execute($post, $data['cosplay']);
-            }
-
             return $post;
         });
 
@@ -130,7 +120,7 @@ class PostController extends Controller
             }
         }
 
-        return $this->responseSuccess(['data' => TimelineResource::make($post->load('cosplayWork'))]);
+        return $this->responseSuccess(['data' => TimelineResource::make($post)]);
     }
 
     private function savePostTransaction(callable $save): Post
