@@ -13,7 +13,7 @@
             </div>
             <div class="ios-story-rail ios-glass"><StoriesFeed /></div>
 
-            <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton class="ios-feed-skeleton" v-for="item in 3" :key="item" /></template>
+            <FeedPlaceholder v-if="state.isLoading || state.isRecommendLoading" />
             <template v-else>
                 <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
                 <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
@@ -27,7 +27,7 @@
             </template>
         </template>
         <template v-else>
-            <TimelinePublicationSkeleton class="ios-feed-skeleton" v-if="guestState.isLoading" />
+            <FeedPlaceholder v-if="guestState.isLoading" />
             <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
             <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
         </template>
@@ -55,7 +55,7 @@
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
     import TimelinePublication from '@M/components/timeline/feed/TimelinePublication.vue';
-    import TimelinePublicationSkeleton from '@M/components/timeline/feed/TimelinePublicationSkeleton.vue';
+    import FeedPlaceholder from '@/kernel/vue/components/timeline/FeedPlaceholder.vue';
     import TimelineContainer from '@M/components/timeline/feed/TimelineContainer.vue';
     import StoriesFeed from '@M/components/stories/feed/StoriesFeed.vue';
     import FollowRecommendation from '@M/components/recommend/follow/FollowRecommendation.vue';
@@ -361,7 +361,7 @@
         components: {
             DsButton, DsEmptyState, GlassTabs, PublicationEditorTrigger,
             TimelinePublication: TimelinePublication,
-            TimelinePublicationSkeleton: TimelinePublicationSkeleton,
+            FeedPlaceholder,
             TimelineContainer: TimelineContainer,
             StoriesFeed: StoriesFeed,
             FollowRecommendation: FollowRecommendation,

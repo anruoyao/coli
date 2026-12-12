@@ -1,6 +1,7 @@
 <template>
-    <template v-if="appLoading">
-        <div class="flex-center w-screen h-screen relative">
+    <template v-if="appLoading || !$route.matched.length">
+        <SocialStart v-if="socialEntry" />
+        <div v-else class="flex-center w-screen h-screen relative">
             <span class="absolute top-6 left-6 text-par-m text-lab-pr">{{ $t('labels.hi_there') }}</span>
             <span class="absolute top-6 right-6 text-par-m text-lab-pr">{{ $t('labels.one_moment') }}...</span>
             <div class="inline-block w-16">
@@ -8,7 +9,7 @@
             </div>
         </div>
         <InstallPrompt></InstallPrompt>
-</template>
+    </template>
     <template v-else>
         <ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
 
@@ -32,6 +33,7 @@
 
 <script>
     import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
+    import SocialStart from '@/kernel/vue/components/timeline/SocialStart.vue';
     import { defineComponent, computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { useAppStore } from '@D/store/app/app.store.js';
@@ -150,6 +152,7 @@
             });
 
             return {
+                socialEntry: /^\/(?:home\/?|explore(?:\/.*)?)?$/.test(window.location.pathname),
                 appLoading: appLoading,
                 appStore: appStore,
                 isMainLayout: computed(() => {
@@ -171,6 +174,7 @@
         },
         components: {
             InstallPrompt,
+            SocialStart,
             UserBlockedOverlay: UserBlockedOverlay,
             MaintenanceOverlay: MaintenanceOverlay,
             GuestAuthModal: GuestAuthModal,

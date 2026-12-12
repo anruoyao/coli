@@ -12,7 +12,7 @@
                 <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip" :aria-pressed="recommendationSource === source" :disabled="state.isLoading || state.isRecommendLoading || state.isLoadingContent || state.isUpdating" @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
             </div>
             <div class="ios-story-rail ios-glass"><StoriesFeed /></div>
-            <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton class="ios-feed-skeleton" v-for="item in 3" :key="item" /></template>
+            <FeedPlaceholder v-if="state.isLoading || state.isRecommendLoading" />
             <template v-else>
                 <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
                 <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
@@ -23,7 +23,7 @@
             </template>
         </template>
         <template v-else>
-            <TimelinePublicationSkeleton class="ios-feed-skeleton" v-if="guestState.isLoading" />
+            <FeedPlaceholder v-if="guestState.isLoading" />
             <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
             <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
         </template>
@@ -52,7 +52,7 @@
 
     import StoriesFeed from '@D/components/stories/feed/StoriesFeed.vue';
     import TimelinePublication from '@D/components/timeline/feed/TimelinePublication.vue';
-    import TimelinePublicationSkeleton from '@D/components/timeline/feed/TimelinePublicationSkeleton.vue';
+    import FeedPlaceholder from '@/kernel/vue/components/timeline/FeedPlaceholder.vue';
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
@@ -356,7 +356,7 @@
             DsButton, DsEmptyState, GlassTabs, PublicationEditorTrigger,
             StoriesFeed: StoriesFeed,
             TimelinePublication: TimelinePublication,
-            TimelinePublicationSkeleton: TimelinePublicationSkeleton,
+            FeedPlaceholder,
             TimelineContainer: TimelineContainer,
             ScrollTopButton: ScrollTopButton,
             HomeHeader: HomeHeader,

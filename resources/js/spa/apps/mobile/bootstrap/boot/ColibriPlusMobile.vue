@@ -1,12 +1,13 @@
 <template>
-	<template v-if="appLoading">
-		<div class="fixed inset-0 z-100 bg-bg-pr flex-center">
+	<template v-if="appLoading || !$route.matched.length">
+		<SocialStart v-if="socialEntry" />
+		<div v-else class="fixed inset-0 z-100 bg-bg-pr flex-center">
             <div class="inline-block w-10">
                 <img v-bind:src="$embedder('assets.logos.url')" alt="Logo" class="w-full">
             </div>
         </div>
 	    <InstallPrompt></InstallPrompt>
-</template>
+	</template>
 	<template v-else>
 		<ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
 
@@ -24,6 +25,7 @@
 
 <script>
 	import { defineComponent, computed, ref, onMounted } from 'vue';
+	import SocialStart from '@/kernel/vue/components/timeline/SocialStart.vue';
 	import { useAppStore } from '@M/store/app/app.store.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
 	import { useRoute } from 'vue-router';
@@ -126,6 +128,7 @@
 		});
 
 		return {
+				socialEntry: /^\/(?:home\/?|explore(?:\/.*)?)?$/.test(window.location.pathname),
 				appLoading: appLoading,
 				appStore: appStore,
 				isMainLayout: computed(() => {
@@ -143,6 +146,7 @@
 			};
 		},
 		components: {
+			SocialStart,
 			UserBlockedOverlay: UserBlockedOverlay,
 			MaintenanceOverlay: MaintenanceOverlay,
 			GuestAuthSheet: GuestAuthSheet,
