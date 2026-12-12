@@ -30,6 +30,7 @@ use App\Http\Resources\User\User\UserPreviewResource;
 use App\Http\Resources\User\TagResource;
 use App\Http\Resources\User\Morph\LinkSnapshotResource;
 use App\Http\Resources\User\Timeline\ReactionCollection;
+use App\Enums\Post\PostLicense;
 
 class TimelineResource extends JsonResource
 {
@@ -50,6 +51,13 @@ class TimelineResource extends JsonResource
             'text_language' => $this->text_language,
             'hash_id' => $this->hash_id,
             'content_rating' => $this->content_rating?->value ?? 'general',
+            'status' => $this->status?->value,
+            'license' => $this->license,
+            'license_label' => $this->license ? PostLicense::tryFrom($this->license)?->label() : null,
+            'license_description' => $this->license ? PostLicense::tryFrom($this->license)?->description() : null,
+            'shot_metadata' => $this->shot_metadata,
+            'scheduled_at' => $this->scheduled_at?->toIso8601String(),
+            'published_at' => $this->published_at?->toIso8601String(),
             'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
             'is_ad' => $isAdPost,
             'collections' => CollectionReferenceResource::collection($this->relationLoaded('collections') ? $this->collections : []),

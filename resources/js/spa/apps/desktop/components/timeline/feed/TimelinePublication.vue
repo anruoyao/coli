@@ -51,6 +51,7 @@
                     </template>
                     <PostComplianceBadges class="mb-3" :rating="postData.content_rating"
                         :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
+                    <PostMetadataPanel :post-data="postData" />
                     <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3" />
                     <div class="night-publication-media overflow-hidden mb-2" v-else-if="postHasMedia">
                         <template v-if="PostTypeUtils.isImage(postData.type)">
@@ -249,6 +250,7 @@
     import DropdownReactions from '@D/components/general/dropdowns/parts/DropdownReactions.vue';
     import ViewsCounter from '@/kernel/vue/components/general/counters/ViewsCounter.vue';
     import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
+    import PostMetadataPanel from '@/kernel/vue/components/posts/PostMetadataPanel.vue';
     import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
     import PrimaryIconButton from '@D/components/inter-ui/buttons/PrimaryIconButton.vue';
     import TextTranslateButton from '@D/components/inter-ui/buttons/TextTranslateButton.vue';
@@ -529,6 +531,7 @@
             DropdownMenuItem: DropdownMenuItem,
             DropdownReactions: DropdownReactions,
             PostComplianceBadges,
+            PostMetadataPanel,
             AgeLockedPost,
             PrimaryIconButton: PrimaryIconButton,
             TextTranslateButton: TextTranslateButton,

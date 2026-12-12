@@ -46,16 +46,30 @@ class ImageUploadService extends AbstractUploadService
     public function watermark(): self
     {
         try {
-            if(config('brand.images_watermark_enabled')) {
-                $this->image = $this->image->place(public_path(config('assets.watermark.local_path')), config('assets.watermark.image.position'), config('assets.watermark.image.padding'), config('assets.watermark.image.padding'));
+            $watermark = config('media.watermark', []);
+
+            if (! ($watermark['enabled'] ?? false) || ! config('brand.images_watermark_enabled', true)) {
+                return $this;
             }
 
-            return $this;
+            $path = public_path($watermark['path'] ?? config('assets.watermark.local_path'));
+            if (! is_file($path)) {
+                return $this;
+            }
+
+            $padding = (int) ($watermark['padding'] ?? config('assets.watermark.image.padding', 30));
+            $this->image = $this->image->place(
+                $path,
+                $watermark['position'] ?? config('assets.watermark.image.position', 'bottom-right'),
+                $padding,
+                $padding,
+                max(0, min(100, (int) ($watermark['opacity'] ?? 100)))
+            );
+        } catch (Exception $e) {
+            // Watermark processing is best effort. The original image still uploads.
         }
 
-        catch(Exception $e) {
-            return $this;
-        }
+        return $this;
     }
 
     public function compress(int $rate = 70): self
