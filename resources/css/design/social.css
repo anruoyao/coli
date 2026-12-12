@@ -13,7 +13,7 @@
     unicode-range: U+2600-27BF, U+1F000-1FAFF;
 }
 
-body:has(.social-start, .night-home, .night-explore-nav) {
+body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
     font-family: var(--ds-font-sans);
     letter-spacing: 0;
@@ -254,6 +254,11 @@ html:has(.night-home, .night-explore-nav) {
 html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-inset-top)); }
 @media (max-width: 639px) {
     body:has(.night-home) .feed-scroll-top { bottom: calc(72px + env(safe-area-inset-bottom)); }
+    :is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-search-page) {
+        .ios-desktop-sidebar, .ios-desktop-global-bar, .ios-mobile-tabbar { display: none; }
+        .ios-desktop-app { margin: 0 !important; }
+        .ios-mobile-content, .ios-desktop-app__body { padding: 0; }
+    }
 }
 
 #colibriplus-desktop-app:not([data-v-app])::before,

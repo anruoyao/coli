@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { GlassCheckbox, GlassSearch, GlassSelect, GlassTabs } from '@thegw/liquidglass-vue';
+import { GlassSearch, GlassTabs } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
 const route = useRoute();
@@ -259,9 +259,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <main class="night-page night-search-page">
+    <main class="night-page night-search-page" @keydown.esc="closeSearch">
         <header class="search-header">
-            <button type="button" class="search-close" :aria-label="$t('pages.search_close')" @click="closeSearch">←</button>
+            <button type="button" class="search-close" :aria-label="$t('pages.search_close')" @click="closeSearch"><SvgIcon name="chevron-left" classes="size-5" /></button>
             <form class="search-form" role="search" @submit.prevent="submitSearch">
                 <GlassSearch
                     :model-value="filters.query"
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
                     @update:model-value="setQuery"
                     @select="useSearchTerm"
                 />
-                <button v-if="filters.query" type="button" class="search-clear" aria-label="Clear search" @click="clearQuery">×</button>
+                <button v-if="filters.query" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
                 <button type="submit" class="search-submit">{{ $t('labels.search') }}</button>
             </form>
         </header>
@@ -291,10 +291,16 @@ onBeforeUnmount(() => {
         </div>
 
         <section class="search-controls" :aria-label="$t('pages.search_filters')">
-            <GlassSelect v-model="filters.time" :label="$t('pages.search_time')" :options="timeOptions" />
-            <GlassSelect v-model="filters.engagement" :label="$t('pages.search_engagement')" :options="engagementOptions" />
-            <GlassSelect v-model="filters.sort" :label="$t('pages.sort')" :options="sortOptions" />
-            <GlassCheckbox v-model="filters.nsfw" :label="$t('pages.search_include_nsfw')" class="search-nsfw" />
+            <select v-model="filters.time" :aria-label="$t('pages.search_time')">
+                <option v-for="option in timeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <select v-model="filters.engagement" :aria-label="$t('pages.search_engagement')">
+                <option v-for="option in engagementOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <select v-model="filters.sort" :aria-label="$t('pages.sort')">
+                <option v-for="option in sortOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <label class="search-nsfw"><input type="checkbox" v-model="filters.nsfw">{{ $t('pages.search_include_nsfw') }}</label>
         </section>
 
         <p v-if="queryTooShort" class="search-feedback" role="status">{{ $t('pages.search_minimum') }}</p>
@@ -318,7 +324,10 @@ onBeforeUnmount(() => {
                 <article v-for="item in group.items" :key="`${item.type}-${item.id}`" class="search-result">
                     <RouterLink :to="item.url" class="search-result-link">
                         <img v-if="item.cover || item.avatar_url" :src="item.cover || item.avatar_url" :alt="''" class="search-result-image" loading="lazy" decoding="async" width="80" height="80">
-                        <div v-else class="search-result-image search-result-image--empty"><span v-if="item.type === 'tags'">#</span><span v-else-if="item.type === 'collections'">▤</span><SvgIcon v-else type="solid" name="search-lg" classes="size-icon-small"></SvgIcon></div>
+                        <div v-else class="search-result-image search-result-image--empty">
+                            <SvgIcon v-if="item.type === 'collections'" type="line" name="folder-code" classes="size-6" />
+                            <SvgIcon v-else :name="item.type === 'tags' ? 'hash-02' : 'search-lg'" classes="size-6" />
+                        </div>
                         <div class="search-result-copy">
                             <span class="search-result-type">{{ typeLabel(item.type) }}</span>
                             <h3><template v-for="(part, index) in fragments(item.title)" :key="index"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></h3>
@@ -339,7 +348,7 @@ onBeforeUnmount(() => {
         <div v-if="error" class="search-error" role="alert">
             <p>{{ $t('pages.error') }}</p><button type="button" @click="load(results.length === 0)">{{ $t('pages.retry') }}</button>
         </div>
-        <div v-if="hasMore && !loading" class="search-load-more">
+        <div v-if="hasMore && !loading && !error" class="search-load-more">
             <button type="button" :disabled="loadingMore" @click="load()">{{ loadingMore ? $t('pages.loading') : $t('pages.load_more') }}</button>
         </div>
     </main>
@@ -347,7 +356,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .night-search-page { width: 100%; max-width: 1100px; min-height: 100%; margin-inline: auto; padding-bottom: max(var(--ds-space-12), env(safe-area-inset-bottom)); }
-.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: color-mix(in srgb, var(--ds-surface) 84%, transparent); border-bottom: 1px solid var(--ios-glass-edge); backdrop-filter: blur(16px) saturate(1.15); }
+.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: var(--ds-bg-0); border-bottom: 1px solid var(--ds-border); }
+.search-header button { display: grid; place-items: center; min-width: 44px; }
 .search-close { width: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 12px; color: var(--ds-text-secondary); font-size: 24px; cursor: pointer; }
 .search-form { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; }
 .search-glass-control { flex: 1; min-width: 0; }
@@ -358,14 +368,16 @@ onBeforeUnmount(() => {
 .search-tabs { flex: 1; min-width: 0; overflow-x: auto; }
 .search-tabs :deep(button) { min-width: 64px; min-height: 44px; }
 .search-explore-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ds-accent); white-space: nowrap; }
-.search-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--ds-border); }
-.search-controls :deep([data-glass-host]) { min-height: 44px; }
-.search-nsfw { margin-left: auto; }
+.search-controls { display: flex; align-items: center; overflow-x: auto; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ds-border); }
+.search-controls > * { flex: none; min-height: 44px; white-space: nowrap; }
+.search-controls select { padding: 0 8px; background: var(--ds-surface); color: var(--ds-text-primary); border: 1px solid var(--ds-border); border-radius: 8px; }
+.search-nsfw { display: flex; gap: 8px; align-items: center; margin-left: auto; cursor: pointer; }
+.search-nsfw input { appearance: auto; width: 18px; height: 18px; accent-color: var(--ds-accent); }
 .search-recent { padding: 20px 24px; border-bottom: 1px solid var(--ds-border); }
 .search-recent > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .search-recent h2, .search-results-heading h1 { font-weight: 650; }
 .search-recent > div button { min-height: 44px; color: var(--ds-accent); font-size: var(--ds-font-caption); }
-.search-recent-chip { min-height: 40px; margin: 0 8px 8px 0; padding: 0 14px; color: var(--ds-text-secondary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); border-radius: 12px; }
+.search-recent-chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; margin: 0 8px 8px 0; padding: 0 14px; color: var(--ds-text-secondary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); border-radius: 8px; }
 .search-feedback { padding: 8px 24px; color: var(--ds-danger); font-size: var(--ds-font-caption); }
 .search-results-heading { display: flex; justify-content: space-between; align-items: baseline; padding: 24px 24px 12px; }
 .search-results-heading span { color: var(--ds-text-muted); font-size: var(--ds-font-caption); }
@@ -383,9 +395,9 @@ onBeforeUnmount(() => {
 .search-result-copy small { display: inline-block; margin-top: 4px; margin-right: 8px; color: var(--ds-text-secondary); font-size: var(--ds-font-caption); }
 .search-result-copy mark { color: var(--ds-accent); background: var(--ds-accent-subtle); }
 .search-skeleton { display: flex; align-items: center; gap: 16px; min-height: 112px; margin: 0 24px; border-bottom: 1px solid var(--ds-border); }
-.search-skeleton > span { width: 80px; height: 80px; flex: 0 0 80px; background: var(--ds-bg-2); border-radius: 12px; animation: search-pulse 1.2s ease-in-out infinite; }
+.search-skeleton > span { width: 80px; height: 80px; flex: 0 0 80px; background: var(--ds-bg-2); border-radius: 12px; animation: search-pulse 1.2s ease-in-out; }
 .search-skeleton > div { display: grid; flex: 1; gap: 12px; }
-.search-skeleton i { height: 12px; background: var(--ds-bg-2); border-radius: 4px; animation: search-pulse 1.2s ease-in-out infinite; }
+.search-skeleton i { height: 12px; background: var(--ds-bg-2); border-radius: 4px; animation: search-pulse 1.2s ease-in-out; }
 .search-skeleton i:last-child { width: 65%; }
 .search-empty { display: grid; justify-items: center; padding: 64px 24px; color: var(--ds-text-secondary); text-align: center; }
 .search-empty > span { margin-bottom: 12px; color: var(--ds-accent); }
@@ -396,21 +408,19 @@ onBeforeUnmount(() => {
 .search-load-more button:disabled { opacity: .6; cursor: wait; }
 @keyframes search-pulse { 50% { opacity: .45; } }
 @media (max-width: 639px) {
-    .night-search-page { max-width: none; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
-    .search-header { gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+    .night-search-page { max-width: none; min-height: 100dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .search-header { gap: 4px; padding: calc(2px + env(safe-area-inset-top)) 16px 2px; }
     .search-close { flex-basis: 44px; }
     .search-form { gap: 4px; }
-    .search-glass-control :deep([data-glass-host]) { min-height: 44px; }
+    .search-glass-control :deep([data-glass-host]), .search-glass-control :deep(input) { min-height: 44px; height: 44px; font-size: 16px; }
     .search-submit { padding-inline: 10px; font-size: var(--ds-font-caption); }
-    .search-filter-bar { gap: 4px; padding: 8px 12px 0; }
+    .search-filter-bar { gap: 4px; padding: 8px 16px 0; }
     .search-tabs { min-width: 0; }
     .search-explore-link { padding-inline: 8px; }
-    .search-controls { gap: 8px; padding: 12px; }
-    .search-controls :deep([data-glass-host]) { flex: 1 1 28%; min-width: 0; }
-    .search-nsfw { flex-basis: 100%; margin-left: 0; }
+    .search-controls { gap: 8px; padding: 8px 16px; scrollbar-width: none; }
     .search-recent { padding: 16px; }
     .search-results-heading { padding: 16px 16px 8px; }
-    .search-group { padding-inline: 12px; }
+    .search-group { padding-inline: 16px; }
     .search-result-link { gap: 12px; min-height: 96px; padding: 8px; }
     .search-result-image { width: 68px; height: 68px; flex-basis: 68px; }
     .search-skeleton { min-height: 96px; margin-inline: 16px; }
