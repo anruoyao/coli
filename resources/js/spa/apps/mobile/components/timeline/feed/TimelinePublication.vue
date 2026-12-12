@@ -102,8 +102,8 @@
                                 </span>
                             </div>
                         </div>
-                        <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta.activity.bookmarked ? 'solid' : 'line'"
-                            :aria-pressed="postData.meta.activity.bookmarked" :aria-label="$t(postData.meta.activity.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                        <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
+                            :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                             @click.stop="bookmarkPost" />
                         <div class="ios-post-views shrink-0 ml-auto">
                             <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
@@ -155,8 +155,8 @@
                     v-bind:textLabel="$t('collection.add_to_collection')"></ActionSheetItem>
                     <ActionSheetItem
                         v-on:click="bookmarkPost"
-                        v-bind:iconName="postData.meta.activity.bookmarked ? 'bookmark-minus' : 'bookmark'"
-                    v-bind:textLabel="postData.meta.activity.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></ActionSheetItem>
+                        v-bind:iconName="postData.meta?.activity?.bookmarked ? 'bookmark-minus' : 'bookmark'"
+                    v-bind:textLabel="postData.meta?.activity?.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></ActionSheetItem>
                 </ActionSheetGroup>
             </div>
             <div class="mb-4">

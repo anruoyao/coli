@@ -149,8 +149,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta.activity.bookmarked ? 'solid' : 'line'"
-                                :aria-pressed="postData.meta.activity.bookmarked" :aria-label="$t(postData.meta.activity.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                            <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
+                                :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                                 @click.stop="bookmarkPost" />
                             <div class="ios-post-views shrink-0">
                                 <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
@@ -201,8 +201,8 @@
                             v-bind:textLabel="$t('collection.add_to_collection')"></DropdownMenuItem>
                         <DropdownMenuItem
                             v-on:click="bookmarkPost"
-                            v-bind:iconName="postData.meta.activity.bookmarked ? 'bookmark-minus' : 'bookmark'"
-                        v-bind:textLabel="postData.meta.activity.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></DropdownMenuItem>
+                            v-bind:iconName="postData.meta?.activity?.bookmarked ? 'bookmark-minus' : 'bookmark'"
+                        v-bind:textLabel="postData.meta?.activity?.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></DropdownMenuItem>
 
                         <DropdownMenuItem v-if="postData.meta.permissions.can_pin" v-on:click="toggleProfilePin"
                             v-bind:disabled="pinPending[postData.id]" iconName="pin-02"
