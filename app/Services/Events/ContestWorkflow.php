@@ -2,6 +2,7 @@
 
 namespace App\Services\Events;
 
+use App\Events\Contests\ContestResultsChanged;
 use App\Models\Contest;
 use App\Models\ContestEntry;
 use App\Models\Post;
@@ -57,6 +58,9 @@ class ContestWorkflow
 
             $entry->public_votes = $entry->votes()->count();
             $entry->save();
+            if ($entry->wasChanged('public_votes')) {
+                ContestResultsChanged::dispatch($contest->slug);
+            }
 
             return $entry->public_votes;
         }, 3);
@@ -70,6 +74,7 @@ class ContestWorkflow
             $this->validate($contest->acceptsScores(), 'score', 'scores_closed');
             $entry = $this->eligibleEntry($contest, $judge, $entryId);
             $entry->scores()->updateOrCreate(['judge_id' => $judge->id], $data);
+            ContestResultsChanged::dispatch($contest->slug);
         }, 3);
     }
 
@@ -132,6 +137,7 @@ class ContestWorkflow
                 }
             }
             $contest->update(['status' => 'completed']);
+            ContestResultsChanged::dispatch($contest->slug);
             AdminAudit::record('events', 'settle_contest', 'contest', $contest->id, [
                 'ranked_entries' => $ranked->count(), 'judge_weight' => $contest->judge_weight,
             ]);
