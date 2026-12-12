@@ -1,24 +1,14 @@
 <template>
-	<TimelineContainer>
-		<div class="sticky top-0 popup-background-tr z-10">
-			<div class="px-4 pt-4">
-				<QuickSearch v-on:cancel="handleSearchCancel" v-model.lazy="peopleSearchQuery" v-bind:placeholder="$t('labels.search')"></QuickSearch>
-			</div>
-			<ContentTabs v-bind:cols="2">
-				<TabsLink v-bind:link="{ name: 'explore_posts' }">
-					{{ $t('labels.posts') }}
-				</TabsLink>
-				<TabsLink v-bind:link="{ name: 'explore_people' }">
-					{{ $t('labels.people') }}
-				</TabsLink>
-			</ContentTabs>
-			<Border></Border>
+	<TimelineContainer class="explore-people">
+		<div class="people-search" role="search">
+			<QuickSearch v-on:cancel="handleSearchCancel" v-model.lazy="peopleSearchQuery" v-bind:placeholder="$t('labels.search')"></QuickSearch>
 		</div>
 		<template v-if="state.isLoading">
 			<PeopleListItemSkeleton v-for="i in 15" v-bind:key="i"></PeopleListItemSkeleton>
 		</template>
 		<template v-else-if="state.isEmpty">
-			<div class="py-32">
+			<div class="people-empty" role="status">
+				<SvgIcon name="users-03" type="line" classes="size-8" />
 				<p class="text-lab-sc text-par-s text-center">
 					{{ $t('empty_state.empty') }}
 				</p>
@@ -40,7 +30,8 @@
 					</template>
 				</template>
 
-				<div v-else class="py-32">
+				<div v-else class="people-empty" role="status">
+					<SvgIcon name="search-lg" classes="size-8" />
 					<p class="text-lab-sc text-par-s text-center">
 						{{ $t('empty_state.explore.people.filter') }}
 					</p>
@@ -66,8 +57,6 @@
 	import PeopleListItemSkeleton from '@M/components/people/PeopleListItemSkeleton.vue';
 
 	import QuickSearch from '@M/components/general/search/QuickSearch.vue';
-	import ContentTabs from '@M/components/general/tabs/content/ContentTabs.vue';
-    import TabsLink from '@M/components/general/tabs/content/parts/TabsLink.vue';
 	import AdCard from '@M/components/ads/AdCard.vue';
 
 	export default defineComponent({
@@ -151,8 +140,6 @@
 			PeopleListItem: PeopleListItem,
 			QuickSearch: QuickSearch,
 			PeopleListItemSkeleton: PeopleListItemSkeleton,
-			ContentTabs: ContentTabs,
-			TabsLink: TabsLink,
 			AdCard: AdCard
 		}
 	});

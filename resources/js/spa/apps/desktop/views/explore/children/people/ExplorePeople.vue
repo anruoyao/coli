@@ -1,28 +1,15 @@
 <template>
-	<SidedContentLayout>
+	<SidedContentLayout class="explore-people-layout">
 		<template v-slot:content>
-			<TimelineContainer>
-				<div class="sticky top-0 popup-background-tr z-10">
-					<ContentTabs v-bind:cols="2">
-						<TabsLink v-bind:link="{ name: 'explore_posts' }">
-							{{ $t('labels.explore') }}
-						</TabsLink>
-						<TabsLink v-bind:link="{ name: 'explore_people' }">
-							{{ $t('labels.people') }}
-						</TabsLink>
-					</ContentTabs>
-					<Border></Border>
-
-					<div class="p-4">
-						<SearchBar v-model.lazy="peopleSearchQuery" v-bind:placeholder="$t('labels.search')"></SearchBar>
-					</div>
+			<TimelineContainer class="explore-people">
+				<div class="people-search" role="search">
+					<SearchBar v-model.lazy="peopleSearchQuery" v-bind:placeholder="$t('labels.search')"></SearchBar>
 				</div>
-				<Border></Border>
 				<template v-if="state.isLoading">
 					<PeopleListItemSkeleton v-for="i in 15" v-bind:key="i"></PeopleListItemSkeleton>
 				</template>
 				<template v-else-if="state.isEmpty">
-					<FluidEmptyState v-bind:text="$t('empty_state.empty')" iconName="users-03" iconType="line"></FluidEmptyState>
+					<FluidEmptyState role="status" class="people-empty" v-bind:text="$t('empty_state.empty')" iconName="users-03" iconType="line"></FluidEmptyState>
 				</template>
 				<template v-else>
 					<template v-if="state.isSearchLoading">
@@ -32,7 +19,7 @@
 					<div v-else class="block">
 						<PeopleListItem v-if="people.length" v-for="userData in people" v-bind:key="userData.id" v-bind:userData="userData"></PeopleListItem>
 
-						<FluidEmptyState v-else v-bind:text="$t('empty_state.explore.people.filter')" iconName="search-lg" iconType="solid"></FluidEmptyState>
+						<FluidEmptyState v-else role="status" class="people-empty" v-bind:text="$t('empty_state.explore.people.filter')" iconName="search-lg" iconType="solid"></FluidEmptyState>
 					</div>
 
 					<InfinityScrollContentLoader v-if="state.isLoadingContent"></InfinityScrollContentLoader>
@@ -58,8 +45,6 @@
 	import FluidEmptyState from '@D/components/page-states/empty/FluidEmptyState.vue';
 	import SearchBar from '@D/components/general/search/SearchBar.vue';
 	import InfinityScrollContentLoader from '@D/components/loaders/InfinityScrollContentLoader.vue';
-	import ContentTabs from '@D/components/general/tabs/content/ContentTabs.vue';
-    import TabsLink from '@D/components/general/tabs/content/parts/TabsLink.vue';
 
 	export default defineComponent({
 		setup: function() {
@@ -142,9 +127,7 @@
 			SearchBar: SearchBar,
 			FluidEmptyState: FluidEmptyState,
 			PeopleListItemSkeleton: PeopleListItemSkeleton,
-			InfinityScrollContentLoader: InfinityScrollContentLoader,
-			ContentTabs: ContentTabs,
-			TabsLink: TabsLink
+			InfinityScrollContentLoader: InfinityScrollContentLoader
 		}
 	});
 </script>

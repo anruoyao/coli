@@ -135,6 +135,8 @@ body:has(.social-start, .night-home, .night-explore-nav) {
         backdrop-filter: none;
     }
     .ios-desktop-rail-section:not(:has(> *)) { display: none; }
+    :is(.ios-desktop-rail-section, .explore-people, .night-trending-tags) button { min-width: 44px; min-height: 44px; }
+    .ios-desktop-rail-section a.text-par-m { display: inline-flex; align-items: center; min-height: 44px; }
     .ios-desktop-rail-section .night-trending-tags { padding: 0; border: none; }
     .ios-desktop-rail-section .night-trending-tags > h2 { font: 600 18px/24px var(--ds-font-sans); }
     :is(.night-tag-source, .night-tag-cloud) .night-tag-chip {
@@ -321,12 +323,22 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .feed-placeholder__actions { display: grid; grid-template-columns: repeat(5, 1fr); place-items: center; height: 44px; }
     .feed-placeholder__actions span { width: 28px; }
 }
-:is(.social-start, .night-home, .night-explore, .night-trending-tags) :is(.skeleton, .skeleton-circle, .ds-skeleton)::after {
+:is(.social-start, .night-home, .night-explore, .night-trending-tags, .explore-people) :is(.skeleton, .skeleton-circle, .ds-skeleton)::after {
     animation-iteration-count: 1;
     @media (prefers-reduced-motion: reduce) { animation: none; }
 }
 
-.night-page .night-explore-results { border: none; }
+.night-page :is(.night-explore-results, .explore-people) { border: none; min-height: 0; }
+.explore-people-layout.w-sided-content { width: 100%; }
+.explore-people-layout > .flex { flex-direction: column; gap: 0; }
+.explore-people-layout .min-w-content.w-content { min-width: 0; width: 100%; }
+.explore-people-layout .ios-desktop-context-rail--inline { margin-inline: auto; overflow-wrap: anywhere; }
+.explore-people .people-search { padding: 12px 16px; border-bottom: 1px solid var(--ds-border); }
+.explore-people .people-search input { height: 44px; font-size: 16px; padding-inline: 44px; }
+.explore-people .people-empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; color: var(--ds-text-secondary); }
+:is(.explore-people, .ios-desktop-rail-section) .flex.justify-between > a { display: flex; min-width: 0; min-height: 44px; margin-right: 8px; }
+.explore-people .pl-small-avatar { overflow-wrap: anywhere; }
+.explore-people .pl-small-avatar a[target="_blank"] { display: flex; align-items: center; min-height: 44px; }
 .night-page section.night-explore {
     .ios-explore-filters {
         grid-template-columns: minmax(0, 1fr);
