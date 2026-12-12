@@ -110,7 +110,7 @@
                             <div class="feed-reaction-picker shrink-0 relative leading-zero">
                                 <PrimaryIconButton class="feed-reaction-trigger" iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
                                 <PrimaryTransition v-if="state.isReactionPickerOpen">
-                                    <div class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
+                                    <div v-feed-popover="compact" class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
                                         <ReactionsPicker
                                             v-on:add="addReaction"
                                         v-outside-click="closeReactionsPicker"></ReactionsPicker>
@@ -127,7 +127,7 @@
                             <div class="feed-share shrink-0 leading-zero relative">
                                 <PrimaryIconButton :aria-label="$t('dd.post.share')" :title="$t('dd.post.share')" :aria-expanded="state.isSharePostOpen" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
 								<PrimaryTransition v-if="state.isSharePostOpen">
-									<div class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
+									<div v-feed-popover="compact" class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
 										<PublicationShare v-outside-click="cancelSharePost" v-on:click.stop="cancelSharePost" v-bind:postLink="postLink"></PublicationShare>
 									</div>
 								</PrimaryTransition>
@@ -170,7 +170,7 @@
                     <DropdownButton :aria-label="$t('pages.post_actions')" :title="$t('pages.post_actions')" :aria-expanded="state.isMenuOpen" v-on:click.stop="toggleMenu"></DropdownButton>
                 </div>
 
-                <div class="post-popover absolute top-full right-0 z-50" v-if="state.isMenuOpen">
+                <div v-feed-popover="compact" class="post-popover absolute top-full right-0 z-50" v-if="state.isMenuOpen">
                     <DropdownMenu v-outside-click="toggleMenu" v-on:click="toggleMenu">
                         <DropdownReactions v-on:add="addReaction"></DropdownReactions>
                         <DropdownMenuItem v-on:click="openReactionsPicker" iconName="heart-rounded" v-bind:textLabel="$t('dd.add_reaction')"></DropdownMenuItem>
@@ -265,7 +265,36 @@
     // It is used in the BookmarksPostsPage component.
     // Changes to this component will affect the timeline feed and the bookmarks page.
 
+    const feedPopover = {
+        mounted(menu, { value: compact }) {
+            if (!compact) return;
+            const anchor = menu.parentElement;
+            const header = document.querySelector('.ios-desktop-global-bar');
+            const place = () => {
+                if (window.innerWidth < 640) return;
+                const rect = anchor.getBoundingClientRect();
+                const above = rect.top - (header?.offsetHeight || 53) - 12;
+                const below = window.innerHeight - rect.bottom - 12;
+                const openUp = below < menu.scrollHeight + 2 && above > below;
+                menu.classList.toggle('opens-up', openUp);
+                menu.style.setProperty('--available-height', `${Math.max(above, below)}px`);
+            };
+            const observer = new ResizeObserver(place);
+            observer.observe(menu);
+            window.addEventListener('resize', place);
+            window.addEventListener('scroll', place, { passive: true });
+            place();
+            menu.cleanupPlacement = () => {
+                observer.disconnect();
+                window.removeEventListener('resize', place);
+                window.removeEventListener('scroll', place);
+            };
+        },
+        unmounted(menu) { menu.cleanupPlacement?.(); }
+    };
+
     export default defineComponent({
+        directives: { feedPopover },
         props: {
             detail: Boolean,
             compact: Boolean,

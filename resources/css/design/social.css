@@ -713,6 +713,12 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         backdrop-filter: none;
     }
     @media (min-width: 640px) {
+        .post-popover {
+            top: calc(100% + 4px);
+            bottom: auto;
+            max-height: min(var(--available-height, 70dvh), 100dvh - var(--header-offset) - 16px);
+        }
+        .post-popover.opens-up { top: auto; bottom: calc(100% + 4px); }
         .feed-share > .post-popover { left: 50%; translate: -50% 0; }
     }
     @media (max-width: 639px) {
