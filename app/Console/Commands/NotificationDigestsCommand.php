@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Jobs\Notification\SendPeriodicNotificationDigest;
 use App\Models\NotificationBatch;
+use App\Models\NotificationDigest;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
+use Throwable;
 
 class NotificationDigestsCommand extends Command
 {
@@ -34,11 +36,48 @@ class NotificationDigestsCommand extends Command
 
         User::query()->whereIn('id', $recipients)->select('id')->chunkById(200, function ($users) use ($start, $end, $period) {
             foreach ($users as $user) {
-                SendPeriodicNotificationDigest::dispatch($user->id, $period, $start->toDateString(), $end->toDateString())
-                    ->delay(now()->addSeconds(random_int(0, (int) config('notifications.digest.spread_seconds', 300))));
+                $this->dispatchDigest($user->id, $period, $start, $end);
             }
         });
 
+        NotificationDigest::query()->where('period', $period)
+            ->where('date', '>=', today()->subDays(30))
+            ->where(function ($query) {
+                $query->where('status', 'failed')
+                    ->orWhere(fn ($query) => $query->where('status', 'queued')->where('updated_at', '<', now()->subMinutes(15)));
+            })->orderBy('id')->chunkById(200, function ($digests) use ($period) {
+                foreach ($digests as $digest) {
+                    $start = $digest->date->copy()->startOfDay();
+                    $end = $period === 'weekly' ? $start->copy()->addWeek() : $start->copy()->addDay();
+                    $this->dispatchDigest($digest->user_id, $period, $start, $end);
+                }
+            });
+
         return self::SUCCESS;
+    }
+
+    private function dispatchDigest(int $userId, string $period, CarbonInterface $start, CarbonInterface $end): void
+    {
+        $key = ['user_id' => $userId, 'period' => $period, 'date' => $start->toDateString()];
+        $digest = NotificationDigest::firstOrCreate($key, ['payload' => [], 'status' => 'queued']);
+
+        if (! $digest->wasRecentlyCreated) {
+            $claimed = NotificationDigest::whereKey($digest->id)->where(function ($query) {
+                $query->where('status', 'failed')
+                    ->orWhere(fn ($query) => $query->where('status', 'queued')->where('updated_at', '<', now()->subMinutes(15)));
+            })->update(['status' => 'queued']);
+            if (! $claimed) {
+                return;
+            }
+        }
+
+        try {
+            SendPeriodicNotificationDigest::dispatch($userId, $period, $start->toDateString(), $end->toDateString())
+                ->delay(now()->addSeconds(random_int(0, (int) config('notifications.digest.spread_seconds', 300))));
+        } catch (Throwable $exception) {
+            NotificationDigest::whereKey($digest->id)->update(['status' => 'failed']);
+
+            throw $exception;
+        }
     }
 }

@@ -29,16 +29,18 @@ class SendPeriodicNotificationDigest implements ShouldQueue
     public function handle(): void
     {
         if (! config('notifications.email.enabled') || ! config('notifications.digest.enabled')) {
+            NotificationDigest::where(['user_id' => $this->userId, 'period' => $this->period, 'date' => $this->start])->update(['status' => 'skipped']);
             return;
         }
 
         $user = User::with('emailNotificationSettings')->find($this->userId);
         if (! $user?->emailNotificationSettings || ! $user->routeNotificationFor('mail')) {
+            NotificationDigest::where(['user_id' => $this->userId, 'period' => $this->period, 'date' => $this->start])->update(['status' => 'skipped']);
             return;
         }
 
         $key = ['user_id' => $this->userId, 'period' => $this->period, 'date' => $this->start];
-        if (NotificationDigest::where($key)->whereIn('status', ['sent', 'sending'])->exists()) {
+        if (NotificationDigest::where($key)->where('status', 'sent')->exists()) {
             return;
         }
 
@@ -48,17 +50,21 @@ class SendPeriodicNotificationDigest implements ShouldQueue
             ->latest('source_time')->get()
             ->filter(fn ($batch) => NotificationPreferences::allows($user->emailNotificationSettings, $batch->type));
         if ($batches->isEmpty()) {
+            NotificationDigest::where($key)->update(['status' => 'skipped']);
             return;
         }
 
         $payload = (new DigestPayloadBuilder($user, $batches, $this->period))->build();
         if (empty($payload['sections']) && empty($payload['followers']) && empty($payload['follow_requests'])) {
+            NotificationDigest::where($key)->update(['status' => 'skipped']);
             return;
         }
 
         $digest = NotificationDigest::firstOrCreate($key, ['payload' => $payload, 'status' => 'pending']);
-        $claimed = NotificationDigest::whereKey($digest->id)->whereIn('status', ['pending', 'failed'])
-            ->update(['status' => 'sending', 'payload' => $payload]);
+        $claimed = NotificationDigest::whereKey($digest->id)->where(function ($query) {
+            $query->whereIn('status', ['queued', 'pending', 'failed'])
+                ->orWhere(fn ($query) => $query->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(30)));
+        })->update(['status' => 'sending', 'payload' => $payload]);
         if (! $claimed) {
             return;
         }
