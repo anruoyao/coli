@@ -13,6 +13,15 @@
             </RouterLink>
         </div>
 
+        <div class="block">
+            <RouterLink v-bind:to="{ name: 'search_index' }" v-slot="{ isActive }" class="block">
+                <div class="flex items-center" v-bind:class="[(isActive ? 'sidenav-active' : 'sidenav-inactive')]">
+                    <span class="size-icon-normal shrink-0"><SvgIcon name="search-lg" type="line"></SvgIcon></span>
+                    <span class="ml-3 text-[19px]">{{ $t('labels.search') }}</span>
+                </div>
+            </RouterLink>
+        </div>
+
         <!-- 登录用户：探索入口；访客：登录引导 -->
         <div class="block">
             <template v-if="! authStore.isGuest">

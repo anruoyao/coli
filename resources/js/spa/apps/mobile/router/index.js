@@ -218,6 +218,12 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/search',
+            component: () => import('@/kernel/vue/components/search/SearchPage.vue'),
+            meta: { layout: Layouts.FLAT, auth: false },
+            name: 'search_index'
+        },
+        {
             path: '/tags/:slug',
             component: () => import('@M/views/tags/TagShow.vue'),
             props: true,
