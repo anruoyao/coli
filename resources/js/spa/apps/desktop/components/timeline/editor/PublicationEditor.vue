@@ -29,6 +29,7 @@
                             v-model="postData.content"
                             class="resize-none w-full min-h-[80px] leading-5 bg-transparent text-par-l text-lab-pr2 pr-4 outline-hidden placeholder:font-light placeholder:text-par-l pt-0.5"
                         v-bind:placeholder="postTextInputPlaceholder"></textarea>
+                        <TagEditor v-model="postData.content" :input="postTextInputField" :disabled="state.postSubmitting" />
                         <p v-if="fieldErrors.content" :id="contentErrorId" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
 
                         <template v-if="state.emojisMenu.status">
@@ -234,6 +235,7 @@
 <script>
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
+    import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
     import CosplayArchiveFields from '@/kernel/vue/components/cosplay/CosplayArchiveFields.vue';
     import { defineComponent, defineAsyncComponent, onMounted, ref, reactive, computed, nextTick, useId } from 'vue';
     import { PostTypeUtils, PostType } from '@/kernel/enums/post/post.type.js';
@@ -660,7 +662,7 @@
             };
         },
         components: {
-            CosplayArchiveFields, DsButton, DsSkeleton,
+            TagEditor, CosplayArchiveFields, DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

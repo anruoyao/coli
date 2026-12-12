@@ -34,7 +34,7 @@
 
 					<template v-if="postHasContent">
 						<div class="mb-4">
-							<QuotedPostText v-bind:postContent="postContent"></QuotedPostText>
+							<QuotedPostText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></QuotedPostText>
 						</div>
 					</template>
 				</div>

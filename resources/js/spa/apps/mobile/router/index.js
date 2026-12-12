@@ -174,6 +174,13 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/tags/:slug',
+            component: () => import('@M/views/tags/TagShow.vue'),
+            props: true,
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'tag_show'
+        },
+        {
             path: '/characters/:slug',
             component: () => import('@M/views/cosplay/CharacterShow.vue'),
             props: true,
@@ -410,6 +417,7 @@ const GUEST_ALLOWED_ROUTES = new Set([
     'profile_media',
     'profile_info',
     'collection_show',
+    'tag_show',
     'character_show',
     'series_show',
     'explore_cosplay',

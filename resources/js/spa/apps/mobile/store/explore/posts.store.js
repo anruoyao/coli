@@ -8,6 +8,7 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 			updateAttempts: 0,
 			posts: [],
             error: false,
+            generation: 0,
 			update: [],
 			filter: {
 				page: 1
@@ -16,14 +17,18 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 	},
     actions: {
 		updateFeed: async function() {
+            if (!this.posts.length) return;
+            const generation = this.generation;
             await colibriAPI().explore().params({
                 filter: {
+                    ...this.filter,
+                    page: 1,
                     onset: this.posts.at(0).id
                 }
             }).sendTo('posts').then((response) => {
-                this.update = response.data.data;
+                if (generation === this.generation) this.update = response.data.data;
             }).catch((error) => {
-                if(error.response) {
+                if(generation === this.generation && error.response) {
                     this.update = [];
                 }
             });
@@ -44,18 +49,25 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
         },
 		makeLoadRequest: async function () {
 			return await colibriAPI().explore().with({
-				filter: this.filter
+				filter: { ...this.filter }
 			}).sendTo('posts');
 		},
 		fetchPosts: async function() {
             this.error = false;
-			await this.makeLoadRequest().then((response) => {
-				this.posts = response.data.data;
-			});
+            const generation = this.generation;
+            try {
+                const response = await this.makeLoadRequest();
+                if (generation === this.generation) this.posts = response.data.data;
+            } catch (error) {
+                if (generation === this.generation) this.error = true;
+                throw error;
+            }
 		},
 		loadMorePosts: async function() {
             this.error = false;
+            const generation = this.generation;
 			return await this.makeLoadRequest().then((response) => {
+                if (generation !== this.generation) return true;
 				let posts = response.data.data;
 				
 				if (posts.length) {	
@@ -65,6 +77,7 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 
 				return false;
 			}).catch(() => {
+                if (generation !== this.generation) return true;
                 this.error = true;
                 this.filter.page = Math.max(1, this.filter.page - 1);
 				return false;
@@ -73,11 +86,18 @@ const useExplorePostsStore = defineStore('mobile_explore_posts_store', {
 		getLastPostId: function() {
 			return this.posts.at(-1).id;
 		},
-		resetFilter: function() {
-			this.filter = {
-				page: 1
-			};
-		}
+        setSource: function(source = '', refresh = false) {
+            if ((this.filter.source || '') === source && !refresh) return;
+            this.generation++;
+            this.posts = [];
+            this.update = [];
+            this.error = false;
+            this.filter = source ? { page: 1, source } : { page: 1 };
+        },
+        resetFilter: function() {
+            this.generation++;
+            this.filter = this.filter.source ? { page: 1, source: this.filter.source } : { page: 1 };
+        }
     }
 });
 

@@ -145,6 +145,11 @@ export default {
 
         return this;
     },
+    tags: function() {
+        this.namespace = 'v1/tags';
+
+        return this;
+    },
     collections: function() {
         this.namespace = 'v1/collections';
 
