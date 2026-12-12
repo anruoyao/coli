@@ -53,6 +53,23 @@ class AbuseGuardMiddleware
                 continue;
             }
 
+            $deviceId = $request->attributes->get('device_id') ?: $request->cookie('device_id');
+            if (is_string($deviceId) && $deviceId !== '') {
+                $deviceHash = hash('sha256', $deviceId);
+                $deviceBucket = $this->guardDeviceRateLimit($deviceHash, $action, $rule);
+                if ($deviceBucket !== null) {
+                    return $this->tooManyResponse(
+                        $deviceBucket['decay'],
+                        $deviceBucket['max'],
+                        'abuse:device:'.$action,
+                        $action,
+                        null,
+                        ApiThrottleEvent::DIMENSION_DEVICE,
+                        $deviceHash
+                    );
+                }
+            }
+
             if (in_array($action, self::DUP_CONTENT_ACTIONS, true)) {
                 $duplicate = $this->guardDuplicateContent($request, $user->id, $action);
                 if ($duplicate) {
@@ -149,6 +166,26 @@ class AbuseGuardMiddleware
         return null;
     }
 
+    /** Apply an action quota shared by accounts presenting the same device cookie. */
+    private function guardDeviceRateLimit(string $deviceHash, string $action, array $rule): ?array
+    {
+        $max = (int) ($rule['device_max'] ?? config('security.device_max', 200));
+        $decay = (int) ($rule['device_decay'] ?? config('security.device_decay', 600));
+        if ($max <= 0 || $decay <= 0) {
+            return null;
+        }
+
+        $key = self::CACHE_PREFIX.$action.':d'.$deviceHash;
+        if ((int) Cache::get($key, 0) >= $max) {
+            return ['max' => $max, 'decay' => $decay];
+        }
+
+        Cache::add($key, 0, $decay);
+        Cache::increment($key);
+
+        return null;
+    }
+
     /**
      * 同内容去重：窗口内相同内容重复提交返回 true（应拦截）。
      */
@@ -170,9 +207,19 @@ class AbuseGuardMiddleware
      * 统一 429 响应：与全局 throttle 渲染 / IP 闸门结构一致，
      * 携带 Retry-After / X-RateLimit-* 头，并记录限流事件供后台监控。
      */
-    private function tooManyResponse(int $retryAfter, ?int $limit = null, ?string $category = null, ?string $action = null, ?int $userId = null): Response
+    private function tooManyResponse(
+        int $retryAfter,
+        ?int $limit = null,
+        ?string $category = null,
+        ?string $action = null,
+        ?int $userId = null,
+        ?string $dimension = null,
+        ?string $identifier = null
+    ): Response
     {
-        if ($category !== null && $userId !== null) {
+        if ($category !== null && $dimension !== null && $identifier !== null) {
+            record_throttle_event($dimension, $identifier, $category, $action, $limit, $retryAfter);
+        } elseif ($category !== null && $userId !== null) {
             record_throttle_event(
                 ApiThrottleEvent::DIMENSION_USER,
                 (string) $userId,

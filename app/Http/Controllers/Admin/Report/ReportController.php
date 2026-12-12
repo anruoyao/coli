@@ -14,11 +14,15 @@ class ReportController extends Controller
 {
     public function index()
     {
-        $reports = Report::with(['reporter', 'reportable'])->latest()->paginate(10);
+        $pending = Report::where('status', ReportStatus::PENDING)->count();
+        $breached = Report::where('status', ReportStatus::PENDING)->where('due_at', '<', now())->count();
+        $urgent = Report::where('status', ReportStatus::PENDING)->where('priority', 'urgent')->count();
+        $reports = Report::with(['reporter', 'reportable'])
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByRaw('CASE WHEN due_at IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('due_at')->orderByDesc('id')->paginate(10);
 
-        return view('admin::reports.index.index', [
-            'reports' => $reports
-        ]);
+        return view('admin::reports.index.index', compact('reports', 'pending', 'breached', 'urgent'));
     }
 
     public function show($reportId)

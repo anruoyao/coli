@@ -17,7 +17,17 @@ class Report extends Model
         'created_at' => ModelTimestampCast::class,
         'updated_at' => ModelTimestampCast::class,
         'type' => ReportType::class,
+        'due_at' => 'datetime',
     ];
+
+    protected function slaBreached(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::get(fn () =>
+            $this->status === ReportStatus::PENDING
+            && $this->due_at !== null
+            && $this->due_at->isPast()
+        );
+    }
 
     public function reporter()
     {

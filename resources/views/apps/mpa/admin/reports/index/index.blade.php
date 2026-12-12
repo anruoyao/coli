@@ -3,12 +3,19 @@
 @section('pageContent')
     <x-page-title titleText=" {{ __('admin/reports.index_title') }}"></x-page-title>
 
+    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <x-content><span class="text-lab-sc">Pending</span><strong class="block text-title-3">{{ $pending }}</strong></x-content>
+        <x-content><span class="text-lab-sc">SLA breached</span><strong class="block text-title-3 text-red-600">{{ $breached }}</strong></x-content>
+        <x-content><span class="text-lab-sc">Urgent</span><strong class="block text-title-3">{{ $urgent }}</strong></x-content>
+    </div>
+
 	<x-table.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.reported_by') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.reason') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.content') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.status') }}</x-table.th>
+			<x-table.th>Priority / SLA</x-table.th>
 			<x-table.th>{{ __('table.labels.date') }}</x-table.th>
 			<x-table.th>#ID</x-table.th>
 			<x-table.th>{{ __('labels.table.actions') }}</x-table.th>
@@ -21,7 +28,7 @@
 					])
 				@endforeach
 			@else
-				<x-table.empty colspan="7"></x-table.empty>
+				<x-table.empty colspan="8"></x-table.empty>
 			@endif
 		</x-table.tbody>
 	</x-table.table>

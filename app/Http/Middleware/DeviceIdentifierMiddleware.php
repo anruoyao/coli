@@ -27,12 +27,14 @@ class DeviceIdentifierMiddleware
     {
         $deviceId = $request->cookie('device_id');
 
-        if (empty($deviceId)) {
+        if (! is_string($deviceId) || $deviceId === '' || strlen($deviceId) > 128) {
 
             $deviceId = (string) Str::uuid();
 
             Cookie::queue('device_id', $deviceId, 60 * 24 * 365);
         }
+
+        $request->attributes->set('device_id', $deviceId);
 
         return $next($request);
     }

@@ -15,6 +15,7 @@ use App\Services\Feedback\ReportService;
 use App\Jobs\Feedback\SendReportNotificationEmailJob;
 use App\Services\Feedback\ReportRateLimiter;
 use App\Services\Feedback\ReportContentSanitizer;
+use App\Services\Feedback\ReportPriorityAssigner;
 use App\Traits\Http\Api\SupportsApiResponses;
 
 class ReportController extends Controller
@@ -45,7 +46,7 @@ class ReportController extends Controller
         }
     }
 
-    public function sendReport(Request $request)
+    public function sendReport(Request $request, ReportPriorityAssigner $priorities)
     {
         $request->validate([
             'type' => ['required', 'string', Rule::in(ReportType::values())],
@@ -113,6 +114,7 @@ class ReportController extends Controller
                 'reporter_comment' => $comment,
                 'ip_address' => $request->ip()
             ]);
+            $priorities->assign($report, me());
 
             // 异步发送管理员邮件通知（队列处理，失败自动重试，不影响举报提交本身）
             SendReportNotificationEmailJob::dispatch($report->id);

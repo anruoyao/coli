@@ -37,7 +37,7 @@
                 <table class="admin-ops-table">
                     <thead><tr>
                         @can('admin.moderation.decide')<th><input type="checkbox" id="moderation-select-all" aria-label="Select all items on this page"></th>@endcan
-                        <th>Item</th><th>Severity</th><th>Queued</th><th>Reports</th>
+                        <th>Item</th><th>Severity</th><th>Due / queued</th><th>Reports</th>
                     </tr></thead>
                     <tbody>
                         @forelse($items as $item)
@@ -48,7 +48,7 @@
                                     <div class="text-lab-sc">{{ \App\Services\Admin\ModerationQueue::TYPES[$item->kind] }} #{{ $item->id }}</div>
                                 </td>
                                 <td>{{ \App\Services\Admin\ModerationQueue::SEVERITIES[$item->severity] }}</td>
-                                <td>{{ $item->queued_at }}</td>
+                                <td class="{{ ($item->slaBreached ?? false) ? 'text-red-600 font-semibold' : '' }}">@if($item->kind === 'report'){{ ucfirst($item->priority ?? 'normal') }} · @endif{{ $item->queued_at }}</td>
                                 <td>@if($item->relatedCount ?? 0)<a class="text-brand-900 underline" href="{{ route('admin.moderation.reports', [$item->kind, $item->id]) }}">{{ $item->relatedCount }} reports</a>@else — @endif</td>
                             </tr>
                         @empty
@@ -90,7 +90,7 @@
         </dialog>
         @foreach($items as $item)
             <template id="moderation-{{ $item->kind }}-{{ $item->id }}">
-                <div class="text-lab-sc text-par-s mb-2">{{ \App\Services\Admin\ModerationQueue::TYPES[$item->kind] }} #{{ $item->id }} · {{ \App\Services\Admin\ModerationQueue::SEVERITIES[$item->severity] }}</div>
+                <div class="text-lab-sc text-par-s mb-2">{{ \App\Services\Admin\ModerationQueue::TYPES[$item->kind] }} #{{ $item->id }} · {{ \App\Services\Admin\ModerationQueue::SEVERITIES[$item->severity] }}@if($item->slaBreached ?? false) · SLA breached@endif</div>
                 <h2 class="font-bold text-xl mb-3">{{ $item->title }}</h2>
                 <p class="admin-ops-copy text-lab-sc mb-4">{{ $item->details }}</p>
                 <p class="admin-ops-copy mb-5">{{ $item->text ?: 'No text available.' }}</p>

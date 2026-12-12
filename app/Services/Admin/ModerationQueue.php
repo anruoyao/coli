@@ -43,10 +43,15 @@ class ModerationQueue
             $morph = (new $model())->getMorphClass();
             $source = $this->pending($type);
             $severity = $type === 'report'
-                ? "CASE WHEN (type IN ('post', 'group') AND reason_index IN (3, 6, 9)) OR (type = 'user' AND reason_index IN (5, 9)) THEN 3"
-                    ." WHEN (type IN ('post', 'group') AND reason_index IN (0, 1, 2, 4)) OR (type = 'user' AND reason_index IN (0, 1, 6, 7, 8)) THEN 2 ELSE 1 END"
+                ? "CASE priority WHEN 'urgent' THEN 3 WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 1 END"
                 : ($type === 'post' ? 'CASE WHEN is_sensitive THEN 2 ELSE 1 END' : '1');
-            $source->selectRaw("? AS kind, id, {$date} AS queued_at, {$severity} AS severity", [$type]);
+            $queueDate = $type === 'report' ? 'due_at' : $date;
+            $source->selectRaw("? AS kind, id, {$queueDate} AS queued_at, {$severity} AS severity", [$type]);
+            if ($type === 'report') {
+                $source->selectRaw('priority, CASE WHEN due_at < ? THEN 1 ELSE 0 END AS sla_breached', [now()]);
+            } else {
+                $source->selectRaw('NULL AS priority, 0 AS sla_breached');
+            }
             $source->when($filters['from'] ?? null, fn ($q, $from) => $q->where($date, '>=', $from));
             $source->when($filters['to'] ?? null, fn ($q, $to) => $q->where($date, '<', Carbon::parse($to)->addDay()->toDateString()));
             if (isset($filters['reporter_id'])) {
@@ -120,6 +125,11 @@ class ModerationQueue
                 $entry = $models->get($item->id);
                 $target = $type === 'report' ? $entry?->reportable : $entry;
                 $item->title = $this->title($target);
+                if ($type === 'report' && $entry) {
+                    $item->priority = $entry->priority;
+                    $item->slaBreached = (bool) ($entry->sla_breached ?? false);
+                    $item->dueAt = $entry->due_at;
+                }
                 $item->text = Str::limit(strip_tags((string) ($target?->content ?: $target?->description ?: $target?->bio)), 2500);
                 $item->details = match ($type) {
                     'report' => $entry ? trim('@'.$entry->reporter?->username.' · '.$this->reportReason($entry).' '.$entry->reporter_comment) : '',
@@ -212,7 +222,7 @@ class ModerationQueue
 
         return DB::table('reports')->leftJoin('users', 'users.id', '=', 'reports.reporter_id')
             ->where('reports.reportable_type', $target['reportable_type'])->where('reports.reportable_id', $target['reportable_id'])
-            ->select('reports.id', 'reports.status', 'reports.type', 'reports.reporter_comment', 'reports.created_at', 'users.username')
+            ->select('reports.id', 'reports.status', 'reports.type', 'reports.reporter_comment', 'reports.priority', 'reports.due_at', 'reports.created_at', 'users.username')
             ->orderByDesc('reports.id');
     }
 

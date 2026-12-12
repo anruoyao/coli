@@ -91,6 +91,12 @@ class ThrottleMonitor extends Component
             ->orderByDesc('id')
             ->paginate(20);
 
+        $topDevices = ApiThrottleEvent::query()
+            ->where('dimension', ApiThrottleEvent::DIMENSION_DEVICE)
+            ->where('created_at', '>=', now()->subDays(7))
+            ->selectRaw('identifier, COUNT(*) AS hits')
+            ->groupBy('identifier')->orderByDesc('hits')->limit(10)->get();
+
         $categories = ApiThrottleEvent::query()
             ->where('created_at', '>=', now()->subDays(7))
             ->distinct()
@@ -103,6 +109,7 @@ class ThrottleMonitor extends Component
             'stats'      => $stats,
             'events'     => $events,
             'categories' => $categories,
+            'topDevices' => $topDevices,
         ]);
     }
 }
