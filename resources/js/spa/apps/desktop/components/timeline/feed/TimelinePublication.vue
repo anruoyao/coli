@@ -49,10 +49,10 @@
 							</div>
                         </div>
                     </template>
-                    <div v-if="postData.meta.is_ai_generated" class="overflow-hidden mb-3">
-                        <AiGeneratedLabel></AiGeneratedLabel>
-                    </div>
-                    <div class="night-publication-media overflow-hidden mb-2" v-if="postHasMedia">
+                    <PostComplianceBadges class="mb-3" :rating="postData.content_rating"
+                        :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
+                    <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3" />
+                    <div class="night-publication-media overflow-hidden mb-2" v-else-if="postHasMedia">
                         <template v-if="PostTypeUtils.isImage(postData.type)">
                             <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="block cursor-pointer rounded-2xl overflow-hidden border border-bord-card">
                                 <PublicationImage v-bind:key="postData.hash_id" v-bind:isSensitive="isSensitive" v-bind:postMedia="postMedia"></PublicationImage>
@@ -246,7 +246,8 @@
     import DropdownMenuItem from '@D/components/general/dropdowns/parts/DropdownMenuItem.vue';
     import DropdownReactions from '@D/components/general/dropdowns/parts/DropdownReactions.vue';
     import ViewsCounter from '@/kernel/vue/components/general/counters/ViewsCounter.vue';
-    import AiGeneratedLabel from '@/kernel/vue/components/posts/AiGeneratedLabel.vue';
+    import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
+    import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
     import PrimaryIconButton from '@D/components/inter-ui/buttons/PrimaryIconButton.vue';
     import TextTranslateButton from '@D/components/inter-ui/buttons/TextTranslateButton.vue';
     import TranslationService from '@D/components/general/TranslationService.vue';
@@ -325,7 +326,7 @@
                 postData: postData,
                 state: state,
                 isSensitive: computed(() => {
-                    return postData.value.meta.is_sensitive;
+                    return postData.value.content_rating === 'sensitive';
                 }),
                 userLocaleName: computed(() => {
                     const locale = window.BackendEmbeds?.locale || 'en';
@@ -525,7 +526,8 @@
             DropdownMenu: DropdownMenu,
             DropdownMenuItem: DropdownMenuItem,
             DropdownReactions: DropdownReactions,
-            AiGeneratedLabel: AiGeneratedLabel,
+            PostComplianceBadges,
+            AgeLockedPost,
             PrimaryIconButton: PrimaryIconButton,
             TextTranslateButton: TextTranslateButton,
             PublicationQuote: PublicationQuote,

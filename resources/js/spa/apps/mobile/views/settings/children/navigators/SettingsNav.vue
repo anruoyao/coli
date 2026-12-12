@@ -15,6 +15,7 @@
 			v-bind:textLabel="$t('labels.notifications')"
 		v-bind:routeData="{ name: 'settings_notifications' }"></LinkItem>
 
+		<LinkItem iconName="alert-triangle" :textLabel="$t('compliance.preferences')" :routeData="{ name: 'settings_content' }" />
 		<LinkItem
 			iconName="translate-01"
 			v-bind:textLabel="$t('labels.language')"
@@ -71,6 +72,7 @@
 				{{ $t('labels.api_developers') }}
 			</a>
 
+			<a href="/dmca" class="block">{{ $t('compliance.dmca_title') }}</a>
 			<div class="leading-5">
 				<span class="text-par-s text-lab-tr">
 					{{ $config('app.name') }} &copy; {{ currentYear }} - <a href="https://www.terla.me" target="_blank" class="underline">Created by Mansur Terla</a>

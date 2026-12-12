@@ -74,6 +74,7 @@
             &copy; {{ now()->year }} {{ config('app.name') }}
             · <a href="{{ route('document.terms.index') }}">{{ __('links.terms_of_use') }}</a>
             · <a href="{{ route('document.privacy.index') }}">{{ __('links.privacy_policy') }}</a>
+            · <a href="{{ route('dmca.show') }}">{{ __('compliance.dmca_title') }}</a>
         </footer>
     </div>
 </body>

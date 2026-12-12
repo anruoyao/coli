@@ -151,6 +151,11 @@ const Router = createRouter({
                     name: 'settings_email_notifications'
                 },
                 {
+                    path: 'content',
+                    component: () => import('@M/views/settings/children/content/ContentSettings.vue'),
+                    name: 'settings_content'
+                },
+                {
                     path: 'language',
                     component: function() {
                         return import('@M/views/settings/children/language/LanguageSettings.vue');

@@ -1,18 +1,3 @@
 <template>
-    <div class="inline-flex items-center gap-1.5 mt-1 select-none">
-        <span class="size-icon-x-small inline-flex text-amber-500">
-            <SvgIcon name="ai-icon"></SvgIcon>
-        </span>
-        <span class="text-cap-s font-medium text-amber-500">
-            {{ $t('labels.ai_generated') }}
-        </span>
-    </div>
+    <span :title="$t('labels.ai_generated')" :aria-label="$t('labels.ai_generated')" class="rounded-full border border-bord-pr px-2 py-1">AI</span>
 </template>
-
-<script>
-    import { defineComponent } from 'vue';
-
-    export default defineComponent({
-        name: 'AiGeneratedLabel'
-    });
-</script>

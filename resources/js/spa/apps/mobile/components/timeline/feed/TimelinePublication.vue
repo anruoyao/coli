@@ -26,10 +26,10 @@
                         </button>
                     </div>
                 </template>
-                <div v-if="postData.meta.is_ai_generated" class="overflow-hidden mb-3 px-4">
-                    <AiGeneratedLabel></AiGeneratedLabel>
-                </div>
-                <div class="night-publication-media mb-2" v-if="PostTypeUtils.isMedia(postData.type)">
+                <PostComplianceBadges class="mb-3 px-4" :rating="postData.content_rating"
+                    :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
+                <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3 px-4" />
+                <div class="night-publication-media mb-2" v-else-if="PostTypeUtils.isMedia(postData.type)">
                     <template v-if="PostTypeUtils.isImage(postData.type)">
                         <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="cursor-pointer">
                             <PublicationImage v-bind:isSensitive="isSensitive" v-bind:key="postData.hash_id" v-bind:postMedia="postMedia"></PublicationImage>
@@ -188,6 +188,8 @@
 </template>
 
 <script>
+    import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
+    import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
     import { defineComponent, defineAsyncComponent, reactive, computed, ref, watch } from 'vue';
     import { PostTypeUtils } from '@/kernel/enums/post/post.type.js';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -341,7 +343,7 @@
                     return postData.value.relations.poll;
                 }),
                 isSensitive: computed(() => {
-                    return postData.value.meta.is_sensitive;
+                    return postData.value.content_rating === 'sensitive';
                 }),
                 postLinkSnapshot: computed(() => {
                     return postData.value.relations.link_snapshot;
@@ -473,9 +475,8 @@
             ActionSheet: ActionSheet,
             ActionSheetItem: ActionSheetItem,
             ActionSheetGroup: ActionSheetGroup,
-            AiGeneratedLabel: defineAsyncComponent(() => {
-                return import('@/kernel/vue/components/posts/AiGeneratedLabel.vue');
-            }),
+            PostComplianceBadges,
+            AgeLockedPost,
             PublicationComments: PublicationComments,
             AddToCollectionDialog: AddToCollectionDialog,
             ReactionsViewer: defineAsyncComponent(() => {

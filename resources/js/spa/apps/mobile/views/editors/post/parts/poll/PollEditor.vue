@@ -159,6 +159,8 @@
                     
                     await colibriAPI().postEditor().with({
                         content: pollQuestion.value,
+                        content_rating: postEditorStore.marks.contentRating,
+                        ai_generated: postEditorStore.isAiGenerated,
                         poll_options: pollOptions.value,
                         ...(postEditorStore.cosplay !== undefined ? { cosplay: postEditorStore.cosplay } : {})
                     }).sendTo('create').then((response) => {

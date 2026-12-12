@@ -33,7 +33,9 @@ export function useEditorDraft(editorStore, authStore) {
                 editorStore.cosplay = saved.cosplay;
             }
             if (saved.marks && typeof saved.marks === 'object') {
-                editorStore.marks.isSensitive = Boolean(saved.marks.isSensitive);
+                editorStore.marks.contentRating = ['general', 'sensitive', 'nsfw'].includes(saved.marks.contentRating)
+                    ? saved.marks.contentRating
+                    : (saved.marks.isSensitive ? 'sensitive' : 'general');
                 editorStore.marks.isAiGenerated = Boolean(saved.marks.isAiGenerated);
             }
             status.value = 'pages.draft_restored';
