@@ -89,6 +89,7 @@
                             <span class="size-icon-x-small"><SvgIcon name="arrow-up-right"></SvgIcon></span>
                         </a>
                     </div>
+                    <PostCollectionChips v-bind:collections="postData.collections"></PostCollectionChips>
                     <div class="block" v-if="postReactions.length">
                         <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                     </div>
@@ -239,6 +240,7 @@
     import { useAuthGate } from '@D/core/composables/useAuthGate.js';
     import { useProfilePin } from '@/kernel/vue/composables/profile-pin/index.js';
     import AddToCollectionDialog from '@/kernel/vue/components/collections/AddToCollectionDialog.vue';
+    import PostCollectionChips from '@/kernel/vue/components/collections/PostCollectionChips.vue';
 
     import AvatarSmall from '@D/components/general/avatars/AvatarSmall.vue';
     import DropdownButton from '@D/components/general/dropdowns/parts/DropdownButton.vue';
@@ -561,6 +563,7 @@
                 return import('@D/components/timeline/feed/parts/text/PublicationText.vue');
             }),
             AddToCollectionDialog: AddToCollectionDialog,
+            PostCollectionChips: PostCollectionChips,
             AvatarExtraSmall: defineAsyncComponent(() => {
                 return import('@D/components/general/avatars/AvatarExtraSmall.vue');
             }),

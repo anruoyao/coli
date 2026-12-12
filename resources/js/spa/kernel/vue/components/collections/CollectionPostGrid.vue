@@ -1,6 +1,6 @@
 <template>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <article v-for="post in posts" v-bind:key="post.id" class="overflow-hidden rounded-xl border border-bord-pr bg-bg-pr">
+        <article v-for="post in posts" v-bind:key="post.id" v-bind:data-collection-post-id="post.id" v-bind:class="post.id === activePostId ? 'border-brand-900 bg-fill-qt' : ''" class="overflow-hidden rounded-lg border border-bord-pr bg-bg-pr">
             <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: post.hash_id } }" class="block">
                 <div v-if="firstMedia(post)" class="aspect-square overflow-hidden bg-fill-qt">
                     <ProgressiveImageLoader
@@ -16,6 +16,7 @@
                 </div>
             </RouterLink>
             <div class="p-3">
+                <p class="text-cap-s font-mono tabular-nums text-brand-900">#{{ post.sequence || post.position + 1 }}</p>
                 <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: post.hash_id } }" class="line-clamp-2 text-par-s font-medium text-lab-pr2">
                     {{ postTitle(post) }}
                 </RouterLink>
@@ -34,6 +35,10 @@
             posts: {
                 type: Array,
                 default: () => []
+            },
+            activePostId: {
+                type: [Number, String],
+                default: null
             }
         },
         setup: function() {

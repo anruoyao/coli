@@ -1,7 +1,7 @@
 <template>
-    <div class="divide-y divide-bord-pr overflow-hidden rounded-2xl border border-bord-pr">
-        <article v-for="post in posts" v-bind:key="post.id" class="flex gap-3 bg-bg-pr p-3 sm:gap-4 sm:p-4">
-            <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: post.hash_id } }" class="size-24 shrink-0 overflow-hidden rounded-xl bg-fill-qt sm:size-32">
+    <div class="divide-y divide-bord-pr overflow-hidden rounded-lg border border-bord-pr">
+        <article v-for="post in posts" v-bind:key="post.id" v-bind:data-collection-post-id="post.id" v-bind:class="post.id === activePostId ? 'border-brand-900 bg-fill-qt' : ''" class="flex gap-3 bg-bg-pr p-3 sm:gap-4 sm:p-4">
+            <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: post.hash_id } }" class="size-24 shrink-0 overflow-hidden rounded-lg bg-fill-qt sm:size-32">
                 <ProgressiveImageLoader
                     v-if="firstMedia(post)"
                     v-bind:base64Image="firstMedia(post).lqip_base64"
@@ -15,6 +15,7 @@
                 </div>
             </RouterLink>
             <div class="min-w-0 flex-1">
+                <p class="text-cap-s font-mono tabular-nums text-brand-900">#{{ post.sequence || post.position + 1 }}</p>
                 <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: post.hash_id } }" class="line-clamp-2 text-par-m font-semibold text-lab-pr2">
                     {{ postTitle(post) }}
                 </RouterLink>
@@ -34,6 +35,10 @@
             posts: {
                 type: Array,
                 default: () => []
+            },
+            activePostId: {
+                type: [Number, String],
+                default: null
             }
         },
         setup: function() {

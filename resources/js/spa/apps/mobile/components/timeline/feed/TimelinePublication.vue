@@ -66,6 +66,7 @@
                         <span class="size-4"><SvgIcon name="arrow-up-right"></SvgIcon></span>
                     </a>
                 </div>
+                <PostCollectionChips v-bind:collections="postData.collections"></PostCollectionChips>
                 <div class="px-4" v-if="postReactions.length">
                     <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                 </div>
@@ -200,6 +201,7 @@
     import { useAuthGate } from '@M/core/composables/useAuthGate.js';
     import { useProfilePin } from '@/kernel/vue/composables/profile-pin/index.js';
     import AddToCollectionDialog from '@/kernel/vue/components/collections/AddToCollectionDialog.vue';
+    import PostCollectionChips from '@/kernel/vue/components/collections/PostCollectionChips.vue';
 
 	// Mobile components
 	import PublicationHeader from '@M/components/timeline/feed/parts/PublicationHeader.vue';
@@ -479,6 +481,7 @@
             AgeLockedPost,
             PublicationComments: PublicationComments,
             AddToCollectionDialog: AddToCollectionDialog,
+            PostCollectionChips: PostCollectionChips,
             ReactionsViewer: defineAsyncComponent(() => {
                 return import('@/kernel/vue/components/reactions/ReactionsViewer.vue');
             }),

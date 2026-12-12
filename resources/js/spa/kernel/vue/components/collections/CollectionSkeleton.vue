@@ -1,6 +1,6 @@
 <template>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div v-for="item in count" v-bind:key="item" class="overflow-hidden rounded-2xl border border-bord-pr bg-bg-pr">
+        <div v-for="item in count" v-bind:key="item" class="overflow-hidden rounded-lg border border-bord-pr bg-bg-pr">
             <div class="h-32 animate-pulse bg-fill-qt"></div>
             <div class="space-y-3 p-4">
                 <div class="h-5 w-2/3 animate-pulse rounded bg-fill-qt"></div>

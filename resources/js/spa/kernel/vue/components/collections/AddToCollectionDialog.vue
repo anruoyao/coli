@@ -2,9 +2,9 @@
     <DsModal :model-value="open" :title="$t('collection.add_to_collection')" :close-label="$t('collection.cancel')" :disabled="state.isSaving" @close="close">
             <div class="max-h-[65vh] overflow-y-auto p-4">
                 <div v-if="state.isLoading" class="space-y-2">
-                    <div v-for="item in 3" v-bind:key="item" class="h-12 animate-pulse rounded-xl bg-fill-qt"></div>
+                    <div v-for="item in 3" v-bind:key="item" class="h-12 animate-pulse rounded-lg bg-fill-qt"></div>
                 </div>
-                <div v-else-if="state.error" class="rounded-xl border border-bord-pr p-4 text-center">
+                <div v-else-if="state.error" class="rounded-lg border border-bord-pr p-4 text-center">
                     <p class="text-par-s text-lab-sc">{{ $t('collection.load_failed') }}</p>
                     <button type="button" class="mt-3 text-par-s font-semibold text-brand-900" v-on:click="loadCollections">{{ $t('collection.retry') }}</button>
                 </div>
@@ -16,7 +16,7 @@
                         v-for="item in state.collections"
                         v-bind:key="item.id"
                         type="button"
-                        class="flex w-full items-center gap-3 rounded-xl border border-bord-pr px-3 py-3 text-left transition-colors hover:border-brand-900 disabled:opacity-60"
+                        class="flex w-full items-center gap-3 rounded-lg border border-bord-pr px-3 py-3 text-left transition-colors hover:border-brand-900 disabled:opacity-60"
                         v-bind:disabled="state.isSaving"
                         v-on:click="addTo(item)"
                     >
@@ -33,15 +33,15 @@
                     </button>
                 </div>
 
-                <form v-if="state.isCreating" class="mt-4 space-y-3 rounded-xl border border-bord-pr p-3" v-on:submit.prevent="createAndAdd">
-                    <input v-model="state.title" :aria-label="$t('collection.new_title_placeholder')" type="text" maxlength="255" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.new_title_placeholder')" autofocus>
+                <form v-if="state.isCreating" class="mt-4 space-y-3 rounded-lg border border-bord-pr p-3" v-on:submit.prevent="createAndAdd">
+                    <input v-model="state.title" :aria-label="$t('collection.new_title_placeholder')" type="text" maxlength="255" class="w-full rounded-lg border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.new_title_placeholder')" autofocus>
                     <div class="flex gap-2">
                         <button type="submit" class="rounded-full bg-brand-900 px-4 py-2 text-par-s font-semibold text-white disabled:opacity-60" v-bind:disabled="state.isSaving || ! state.title.trim()">{{ $t('collection.create_and_add') }}</button>
                         <button type="button" class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold text-lab-pr" v-on:click="state.isCreating = false">{{ $t('collection.cancel') }}</button>
                     </div>
                 </form>
 
-                <button v-if="! state.isCreating" type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-brand-900 px-3 py-3 text-par-s font-semibold text-brand-900" v-on:click="state.isCreating = true">
+                <button v-if="! state.isCreating" type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-brand-900 px-3 py-3 text-par-s font-semibold text-brand-900" v-on:click="state.isCreating = true">
                     <SvgIcon name="plus" classes="size-4"></SvgIcon>{{ $t('collection.new_collection') }}
                 </button>
                 <p v-if="state.errorMessage" role="alert" class="mt-3 ds-field-error">{{ state.errorMessage }}</p>

@@ -1,5 +1,5 @@
 <template>
-    <article class="overflow-hidden rounded-2xl border border-bord-pr bg-bg-pr transition-colors hover:border-brand-900">
+    <article class="overflow-hidden rounded-lg border border-bord-pr bg-bg-pr transition-colors hover:border-brand-900">
         <RouterLink v-bind:to="{ name: 'collection_show', params: { slug: collection.slug } }" class="block">
             <div class="relative aspect-[16/8] overflow-hidden bg-fill-qt">
                 <ProgressiveImageLoader

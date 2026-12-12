@@ -1,5 +1,5 @@
 <template>
-    <section class="overflow-hidden rounded-2xl border border-bord-pr bg-bg-pr">
+    <section class="overflow-hidden rounded-lg border border-bord-pr bg-bg-pr">
         <div class="relative aspect-[3/1] min-h-36 overflow-hidden bg-fill-qt sm:min-h-48">
             <ProgressiveImageLoader
                 v-if="collection.cover"
@@ -73,9 +73,9 @@
             </template>
 
             <form v-else class="space-y-3" v-on:submit.prevent="save">
-                <input v-model="state.title" type="text" maxlength="255" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.title_placeholder')">
-                <textarea v-model="state.description" rows="4" maxlength="10000" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.description_placeholder')"></textarea>
-                <select v-model="state.visibility" class="w-full rounded-xl border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900">
+                <input v-model="state.title" type="text" maxlength="255" class="w-full rounded-lg border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.title_placeholder')">
+                <textarea v-model="state.description" rows="4" maxlength="10000" class="w-full rounded-lg border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900" v-bind:placeholder="$t('collection.description_placeholder')"></textarea>
+                <select v-model="state.visibility" class="w-full rounded-lg border border-bord-pr bg-fill-qt px-3 py-2.5 text-par-m text-lab-pr outline-none focus:border-brand-900">
                     <option value="public">{{ $t('collection.visibility.public') }}</option>
                     <option value="unlisted">{{ $t('collection.visibility.unlisted') }}</option>
                     <option value="private">{{ $t('collection.visibility.private') }}</option>
