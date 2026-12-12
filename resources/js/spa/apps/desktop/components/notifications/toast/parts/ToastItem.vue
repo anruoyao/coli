@@ -1,12 +1,12 @@
 <template>
-	<div class="flex max-w-content justify-center">
-		<div class="popup-background-pr backdrop-blur-md border pl-5 pr-3 rounded-xl text-bg-pr shadow-2xl" v-bind:class="[toastStyle]">
+	<div class="app-toast flex max-w-content justify-center" :class="toastStyle" :role="toastData.type === 'success' ? 'status' : 'alert'" :aria-live="toastData.type === 'success' ? 'polite' : 'assertive'">
+		<div class="pl-5 pr-3">
 			<div class="flex items-center leading-4">
 				<div class="text-par-m pr-4 text-lab-pr flex-1 py-4">
 					{{ toastData.text }}
 				</div>
 				<div class="text-lab-pr shrink-0">
-					<PrimaryIconButton v-on:click="$emit('dismiss', toastData.id)"></PrimaryIconButton>
+					<PrimaryIconButton :ariaLabel="$t('labels.close')" v-on:click="$emit('dismiss', toastData.id)"></PrimaryIconButton>
 				</div>
 			</div>
 		</div>
@@ -30,11 +30,11 @@
 			return {
 				toastStyle: computed(() => {
 					if(props.toastData.type === 'success') {
-						return 'border-green-900';
+						return 'app-toast--success';
 					}
 					
 					else {
-						return 'border-red-900';
+						return 'app-toast--danger';
 					}
 				})
 			};

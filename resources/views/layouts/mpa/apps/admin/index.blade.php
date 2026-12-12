@@ -1,6 +1,6 @@
 @php($adminTheme = session('admin.theme', theme_name()))
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-theme="{{ $adminTheme }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@
         @livewireStyles
     </head>
 
-    <body @class(['pt-20 pb-6', ($adminTheme === 'dark' ? 'bg-black' : 'bg-pr')])>
+    <body data-admin-theme="{{ $adminTheme }}" @class(['admin-ui', 'pt-20 pb-6', ($adminTheme === 'dark' ? 'bg-black' : 'bg-pr')])>
         <x-main>
             @include('adminLayout::parts.sidebar')
 

@@ -1,5 +1,5 @@
 <template>
-	<div class="px-4 border-b border-bord-pr">
+	<div class="app-toast px-4 border-b border-bord-pr" :class="isSuccess ? 'app-toast--success' : 'app-toast--danger'" :role="isSuccess ? 'status' : 'alert'" :aria-live="isSuccess ? 'polite' : 'assertive'">
 		<div class="flex items-center leading-4">
 			<div v-if="isSuccess" class="size-icon-x-small text-green-900">
 				<SvgIcon name="check-circle" type="solid"></SvgIcon>
@@ -12,7 +12,7 @@
 				{{ toastData.text }}
 			</div>
 			<div class="text-lab-sc shrink-0 pl-2 py-1.5">
-				<button v-on:click="$emit('dismiss', toastData.id)" class="smoothing size-6 outline-hidden cursor-pointer leading-zero opacity-80 hover:opacity-100">
+				<button type="button" :aria-label="$t('labels.close')" v-on:click="$emit('dismiss', toastData.id)" class="smoothing min-h-11 min-w-11 outline-hidden cursor-pointer leading-zero opacity-80 hover:opacity-100">
 					<SvgIcon name="x" type="solid" classes="size-full"></SvgIcon>
 				</button>
 			</div>

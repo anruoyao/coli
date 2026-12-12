@@ -1,5 +1,5 @@
 <template>
-	<div class="fixed inset-0 z-[600] bg-black/20 backdrop-blur-xs overflow-y-auto">
+	<div class="ds-overlay-layer fixed inset-0 z-[600] overflow-y-auto">
 		<slot></slot>
 	</div>
 </template>

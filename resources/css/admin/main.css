@@ -6,6 +6,8 @@
 
 @import "../componented/theme.css" layer(theme);
 
+@import "../design/admin.css";
+
 @theme {
 	--font-outfit: "Outfit", sans-serif;
 }

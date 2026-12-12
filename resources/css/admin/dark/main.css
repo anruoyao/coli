@@ -5,3 +5,5 @@
 @import "../../themes/dark/colors.css" layer(theme);
 
 @import "../../componented/theme.css" layer(theme);
+
+@import "../../design/admin.css";

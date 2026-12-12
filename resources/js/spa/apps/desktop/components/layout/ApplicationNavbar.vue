@@ -1,5 +1,5 @@
 <template>
-    <div class="flex flex-col gap-3">
+    <nav class="app-desktop-navigation flex flex-col gap-3">
         <div class="block">
             <RouterLink v-bind:to="{ name: 'home_index' }" v-slot="{ isActive }" class="block">
                 <div class="flex items-center" v-bind:class="[((isActive == true) ? 'sidenav-active' : 'sidenav-inactive')]">
@@ -36,17 +36,17 @@
                     </div>
                 </RouterLink>
             </template>
-            <div v-else v-on:click="requestGate" class="flex items-center sidenav-inactive cursor-pointer">
+            <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
                     <SvgIcon name="hash-02"></SvgIcon>
                 </span>
                 <span class="ml-3 text-[19px]">
                     {{ $t('labels.explore') }}
                 </span>
-            </div>
+            </button>
         </div>
         <div class="block">
-            <div v-on:click="openNotificationsModal" class="flex items-center sidenav-inactive cursor-pointer">
+            <button type="button" v-on:click="openNotificationsModal" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
                     <SvgIcon name="bell-01" type="line"></SvgIcon>
                 </span>
@@ -55,7 +55,7 @@
 
                     <BadgeCounter v-if="!authStore.isGuest && notificationsCount.raw" v-bind:count="notificationsCount.formatted"></BadgeCounter>
                 </span>
-            </div>
+            </button>
         </div>
         <!-- 登录用户：消息入口；访客：登录引导 -->
         <div class="block">
@@ -73,14 +73,14 @@
                     </div>
                 </RouterLink>
             </template>
-            <div v-else v-on:click="requestGate" class="flex items-center sidenav-inactive cursor-pointer">
+            <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
                     <SvgIcon name="message-chat-circle" type="line"></SvgIcon>
                 </span>
                 <span class="ml-3 text-[19px]">
                     {{ $t('labels.messages') }}
                 </span>
-            </div>
+            </button>
         </div>
         <div class="block" v-if="$config('features.marketplace.enabled')">
             <RouterLink v-bind:to="{ name: 'marketplace_index' }" v-slot="{ isActive }" class="block">
@@ -129,14 +129,14 @@
                     </div>
                 </RouterLink>
             </template>
-            <div v-else v-on:click="requestGate" class="flex items-center sidenav-inactive cursor-pointer">
+            <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
                     <SvgIcon name="login-02" type="line"></SvgIcon>
                 </span>
                 <span class="ml-3 text-[19px]">
                     {{ $t('buttons.login') }}
                 </span>
-            </div>
+            </button>
         </div>
         <div class="block pl-icon-normal pr-6">
             <span class="block bg-bord-sc h-px mx-3"></span>
@@ -144,7 +144,7 @@
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
-    </div>
+    </nav>
 </template>
 
 <script>

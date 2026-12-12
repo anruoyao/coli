@@ -1,42 +1,42 @@
 .night-tag-chip {
     display: inline-flex;
     align-items: center;
-    gap: .4rem;
+    gap: var(--ds-space-1);
     max-width: 100%;
-    padding: .25rem .7rem;
+    padding: var(--ds-space-1) var(--ds-space-3);
     border: 1px solid var(--ds-border);
-    border-radius: 999px;
+    border-radius: var(--ds-radius-md);
     background: var(--ds-bg-2);
     color: var(--ds-brand);
-    font-size: .875rem;
+    font-size: var(--ds-font-caption);
     line-height: 1.6;
     overflow-wrap: anywhere;
     text-decoration: none;
     vertical-align: baseline;
 }
 .night-tag-chip:hover, .night-tag-chip:focus-visible { background: var(--ds-surface-hover); outline-offset: 3px; }
-.night-tag-chip small { color: var(--ds-text-secondary); font-size: .75rem; }
+.night-tag-chip small { color: var(--ds-text-secondary); font-size: var(--ds-font-caption); }
 .night-tag-chip--featured { font-weight: 650; border-color: var(--ds-brand); }
-.night-tag-cloud { display: flex; flex-wrap: wrap; gap: .5rem; }
-.night-trending-tags { padding: 1.25rem; border-bottom: 1px solid var(--ds-border); }
-.night-trending-tags h2 { margin-bottom: .8rem; }
-.night-tag-page { padding: 1.25rem; }
-.night-tag-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.night-tag-cloud { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+.night-trending-tags { padding: var(--ds-space-5); border-bottom: 1px solid var(--ds-border); }
+.night-trending-tags h2 { margin-bottom: var(--ds-space-3); }
+.night-tag-page { padding: var(--ds-space-5); }
+.night-tag-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--ds-space-4); margin-bottom: var(--ds-space-6); }
 .night-tag-header > div { min-width: 0; flex: 1 1 15rem; }
 .night-tag-header h1 { font-size: clamp(1.7rem, 4vw, 2.8rem); font-weight: 700; overflow-wrap: anywhere; }
-.night-tag-header p { white-space: pre-line; overflow-wrap: anywhere; margin-top: .6rem; color: var(--ds-text-secondary); }
-.night-tag-stats { font-size: .875rem; }
-.night-tag-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1.25rem; }
+.night-tag-header p { white-space: pre-line; overflow-wrap: anywhere; margin-top: var(--ds-space-2); color: var(--ds-text-secondary); }
+.night-tag-stats { font-size: var(--ds-font-caption); }
+.night-tag-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ds-space-2); margin-bottom: var(--ds-space-5); }
 .night-tag-controls .night-feed-tabs { margin: 0; padding: 0; }
 .night-tag-controls [aria-pressed="true"] { color: var(--ds-brand); }
-.night-tag-editor { position: relative; margin: .75rem 0; }
-.night-tag-suggestions { border: 1px solid var(--ds-border); border-radius: .8rem; background: var(--ds-surface); margin-top: .5rem; padding: .5rem; max-height: 15rem; overflow-y: auto; }
-.night-tag-suggestions button { display: flex; width: 100%; justify-content: space-between; gap: .6rem; padding: .65rem; border-radius: .5rem; color: var(--ds-text-primary); text-align: start; }
+.night-tag-editor { position: relative; margin: var(--ds-space-3) 0; }
+.night-tag-suggestions { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); background: var(--ds-surface); margin-top: var(--ds-space-2); padding: var(--ds-space-2); max-height: 15rem; overflow-y: auto; }
+.night-tag-suggestions button { display: flex; width: 100%; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-3); border-radius: var(--ds-radius-md); color: var(--ds-text-primary); text-align: start; }
 .night-tag-suggestions button.is-active, .night-tag-suggestions button:hover { background: var(--ds-bg-2); }
 .night-tag-suggestions small { color: var(--ds-text-secondary); }
-.night-tag-source { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; }
+.night-tag-source { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4); }
 @media (max-width: 640px) {
-    .night-tag-page { padding: 1rem; }
+    .night-tag-page { padding: var(--ds-space-4); }
     .night-tag-controls { align-items: start; }
     .night-tag-chip, .night-tag-controls button, .night-tag-suggestions button { min-height: 44px; }
 }

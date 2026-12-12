@@ -4,6 +4,8 @@
 @import "../themes/light/colors.css" layer(theme);
 
 @import "../themes/base.css" layer(theme);
+@import "../design/components.css";
+@import "../design/pages.css";
 
 /* Document specific styles */
 
@@ -30,3 +32,34 @@
 .document-container h4 {
 	@apply text-par-l font-bold;
 }
+
+body.compliance-body {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: max(var(--ds-space-4), env(safe-area-inset-top)) max(var(--ds-space-4), env(safe-area-inset-right)) max(var(--ds-space-4), env(safe-area-inset-bottom)) max(var(--ds-space-4), env(safe-area-inset-left));
+    background: var(--ds-bg-0);
+}
+.compliance-page {
+    width: min(100%, 36rem);
+    padding: var(--ds-space-6);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-bg-1);
+    color: var(--ds-text-primary);
+}
+.compliance-page h1 { margin: 0 0 var(--ds-space-3); color: var(--ds-text-primary); }
+.compliance-page p { color: var(--ds-text-secondary); line-height: var(--ds-leading-body); }
+.compliance-page form { display: grid; gap: var(--ds-space-4); margin-top: var(--ds-space-6); }
+.compliance-page form > label:not(.check) { display: grid; gap: var(--ds-space-2); color: var(--ds-text-primary); }
+.compliance-page :is(input:not([type="hidden"]):not([type="checkbox"]), textarea) { width: 100%; min-height: 44px; padding: var(--ds-space-2) var(--ds-space-3); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); background: var(--ds-bg-0); color: var(--ds-text-primary); font: inherit; }
+.compliance-page textarea { min-height: 8rem; resize: vertical; }
+.compliance-page .check { display: flex; align-items: flex-start; gap: var(--ds-space-3); }
+.compliance-page .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ds-brand-solid); }
+.compliance-page .actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+.compliance-page :is(button, .actions a) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: var(--ds-space-2) var(--ds-space-4); border: 1px solid var(--ds-border-strong); border-radius: var(--ds-radius-md); background: var(--ds-surface); color: var(--ds-text-primary); font: inherit; text-decoration: none; cursor: pointer; }
+.compliance-page button[type="submit"] { border-color: var(--ds-brand-solid); background: var(--ds-brand-solid); color: var(--ds-on-brand); font-weight: var(--ds-weight-semibold); }
+.compliance-page :is([role="alert"], [role="status"]) { padding: var(--ds-space-3); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); }
+.compliance-page [role="alert"] { border-color: var(--ds-danger); background: var(--ds-danger-subtle); color: var(--ds-danger); }
+.compliance-page [role="status"] { border-color: var(--ds-success); background: var(--ds-success-subtle); color: var(--ds-success); }
+@media (max-width: 639px) { .compliance-page { padding: var(--ds-space-4); } }

@@ -1,5 +1,5 @@
 <template>
-    <div v-if="toastNotifications.length" v-cloak>
+    <div v-if="toastNotifications.length" v-cloak class="app-toast-region app-toast-region--mobile" role="region" :aria-label="$t('notifs.notifications_title')">
         <ToastItem v-for="toastData in toastNotifications" v-on:dismiss="dismissMessage" v-bind:key="toastData.id" v-bind:toastData="toastData"></ToastItem>
     </div>
 </template>
