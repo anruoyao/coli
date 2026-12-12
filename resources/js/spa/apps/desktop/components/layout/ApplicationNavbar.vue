@@ -85,6 +85,14 @@
                 </div>
             </RouterLink>
         </div>
+        <div class="block">
+            <RouterLink to="/commissions" v-slot="{ isActive }" class="block">
+                <div class="flex items-center" v-bind:class="[(isActive ? 'sidenav-active' : 'sidenav-inactive')]">
+                    <span class="size-icon-normal shrink-0"><SvgIcon name="briefcase-01" type="line"></SvgIcon></span>
+                    <span class="ml-3 text-[19px]">Commissions</span>
+                </div>
+            </RouterLink>
+        </div>
         <div class="block" v-if="$config('features.jobs.enabled')">
             <RouterLink v-bind:to="{ name: 'jobs_index' }" v-slot="{ isActive }" class="block">
                 <div  class="flex items-center" v-bind:class="[((isActive == true) ? 'sidenav-active' : 'sidenav-inactive')]">

@@ -3,7 +3,7 @@
 		<ToastNotification></ToastNotification>
 		<StoryFileUploader v-if="! authStore.isGuest"></StoryFileUploader>
 
-		<div class="grid grid-cols-5 h-14 mb-safe-bottom">
+		<div class="grid grid-cols-6 h-14 mb-safe-bottom">
 			<div class="flex items-center justify-center">
 				<RouterLink v-bind:to="{ name: 'home_index' }">
 					<PrimaryIconButton buttonColor="text-lab-pr" iconName="home-smile" iconType="line"></PrimaryIconButton>
@@ -29,6 +29,11 @@
 						<BadgeCounter v-if="inboxCount.raw" v-bind:count="inboxCount.formatted"></BadgeCounter>
 					</span>
 				</div>
+			</div>
+			<div class="flex items-center justify-center">
+				<RouterLink to="/commissions">
+					<PrimaryIconButton buttonColor="text-lab-pr" iconName="briefcase-01" iconType="line"></PrimaryIconButton>
+				</RouterLink>
 			</div>
 			<!-- 登录用户：个人头像入口；访客：登录引导图标 -->
 			<div class="flex items-center justify-center leading-zero">

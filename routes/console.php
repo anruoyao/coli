@@ -56,3 +56,5 @@ Artisan::command('db:test', function () {
 });
 
 Schedule::command('memberships:expire')->dailyAt('00:15')->withoutOverlapping();
+
+Schedule::command('commission:auto-release')->hourly()->withoutOverlapping();

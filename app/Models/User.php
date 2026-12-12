@@ -168,6 +168,31 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->hasMany(JobListing::class, 'user_id', 'id');
     }
 
+    public function commissionRequests()
+    {
+        return $this->hasMany(CommissionRequest::class, 'user_id', 'id');
+    }
+
+    public function commissionOffers()
+    {
+        return $this->hasMany(CommissionOffer::class, 'creator_id', 'id');
+    }
+
+    public function commissionOrdersAsClient()
+    {
+        return $this->hasMany(CommissionOrder::class, 'client_id', 'id');
+    }
+
+    public function commissionOrdersAsCreator()
+    {
+        return $this->hasMany(CommissionOrder::class, 'creator_id', 'id');
+    }
+
+    public function commissionReviews()
+    {
+        return $this->hasManyThrough(CommissionReview::class, CommissionOrder::class, 'creator_id', 'order_id', 'id', 'id');
+    }
+
     public function advertising()
     {
         return $this->hasMany(Ad::class, 'user_id', 'id');

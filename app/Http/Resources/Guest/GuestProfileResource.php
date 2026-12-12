@@ -36,6 +36,7 @@ class GuestProfileResource extends JsonResource
             ],
             'gender' => null,
             'verified' => $this->isVerified(),
+            'commission_reviews' => app(\App\Services\Commissions\CommissionService::class)->creatorReviews($this->resource),
             'publications_count' => [
                 'raw' => $this->publications_count,
                 'formatted' => Num::abbreviate($this->publications_count),

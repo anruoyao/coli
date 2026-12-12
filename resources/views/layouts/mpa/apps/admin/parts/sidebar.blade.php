@@ -159,6 +159,15 @@
 
             @can('admin.finance.view')
             <x-sidebar.navlist-item
+                href="{{ route('admin.commissions.index') }}"
+                iconName="briefcase-01"
+                iconType="solar"
+                :current="route_is('admin.commissions.*')"
+            text="Commissions"/>
+            @endcan
+
+            @can('admin.finance.view')
+            <x-sidebar.navlist-item
                 href="{{ route('admin.payments.index') }}"
                 iconName="banknote-01"
                 iconType="solar"

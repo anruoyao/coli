@@ -192,11 +192,16 @@ class PaymentService
             $intent->update(['status' => $event->status, 'paid_at' => now()]);
             if (in_array(data_get($intent->metadata, 'request.purpose'), ['membership', 'gift'], true)) {
                 app(\App\Services\CreatorEconomy\CreatorEconomyService::class)->settlePaidIntent($intent);
+            } elseif (data_get($intent->metadata, 'request.purpose') === 'commission_escrow') {
+                app(\App\Services\Commissions\CommissionService::class)->settlePaidIntent($intent);
             } else {
                 $this->creditWallet($intent);
             }
         } else {
             $intent->update(['status' => $event->status]);
+            if (data_get($intent->metadata, 'request.purpose') === 'commission_escrow') {
+                app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($intent);
+            }
         }
 
         return 'processed';
@@ -219,7 +224,7 @@ class PaymentService
         });
     }
 
-    public function refund(PaymentIntent $intent, ?int $amount = null, string $reason = '', ?string $operationId = null): PaymentRefund
+    public function refund(PaymentIntent $intent, ?int $amount = null, string $reason = '', ?string $operationId = null, array $metadata = []): PaymentRefund
     {
         $driver = $this->gateways->driver($intent->gateway);
         if (! $driver->capabilities()->configured) {
@@ -230,10 +235,17 @@ class PaymentService
         }
 
         $operationId ??= (string) Str::uuid();
-        [$refund, $send] = DB::transaction(function () use ($intent, $amount, $reason, $operationId) {
+        [$refund, $send] = DB::transaction(function () use ($intent, $amount, $reason, $operationId, $metadata) {
             $locked = PaymentIntent::lockForUpdate()->findOrFail($intent->id);
             $existing = $locked->refunds()->where('operation_id', $operationId)->lockForUpdate()->first();
             if ($existing !== null) {
+                if ($existing->status === RefundStatus::Failed
+                    && data_get($locked->metadata, 'request.purpose') === 'commission_escrow') {
+                    $existing->update(['status' => RefundStatus::Pending, 'gateway_refund_id' => null]);
+
+                    return [$existing, true];
+                }
+
                 return [$existing, false];
             }
             if (! in_array($locked->status, [IntentStatus::Succeeded, IntentStatus::PartiallyRefunded], true)) {
@@ -245,7 +257,9 @@ class PaymentService
             if ($refundAmount <= 0 || $refundAmount > $remaining) {
                 throw new PaymentOperationException('Refund exceeds the remaining payment amount.');
             }
-            if (! $this->creditsWallet($locked) && ($refundAmount !== $remaining || $remaining !== $locked->amount)) {
+            if (! $this->creditsWallet($locked)
+                && data_get($locked->metadata, 'request.purpose') !== 'commission_escrow'
+                && ($refundAmount !== $remaining || $remaining !== $locked->amount)) {
                 throw new PaymentOperationException('Creator economy payments can only be refunded in full.');
             }
 
@@ -260,7 +274,7 @@ class PaymentService
                 'currency' => $locked->currency,
                 'status' => RefundStatus::Pending,
                 'reason' => $reason,
-                'metadata' => [],
+                'metadata' => $metadata,
             ]), true];
         });
         if (! $send) {
@@ -277,7 +291,7 @@ class PaymentService
                 return $current;
             });
         } catch (Throwable $e) {
-            $refund->update(['metadata' => ['needs_review' => true]]);
+            $refund->update(['metadata' => [...(array) $refund->metadata, 'needs_review' => true]]);
             report($e);
 
             return $refund;
@@ -297,7 +311,7 @@ class PaymentService
                 TransactionType::REFUND, TransactionDirection::INCOMING, $refund->operation_id);
         }
 
-        $refund->update(['gateway_refund_id' => $result->reference, 'status' => $result->status, 'metadata' => []]);
+        $refund->update(['gateway_refund_id' => $result->reference, 'status' => $result->status]);
         if ($result->status === RefundStatus::Succeeded) {
             $refunded = (int) $intent->refunds()->where('status', RefundStatus::Succeeded)->lockForUpdate()->pluck('amount')->sum();
             $intent->update(['status' => $refunded === $intent->amount ? IntentStatus::Refunded : IntentStatus::PartiallyRefunded]);
@@ -308,6 +322,9 @@ class PaymentService
                     'membership' => $economy->reverseMembershipEarnings($intent),
                     default => null,
                 };
+            }
+            if (data_get($intent->metadata, 'request.purpose') === 'commission_escrow') {
+                app(\App\Services\Commissions\CommissionService::class)->completeDisputeRefund($intent, $refund);
             }
         }
     }
@@ -323,6 +340,9 @@ class PaymentService
                 throw new PaymentOperationException('Only pending intents can be canceled.');
             }
             $locked->update(['status' => IntentStatus::Canceled]);
+            if (data_get($locked->metadata, 'request.purpose') === 'commission_escrow') {
+                app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($locked);
+            }
 
             return $locked;
         });
@@ -330,8 +350,25 @@ class PaymentService
 
     public function expireIntents(): int
     {
-        return PaymentIntent::where('status', IntentStatus::Pending)->where('expires_at', '<=', now())
-            ->update(['status' => IntentStatus::Expired]);
+        $expiredCount = 0;
+        PaymentIntent::where('status', IntentStatus::Pending)->where('expires_at', '<=', now())
+            ->orderBy('id')->chunkById(100, function ($intents) use (&$expiredCount) {
+                foreach ($intents as $intent) {
+                    DB::transaction(function () use ($intent, &$expiredCount) {
+                        $locked = PaymentIntent::query()->lockForUpdate()->find($intent->id);
+                        if ($locked === null || $locked->status !== IntentStatus::Pending || $locked->expires_at->isFuture()) {
+                            return;
+                        }
+                        $locked->update(['status' => IntentStatus::Expired]);
+                        if (data_get($locked->metadata, 'request.purpose') === 'commission_escrow') {
+                            app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($locked);
+                        }
+                        $expiredCount++;
+                    });
+                }
+            });
+
+        return $expiredCount;
     }
 
     public function reconcile(int $days = 7): iterable
@@ -359,7 +396,7 @@ class PaymentService
 
     private function creditsWallet(PaymentIntent $intent): bool
     {
-        return ! in_array(data_get($intent->metadata, 'request.purpose'), ['membership', 'gift'], true);
+        return ! in_array(data_get($intent->metadata, 'request.purpose'), ['membership', 'gift', 'commission_escrow'], true);
     }
 
     private function lockWallet(PaymentIntent $intent): Wallet

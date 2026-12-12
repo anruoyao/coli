@@ -100,3 +100,5 @@ Route::controller(OperationsController::class)->name('admin.')->group(function (
 });
 
 Route::prefix('creator-economy')->middleware('can:admin.finance.view')->group(base_path('routes/admin/creator_economy.php'));
+
+Route::prefix('commissions')->middleware('can:admin.finance.view')->group(base_path('routes/admin/commissions.php'));

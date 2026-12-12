@@ -46,6 +46,25 @@ const Router = createRouter({
             },
             name: 'wallet_index',
         },
+        {
+            path: '/commissions',
+            component: () => import('@M/views/commissions/CommissionsPage.vue'),
+            meta: { layout: Layouts.MAIN, auth: false },
+            name: 'commissions_index',
+        },
+        {
+            path: '/commissions/dashboard',
+            component: () => import('@M/views/commissions/CommissionsPage.vue'),
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'commissions_dashboard',
+        },
+        {
+            path: '/commissions/:uuid',
+            component: () => import('@M/views/commissions/CommissionsPage.vue'),
+            meta: { layout: Layouts.MAIN, auth: false },
+            name: 'commissions_show',
+            props: true,
+        },
 		{
 			path: '/',
 			component: () => {

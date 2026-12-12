@@ -20,6 +20,17 @@
 		<div class="px-4">
 			<ProfileMetrics></ProfileMetrics>
 		</div>
+		<section v-if="profileData.commission_reviews?.reviews_count" class="mt-4 border-t border-bord-pr px-4 pt-4">
+			<div class="mb-2 flex items-center gap-2 text-par-m">
+				<strong>{{ profileData.commission_reviews.average_rating }}</strong>
+				<span class="text-amber-500">{{ '★'.repeat(Math.round(profileData.commission_reviews.average_rating)) }}</span>
+				<span class="text-lab-sc">Commission reviews · {{ profileData.commission_reviews.reviews_count }}</span>
+			</div>
+			<article v-for="review in profileData.commission_reviews.reviews.slice(0, 3)" :key="review.created_at" class="border-t border-bord-pr py-2 text-par-m">
+				<div class="flex items-center justify-between gap-2"><strong>{{ review.client.name }}</strong><span class="text-amber-500">{{ '★'.repeat(review.rating) }}</span></div>
+				<p class="mt-1 whitespace-pre-line text-lab-sc">{{ review.comment }}</p>
+			</article>
+		</section>
 
 		<div v-if="profileData.meta.permissions.can_follow" class="px-4 py-3">
 			<ProfileActions></ProfileActions>

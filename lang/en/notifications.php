@@ -36,6 +36,16 @@ return [
 		'story_mentioned' => 'has mentioned you in a story',
 	],
     'tag' => ['post_published' => 'published a new post in #:name'],
+	'commissions' => [
+		'offer_received' => 'A creator submitted an offer for “:title”',
+		'offer_accepted' => 'Your offer for “:title” was accepted and escrow is ready',
+		'delivered' => '“:title” has been delivered and is ready for review',
+		'accepted' => '“:title” was accepted and escrow was released',
+		'auto_released' => 'Escrow for “:title” was released after the review period',
+		'disputed' => 'The “:title” order entered dispute review',
+		'dispute_resolved' => 'The dispute for “:title” has been resolved',
+		'reviewed' => 'Your commission order “:title” received a new review',
+	],
 	'collection' => [
 		'published' => 'published the collection ":title"',
 		'post_added' => 'added a post to the collection ":title"',
