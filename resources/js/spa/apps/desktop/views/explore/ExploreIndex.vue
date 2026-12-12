@@ -4,6 +4,11 @@
             <RouterLink :to="{ name: 'explore_posts' }">{{ $t('labels.posts') }}</RouterLink>
             <RouterLink :to="{ name: 'explore_people' }">{{ $t('labels.people') }}</RouterLink>
         </nav>
+        <TrendingTags />
         <RouterView />
     </div>
 </template>
+
+<script setup>
+import TrendingTags from '@/kernel/vue/components/tags/TrendingTags.vue';
+</script>

@@ -6,6 +6,9 @@
                 <button type="button" :aria-pressed="state.activeTab === 0" @click="switchTab(0)">{{ $t('labels.following') }}</button>
                 <button type="button" :aria-pressed="state.activeTab === 1" @click="switchTab(1)">{{ $t('labels.for_you') }}</button>
             </div>
+            <div v-if="state.activeTab === 1" class="night-tag-source" :aria-label="$t('tag.followed_source')">
+                <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip" :aria-pressed="recommendationSource === source" :disabled="state.isLoading || state.isRecommendLoading || state.isLoadingContent || state.isUpdating" @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
+            </div>
             <div class="px-4 py-4"><StoriesFeed /></div>
 
             <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton v-for="item in 3" :key="item" /></template>
@@ -94,6 +97,8 @@
             const recommendedNewPosts = computed(() => {
                 return explorePostsStore.update;
             });
+
+            const recommendationSource = computed(() => explorePostsStore.filter.source || '');
 
             const recommendedPosts = computed(() => {
                 return explorePostsStore.posts;
@@ -235,6 +240,13 @@
                 state.isRecommendLoading = false;
             };
 
+            const switchSource = async source => {
+                if (recommendationSource.value === source) return;
+                explorePostsStore.setSource(source);
+                state.noMoreRecommend = false;
+                await loadRecommended();
+            };
+
             const switchTab = (tabIndex) => {
                 if(state.activeTab === tabIndex) {
                     return;
@@ -311,7 +323,7 @@
             });
 
             return {
-                activePosts, activeUpdates, displayedPosts, hasMore,
+                activePosts, activeUpdates, displayedPosts, hasMore, recommendationSource, switchSource,
                 retryFeed,
                 feedError,
                 loadMorePost,

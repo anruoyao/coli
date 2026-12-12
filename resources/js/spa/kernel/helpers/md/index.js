@@ -1,4 +1,5 @@
 import MarkdownParser from 'markdown-it';
+import MarkdownTagPlugin from '@/kernel/plugins/markdownit/tag.plugin.js';
 import MarkdownMentionPlugin from '@/kernel/plugins/markdownit/mention.plugin.js';
 import MarkdownUnderlinePlugin from '@/kernel/plugins/markdownit/underline.plugin.js';
 import MarkdownHighlightPlugin from '@/kernel/plugins/markdownit/highlight.plugin.js';
@@ -21,6 +22,7 @@ const getParserInstance = (options = {}) => {
 		// Keep inline rendering consistent with publication text
 		// (mentions, underline `++ x ++` and highlight `:: x ::` syntax)
 		parser.use(MarkdownMentionPlugin);
+        parser.use(MarkdownTagPlugin);
 		parser.use(MarkdownUnderlinePlugin);
 		parser.use(MarkdownHighlightPlugin);
 
@@ -30,8 +32,8 @@ const getParserInstance = (options = {}) => {
 	return parserInstances[cacheKey];
 }
 
-const mdInlineRenderer = (text = '', options = {}) => {
-	return getParserInstance(options).renderInline(text);
+const mdInlineRenderer = (text = '', { tags = [], ...options } = {}) => {
+	return getParserInstance(options).renderInline(text, { tags });
 }
 
 export { mdInlineRenderer };

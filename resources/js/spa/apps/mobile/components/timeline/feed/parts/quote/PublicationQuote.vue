@@ -17,7 +17,7 @@
 			
 			<template v-if="postHasContent">
 				<div class="px-4 mt-2">
-					<QuotedPostText v-bind:postContent="postContent"></QuotedPostText>
+					<QuotedPostText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></QuotedPostText>
 				</div>
 			</template>
 

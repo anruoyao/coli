@@ -29,6 +29,7 @@ return [
 		'post_mentioned' => 'has mentioned you in a post',
 		'story_mentioned' => 'has mentioned you in a story',
 	],
+    'tag' => ['post_published' => 'published a new post in #:name'],
 	'collection' => [
 		'published' => 'published the collection ":title"',
 		'post_added' => 'added a post to the collection ":title"',

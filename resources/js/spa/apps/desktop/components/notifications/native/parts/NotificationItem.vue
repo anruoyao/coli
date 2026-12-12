@@ -112,7 +112,7 @@
         setup: function(props, context) {
             const notificationsStore = useNotificationsStore();
             const notificationRoute = computed(() => {
-                if(['post.reacted', 'post.commented', 'post.mentioned'].includes(props.notificationData.type)) {
+                if(['post.reacted', 'post.commented', 'post.mentioned', 'tag.post-published'].includes(props.notificationData.type)) {
                     return {
                         name: 'publication_index',
                         params: {

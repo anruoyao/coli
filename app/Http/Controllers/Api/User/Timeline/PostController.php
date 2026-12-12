@@ -88,7 +88,7 @@ class PostController extends Controller
         event(new PostCreatedEvent($finalPost));
 
         return $this->responseSuccess([
-            'data' => TimelineResource::make($finalPost),
+            'data' => TimelineResource::make($finalPost->load(['tags' => fn ($tags) => $tags->active()])),
         ]);
     }
 
@@ -120,7 +120,7 @@ class PostController extends Controller
             }
         }
 
-        return $this->responseSuccess(['data' => TimelineResource::make($post)]);
+        return $this->responseSuccess(['data' => TimelineResource::make($post->load(['tags' => fn ($tags) => $tags->active()]))]);
     }
 
     private function savePostTransaction(callable $save): Post

@@ -10,6 +10,7 @@ use App\Constants\Filesystem;
 use App\Enums\Post\PostStatus;
 use App\Enums\Media\MediaStatus;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -91,8 +92,11 @@ class ConvertAndCompressPostAudio implements ShouldQueue
                 $postMedia->size = $audioFileSize;
                 $postMedia->save();
 
-                Post::whereKey($this->postData->id)->where('status', PostStatus::PROCESSING_VIDEO)
-                    ->update(['status' => PostStatus::ACTIVE]);
+                DB::transaction(function () {
+                    $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
+                        ->lockForUpdate()->find($this->postData->id);
+                    $post?->update(['status' => PostStatus::ACTIVE]);
+                });
 
                 if(config('logging.debugging.audio_process_logging')) {
                     $fileNewExists = file_exists($audioNewAbsLocalPath) ? 'Yes' : 'No';

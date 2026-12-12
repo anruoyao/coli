@@ -11,10 +11,11 @@ return [
         'finance.view' => 'View payments and withdrawals',
         'finance.manage' => 'Manage refunds, payment gateways, and withdrawals',
         'posts.manage' => 'Manage publications',
+        'tags.manage' => 'Manage tags',
         'collections.manage' => 'Manage collections',
         'cache.manage' => 'Reset application caches',
         'system.view' => 'View system health',
         'audit.view' => 'Query and export admin audit logs',
     ],
-    'moderator_defaults' => ['dashboard.view', 'moderation.view', 'moderation.decide', 'collections.manage'],
+    'moderator_defaults' => ['dashboard.view', 'moderation.view', 'moderation.decide', 'collections.manage', 'tags.manage'],
 ];

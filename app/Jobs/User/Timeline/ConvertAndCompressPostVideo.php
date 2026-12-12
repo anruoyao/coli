@@ -9,6 +9,7 @@ use FFMpeg\Format\Video\X264;
 use App\Enums\Post\PostStatus;
 use App\Enums\Media\MediaStatus;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use App\Events\User\Timeline\MediaProcessedEvent;
@@ -90,8 +91,11 @@ class ConvertAndCompressPostVideo implements ShouldQueue
                 $postMedia->status = MediaStatus::PROCESSED;
                 $postMedia->save();
 
-                Post::whereKey($this->postData->id)->where('status', PostStatus::PROCESSING_VIDEO)
-                    ->update(['status' => PostStatus::ACTIVE]);
+                DB::transaction(function () {
+                    $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
+                        ->lockForUpdate()->find($this->postData->id);
+                    $post?->update(['status' => PostStatus::ACTIVE]);
+                });
 
                 if(config('logging.debugging.video_process_logging')) {
                     $fileNewExists = file_exists($videoNewAbsLocalPath) ? 'Yes' : 'No';

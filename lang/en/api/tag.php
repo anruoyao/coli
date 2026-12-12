@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'grid_view' => 'Grid',
+    'list_view' => 'List',
+    'title' => 'Tags',
+    'trending' => 'Trending tags',
+    'follow' => 'Follow tag',
+    'following' => 'Following',
+    'followers' => '{count} followers',
+    'posts' => '{count} posts',
+    'recent' => '{count} posts this week',
+    'empty' => 'No posts in this tag yet',
+    'unavailable' => 'This tag is unavailable',
+    'error' => 'Could not load tags',
+    'retry' => 'Try again',
+    'suggestions' => 'Tag suggestions',
+    'selected' => 'Selected tags',
+    'remove' => 'Remove #{name}',
+    'hint' => 'Use # to add up to 10 tags',
+    'limit' => 'A post can contain at most 10 tags.',
+    'followed_source' => 'Followed tags',
+    'all_source' => 'All recommendations',
+    'no_matches' => 'No matching tags. Keep typing to create one.',
+    'merge_self' => 'Choose another target tag.',
+    'search' => 'Search tags',
+];

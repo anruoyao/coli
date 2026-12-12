@@ -4,6 +4,7 @@ namespace App\Http\Resources\Guest;
 
 use App\Support\Num;
 use Illuminate\Http\Request;
+use App\Http\Resources\User\TagResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -26,6 +27,7 @@ class GuestPostResource extends JsonResource
             'hash_id' => $this->hash_id,
             'is_ad' => $isAdPost,
             'relations' => [
+                'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => GuestUserPreviewResource::make($this->user),
                 'reactions' => GuestReactionSummary::map($this->reactions),
                 'comments' => $this->previewComments(),

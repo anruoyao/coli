@@ -29,6 +29,7 @@ return [
 		'post_mentioned' => '在帖子中提到了您',
 		'story_mentioned' => '在故事中提到了您',
 	],
+    'tag' => ['post_published' => '在 #:name 中发布了新帖子'],
 	'collection' => [
 		'published' => '发布了合集“:title”',
 		'post_added' => '将帖子加入了合集“:title”',

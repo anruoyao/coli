@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\Pin\PinType;
+use App\Services\Tag\TagService;
+use App\Events\User\Tag\TaggedPostPublished;
+use Illuminate\Support\Facades\DB;
 use App\Enums\Post\PostType;
 use App\Enums\Post\PostStatus;
 use App\Database\Configs\Table;
@@ -50,17 +53,46 @@ class Post extends Model
     protected static function booted(): void
     {
         static::saving(function (Post $post) {
+            if ($post->isDirty(['content', 'status']) && app(TagService::class)->isCountedPost($post)) {
+                app(TagService::class)->extractNames((string) $post->content);
+            }
             if ($post->status !== PostStatus::ACTIVE || $post->is_sensitive) {
                 $post->profile_pinned = false;
                 $post->profile_pinned_at = null;
             }
         });
 
+        static::created(function (Post $post) {
+            app(TagService::class)->syncPost($post);
+            if ($post->status === PostStatus::ACTIVE && ! $post->ad_id) {
+                TaggedPostPublished::dispatch($post->id);
+            }
+        });
+
+        static::deleting(fn (Post $post) => app(TagService::class)->detachPost($post));
+
         static::updated(function (Post $post) {
+            if ($post->wasChanged(['content', 'status', 'ad_id'])) {
+                app(TagService::class)->syncPost($post);
+                if ($post->status === PostStatus::ACTIVE && ! $post->ad_id && $post->wasChanged('status')
+                    && in_array($post->getRawOriginal('status'), ['draft', 'processing_video'], true)) {
+                    TaggedPostPublished::dispatch($post->id);
+                }
+            }
             if ($post->wasChanged('content') || ($post->wasChanged('status') && $post->status !== PostStatus::ACTIVE)) {
                 PostTranslation::where('post_id', $post->id)->delete();
             }
         });
+    }
+
+    public function save(array $options = [])
+    {
+        return DB::transaction(fn () => parent::save($options));
+    }
+
+    public function delete()
+    {
+        return DB::transaction(fn () => parent::delete());
     }
 
     public function scopeActive($query)
@@ -80,7 +112,7 @@ class Post extends Model
 
     public function scopeTimelineFormatPosts($query)
     {
-        return $query->active()->with(['user', 'reactions', 'quotedPost', 'linkSnapshot', 'ad.media', 'comments' => function($query) {
+        return $query->active()->with(['user', 'tags' => fn ($tags) => $tags->active(), 'reactions', 'quotedPost.tags' => fn ($tags) => $tags->active(), 'linkSnapshot', 'ad.media', 'comments' => function($query) {
             $query->with('user:id,avatar')->limit(3);
         }]);
     }
@@ -139,6 +171,11 @@ class Post extends Model
     public function reactions()
     {
         return $this->morphMany(Reaction::class, 'reactable', 'reactable_type', 'reactable_id', 'id');
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, Table::POST_TAG)->using(PostTag::class)->withTimestamps();
     }
 
     public function collections(): BelongsToMany

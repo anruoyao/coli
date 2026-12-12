@@ -76,18 +76,23 @@ class ExploreController extends Controller
             'filter' => ['sometimes', 'array'],
             'filter.query' => ['nullable', 'string', 'max:255'],
             'filter.type' => ['nullable', 'in:text,image,video,gif,audio,document,poll'],
+            'filter.source' => ['nullable', 'in:tags'],
             'filter.sort' => ['nullable', 'in:latest,popular'],
             'filter.page' => ['sometimes', 'integer', 'between:1,1000000'],
         ]);
         $filter = $request->array('filter');
         $keyword = trim($filter['query'] ?? '');
-        $filtered = $keyword !== '' || !empty($filter['type']) || isset($filter['sort']);
+        $filtered = $keyword !== '' || !empty($filter['type']) || isset($filter['sort']) || ($filter['source'] ?? null) === 'tags';
 
         $this->filter['page'] = data_get_integer($filter, 'page', 1);
         $this->filter['onset'] = data_get_integer($filter, 'onset', 0);
 
         $feedORMQuery = Post::timelineFormatPosts()
             ->excludeAds()
+            ->when(($filter['source'] ?? null) === 'tags', fn ($posts) => $posts
+                ->whereHas('user', fn ($user) => $user->active())
+                ->whereHas('tags', fn ($tags) => $tags->active()
+                    ->whereHas('followers', fn ($users) => $users->whereKey($this->me->id))))
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $tagContent = '\p{L}\p{M}\p{N}_';
                 if (preg_match('/^#['.$tagContent.']+$/uD', $keyword)) {

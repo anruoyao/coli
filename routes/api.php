@@ -163,3 +163,5 @@ Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet',
         Route::post('/intents/{uuid}/cancel', 'cancel')->whereUuid('uuid');
         Route::get('/methods', 'methods');
     });
+
+Route::prefix('v1')->middleware([\App\Http\Middleware\TagApiContext::class, 'throttle:api.tags', 'abuse.guard'])->group(base_path('routes/api/user/tags.php'));

@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'grid_view' => 'グリッド',
+    'list_view' => 'リスト',
+    'title' => 'タグ',
+    'trending' => '人気のタグ',
+    'follow' => 'タグをフォロー',
+    'following' => 'フォロー中',
+    'followers' => '{count} フォロワー',
+    'posts' => '{count} 投稿',
+    'recent' => '過去7日間に {count} 投稿',
+    'empty' => 'このタグにはまだ投稿がありません',
+    'unavailable' => 'このタグは利用できません',
+    'error' => 'タグを読み込めませんでした',
+    'retry' => '再試行',
+    'suggestions' => 'タグの候補',
+    'selected' => '選択したタグ',
+    'remove' => '#{name} を削除',
+    'hint' => '# でタグを追加できます（最大10個）',
+    'limit' => '1つの投稿に追加できるタグは10個までです。',
+    'followed_source' => 'フォロー中のタグ',
+    'all_source' => 'すべてのおすすめ',
+    'no_matches' => '一致するタグがありません。入力を続けると新しいタグを作成できます。',
+    'merge_self' => '別のタグを選択してください。',
+    'search' => 'タグを検索',
+];

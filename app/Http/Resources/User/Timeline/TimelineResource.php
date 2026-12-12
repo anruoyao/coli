@@ -22,6 +22,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\User\Timeline\PollResource;
 use App\Http\Resources\User\Timeline\QuoteResource;
 use App\Http\Resources\User\User\UserPreviewResource;
+use App\Http\Resources\User\TagResource;
 use App\Http\Resources\User\Morph\LinkSnapshotResource;
 use App\Http\Resources\User\Timeline\ReactionCollection;
 
@@ -42,6 +43,7 @@ class TimelineResource extends JsonResource
             'hash_id' => $this->hash_id,
             'is_ad' => $isAdPost,
             'relations' => [
+                'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => UserPreviewResource::make($this->user),
                 'reactions' => ReactionCollection::make($this->reactions),
                 'comments' => $this->getPreviewComments()

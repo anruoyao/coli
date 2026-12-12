@@ -29,6 +29,7 @@ return [
 		'post_mentioned' => '投稿であなたをメンションしました',
 		'story_mentioned' => 'ストーリーであなたをメンションしました',
 	],
+    'tag' => ['post_published' => '#:name に新しい投稿を公開しました'],
 	'collection' => [
 		'published' => 'コレクション「:title」を公開しました',
 		'post_added' => '投稿をコレクション「:title」に追加しました',

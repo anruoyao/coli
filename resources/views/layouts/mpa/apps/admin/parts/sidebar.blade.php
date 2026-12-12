@@ -97,6 +97,11 @@
             text="{{ __('admin/sidebar.collections') }}"/>
             @endcan
 
+            @can('admin.tags.manage')
+            <x-sidebar.navlist-item :href="route('admin.tags.index')" iconName="library" iconType="solar"
+                :current="route_is('admin.tags.*')" :text="__('admin/tags.title')" />
+            @endcan
+
             @if(me()->isAdmin() || me()->isRoot())
             <x-sidebar.navlist-item
                 href="{{ route('admin.ads.index') }}"

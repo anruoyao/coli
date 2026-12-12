@@ -374,6 +374,13 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/tags/:slug',
+            component: () => import('@D/views/tags/TagShow.vue'),
+            props: true,
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'tag_show'
+        },
+        {
             path: '/collections/feed',
             component: function() {
                 return import('@D/views/collections/CollectionFeed.vue');
@@ -593,6 +600,7 @@ const GUEST_ALLOWED_ROUTES = new Set([
     'profile_media',
     'profile_info',
     'collection_show',
+    'tag_show',
     'collections_user',
     'profile_collections',
 ]);
