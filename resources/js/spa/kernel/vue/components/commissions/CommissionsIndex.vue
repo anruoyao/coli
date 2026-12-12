@@ -1,404 +1,339 @@
+<script setup>
+import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { GlassBadge, GlassTabs } from '@thegw/liquidglass-vue';
+import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
+import { colibriEventBus } from '@/kernel/events/bus/index.js';
+import { DsEmptyState } from '@/kernel/vue/components/design/index.js';
+import CommissionFilters from './CommissionFilters.vue';
+import CommissionOffers from './CommissionOffers.vue';
+import CommissionOrder from './CommissionOrder.vue';
+import CommissionStatus from './CommissionStatus.vue';
+import { budgetLabel, categoryLabel, categoryOptions, deadlineLabel, defaultFilters, formatDate, money, queryFilters } from './presentation.js';
+
+const props = defineProps({ authStore: { type: Object, required: true } });
+const route = useRoute();
+const router = useRouter();
+const state = reactive({ loading: true, loadingMore: false, saving: false, error: '', loadError: false, message: '' });
+const market = reactive({ requests: [], meta: { current_page: 1, has_more: false } });
+const dashboard = reactive({ requests: [], orders: [], offers: [] });
+const commission = ref(null);
+const requestTitle = ref(null);
+const filters = ref({ ...defaultFilters });
+const openRequestForm = ref(false);
+const dashboardTab = ref('requests');
+const requestForm = reactive({ title: '', brief: '', category: '', customCategory: '', deadline: '', currency: '', budget_min: '', budget_max: '', reference_media: '' });
+const offerForm = reactive({ price: '', message: '', delivery_days: 7 });
+const isDashboard = computed(() => route.name === 'commissions_dashboard');
+const isDetail = computed(() => route.name === 'commissions_show');
+const myOffer = computed(() => commission.value?.offers?.find((offer) => offer.creator?.id === props.authStore.userData?.id));
+const currentOrders = computed(() => dashboard.orders.filter((item) => ['escrowed', 'disputed'].includes(item.status)));
+const acceptanceOrders = computed(() => dashboard.orders.filter((item) => item.status === 'delivered'));
+const historicalOrders = computed(() => dashboard.orders.filter((item) => ['released', 'refunded'].includes(item.status)));
+const dashboardTabs = computed(() => [
+    { value: 'requests', label: '我的需求', count: dashboard.requests.length },
+    { value: 'offers', label: '接单', count: dashboard.offers.length },
+    { value: 'active', label: '进行中', count: currentOrders.value.length },
+    { value: 'acceptance', label: '待验收', count: acceptanceOrders.value.length },
+].map((item) => ({ ...item, 'aria-label': `${item.label}，${item.count} 条` })));
+const selectedOrders = computed(() => {
+    if (dashboardTab.value === 'active') return currentOrders.value;
+    if (dashboardTab.value === 'acceptance') return acceptanceOrders.value;
+    return historicalOrders.value.filter((item) => item.is_client === (dashboardTab.value === 'requests'));
+});
+const panelEmpty = computed(() => !selectedOrders.value.length && (
+    dashboardTab.value === 'requests' ? !dashboard.requests.length : dashboardTab.value === 'offers' ? !dashboard.offers.length : true
+));
+const dashboardEmpty = { requests: '你还没有发布需求', offers: '你还没有提交报价', active: '暂无进行中的委托', acceptance: '暂无待验收的委托' };
+let loadId = 0;
+
+function errorMessage(error, fallback) {
+    const response = error.response;
+    const body = response?.data;
+    const message = [...Object.values(body?.errors || {}).flat(), body?.message].find((item) => typeof item === 'string' && /[\u3400-\u9fff]/u.test(item));
+    if (message) return message;
+    if (response?.status === 401) return '请先登录再继续。';
+    if (response?.status === 403) return '你没有权限执行这项操作。';
+    if (response?.status === 404) return '这条记录已下架或暂时无法查看。';
+    if (response?.status === 409) return '委托状态已更新，请刷新后重试。';
+    if (response?.status === 422) return '提交的信息有误，请检查后重试。';
+    if (response?.status === 429) return '操作太频繁，请稍后再试。';
+    return fallback;
+}
+
+async function load(append = false, refresh = false) {
+    const id = ++loadId;
+    const dashboardPage = isDashboard.value;
+    const detailId = isDetail.value ? route.params.uuid : null;
+    state.loading = !append && !refresh;
+    state.loadingMore = append;
+    state.loadError = false;
+    state.error = '';
+    try {
+        const api = colibriAPI().commissions();
+        const page = append ? market.meta.current_page + 1 : 1;
+        const response = dashboardPage ? await api.getFrom('dashboard') : detailId ? await api.getFrom(detailId)
+            : await api.params({ ...queryFilters(filters.value), page }).getFrom('');
+        if (id !== loadId) return;
+        if (dashboardPage) Object.assign(dashboard, response.data.data);
+        else if (detailId) commission.value = response.data.data;
+        else {
+            market.requests = append ? [...market.requests, ...response.data.data] : response.data.data;
+            market.meta = response.data.meta;
+        }
+    } catch (error) {
+        if (id !== loadId) return;
+        state.error = errorMessage(error, '委托信息加载失败，请稍后重试。');
+        state.loadError = true;
+    } finally {
+        if (id === loadId) Object.assign(state, { loading: false, loadingMore: false });
+    }
+}
+
+watch(() => route.path, () => {
+    commission.value = null;
+    state.message = '';
+    Object.assign(offerForm, { price: '', message: '', delivery_days: 7 });
+    load();
+}, { immediate: true });
+watch(filters, () => load());
+watch(() => route.query.publish, (value) => { if (value === '1' && !isDashboard.value && !isDetail.value) showRequestForm(); }, { immediate: true });
+
+function requireAuth() {
+    if (props.authStore.authCheck) return true;
+    colibriEventBus.emit('auth-gate:request', { returnTo: route.fullPath });
+    return false;
+}
+
+async function showRequestForm() {
+    if (!requireAuth()) return;
+    openRequestForm.value = true;
+    await nextTick();
+    requestTitle.value?.focus();
+    if (!requestForm.currency) {
+        try {
+            const { data } = await colibriAPI().wallet().getFrom('data');
+            if (!requestForm.currency) requestForm.currency = data.data.currency?.alpha_3_code || 'CNY';
+        } catch {
+            if (!requestForm.currency) requestForm.currency = 'CNY';
+        }
+    }
+}
+
+async function mutate(path, payload, message, after) {
+    if (!requireAuth() || state.saving) return;
+    const origin = route.path;
+    Object.assign(state, { saving: true, error: '', loadError: false, message: '' });
+    try {
+        const api = colibriAPI().commissions();
+        const response = await (payload ? api.with(payload) : api).sendTo(path);
+        if (route.path !== origin) return;
+        if (after) await after(response.data.data);
+        else await load(false, true);
+        if (message) state.message = message;
+    } catch (error) {
+        if (route.path === origin) state.error = errorMessage(error, '操作未完成，请稍后重试。');
+    } finally { state.saving = false; }
+}
+
+function createRequest() {
+    const { customCategory, ...data } = requestForm;
+    const category = data.category === 'other' && customCategory ? customCategory : categoryOptions.find((option) => option.value === data.category)?.label;
+    return mutate('', {
+        ...data, category: data.category ? category : null, currency: data.currency.toUpperCase(),
+        budget_min: data.budget_min === '' ? null : Math.round(Number(data.budget_min) * 100),
+        budget_max: data.budget_max === '' ? null : Math.round(Number(data.budget_max) * 100),
+        reference_media: data.reference_media.split('\n').map((link) => link.trim()).filter(Boolean),
+    }, '需求已发布，创作者现在可以报价。', async (item) => {
+        openRequestForm.value = false;
+        await router.push(`/commissions/${item.uuid}`);
+    });
+}
+
+function submitOffer() {
+    const { price, ...offer } = offerForm;
+    return mutate(`${commission.value.uuid}/offers`, { ...offer, price_cents: Math.round(Number(price) * 100), currency: commission.value.currency }, '报价已发送。');
+}
+
+function acceptOffer(offer) {
+    return mutate(`offers/${offer.uuid}/accept`, null, '', async ({ payment_intent: intent, order }) => {
+        if (intent.checkout_url) {
+            window.location.assign(intent.checkout_url);
+            return;
+        }
+        await load(false, true);
+        state.message = order ? '托管款已到账，创作者可以开始工作。' : '等待确认付款，稍后可刷新查看进度。';
+    });
+}
+
+function withdrawOffer(offer) {
+    return mutate(`offers/${offer.uuid}/withdraw`, null, '报价已撤回。');
+}
+
+function orderAction(order, action, payload) {
+    const messages = { deliveries: '已提交交付，委托方有 7 天时间验收。', accept: '已验收，托管款已结算。', disputes: '争议已提交，处理期间托管款将暂停结算。', reviews: '评价已发布。' };
+    return mutate(`orders/${order.uuid}/${action}`, payload, messages[action]);
+}
+
+function clearValidation(event) {
+    event.target.setCustomValidity?.('');
+}
+
+function localizeValidation(event) {
+    const field = event.target;
+    const validity = field.validity;
+    field.setCustomValidity(validity.valueMissing ? '请填写此项。'
+        : validity.tooShort ? `请至少输入 ${field.minLength} 个字。`
+        : validity.tooLong ? `请输入不超过 ${field.maxLength} 个字。`
+        : validity.patternMismatch ? '请输入三位英文字母表示的币种代码，例如 CNY。'
+        : '请输入符合要求的值。');
+}
+</script>
+
 <template>
-    <main class="night-page night-commissions mx-auto max-w-5xl px-4 py-6 text-lab-pr2">
-        <header class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-b-bord-pr pb-5">
+    <main class="night-page night-commissions" lang="zh-CN" @invalid.capture="localizeValidation" @input="clearValidation">
+        <header class="commission-page-header">
             <div>
-                <p class="mb-2 text-cap-s font-semibold uppercase tracking-wider text-lab-sc">Creator marketplace</p>
-                <h1 class="text-title-1 font-semibold">{{ isDashboard ? 'Commission dashboard' : 'Creative commissions' }}</h1>
-                <p class="mt-2 max-w-2xl text-par-m text-lab-sc">{{ isDashboard ? 'Track requests, escrow orders, delivery and reviews.' : 'Find a creator for your next idea, or offer your craft to a client.' }}</p>
+                <RouterLink v-if="isDetail || isDashboard" to="/commissions" class="commission-link">返回委托市场</RouterLink>
+                <h1>{{ isDashboard ? '委托工作台' : isDetail ? (commission?.title || '委托详情') : '委托市场' }}</h1>
+                <p v-if="!isDetail">{{ isDashboard ? '管理需求、报价与交付。' : '发布创作需求，或挑一份擅长的委托。' }}</p>
             </div>
-            <div class="flex gap-2">
-                <RouterLink v-if="!isDashboard && authStore.authCheck" to="/commissions/dashboard" class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-medium hover:bg-fill-fv">My dashboard</RouterLink>
-                <button v-if="!isDashboard && !isDetail" type="button" class="rounded-full bg-lab-pr2 px-4 py-2 text-par-s font-medium text-bg-pr" @click="openRequestForm = !openRequestForm">{{ openRequestForm ? 'Close request' : 'Post a request' }}</button>
-                <RouterLink v-if="isDashboard" to="/commissions" class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-medium hover:bg-fill-fv">Explore requests</RouterLink>
+            <div v-if="!isDetail" class="commission-actions">
+                <RouterLink v-if="!isDashboard && authStore.authCheck" to="/commissions/dashboard" class="commission-button">我的工作台</RouterLink>
+                <RouterLink v-if="isDashboard" to="/commissions?publish=1" class="commission-button commission-primary">发布需求</RouterLink>
+                <button v-else type="button" class="commission-button commission-primary" :aria-expanded="openRequestForm" @click="openRequestForm ? openRequestForm = false : showRequestForm()">
+                    {{ openRequestForm ? '收起表单' : '发布需求' }}
+                </button>
             </div>
         </header>
 
-        <div v-if="state.error" role="alert" class="night-feedback night-feedback--error">
-            <p>{{ state.error }}</p><button v-if="state.loadError" type="button" class="ds-button ds-button--secondary" @click="load">Retry</button>
+        <div v-if="state.error" class="night-feedback night-feedback--error" role="alert">
+            <p>{{ state.error }}</p>
+            <button v-if="state.loadError" type="button" class="commission-button" @click="load()">重试</button>
         </div>
-        <p v-if="state.message" role="status" class="night-feedback night-feedback--success">{{ state.message }}</p>
+        <p v-if="state.message" class="night-feedback night-feedback--success" role="status">{{ state.message }}</p>
 
-        <form v-if="openRequestForm && !isDashboard && !isDetail" class="mb-6 grid gap-4 rounded-2xl border border-bord-pr bg-bg-pr p-5" @submit.prevent="createRequest">
-            <h2 class="text-title-3 font-semibold">Describe the commission</h2>
-            <label class="grid gap-1 text-par-s font-medium">Title
-                <input v-model.trim="requestForm.title" required minlength="5" maxlength="180" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal">
-            </label>
-            <label class="grid gap-1 text-par-s font-medium">Brief
-                <textarea v-model.trim="requestForm.brief" required minlength="20" maxlength="10000" rows="5" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal"></textarea>
-            </label>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <label class="grid gap-1 text-par-s font-medium">Currency
-                    <input v-model.trim="requestForm.currency" maxlength="3" pattern="[A-Za-z]{3}" required class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal uppercase">
-                </label>
-                <label class="grid gap-1 text-par-s font-medium">Category
-                    <input v-model.trim="requestForm.category" maxlength="100" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal">
-                </label>
-                <label class="grid gap-1 text-par-s font-medium">Deadline
-                    <input v-model="requestForm.deadline" type="date" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal">
-                </label>
-                <label class="grid gap-1 text-par-s font-medium">Minimum budget ({{ requestForm.currency }})
-                    <input v-model="requestForm.budget_min" type="number" min="0" step="0.01" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal">
-                </label>
-                <label class="grid gap-1 text-par-s font-medium">Maximum budget ({{ requestForm.currency }})
-                    <input v-model="requestForm.budget_max" type="number" min="0.01" step="0.01" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal">
-                </label>
+        <form v-if="openRequestForm && !isDashboard && !isDetail" class="commission-card commission-form" @submit.prevent="createRequest">
+            <h2>填写委托需求</h2>
+            <label>需求标题<input ref="requestTitle" v-model.trim="requestForm.title" required minlength="5" maxlength="180" placeholder="用一句话描述你想做什么"></label>
+            <label>需求说明<textarea v-model.trim="requestForm.brief" required minlength="20" maxlength="10000" rows="5" placeholder="说明作品用途、风格与交付要求"></textarea></label>
+            <div class="commission-two-columns">
+                <label>委托类型<select v-model="requestForm.category"><option value="">请选择</option><option v-for="option in categoryOptions.slice(1)" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+                <label>交付期限（选填）<input v-model="requestForm.deadline" type="date"></label>
+                <label v-if="requestForm.category === 'other'">补充类型（选填）<input v-model.trim="requestForm.customCategory" maxlength="100"></label>
+                <label>币种（与钱包一致）<input v-model.trim="requestForm.currency" required maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off"></label>
+                <label>最低预算（选填）<input v-model="requestForm.budget_min" type="number" min="0" step=".01"></label>
+                <label>最高预算（选填）<input v-model="requestForm.budget_max" type="number" min=".01" step=".01"></label>
             </div>
-            <label class="grid gap-1 text-par-s font-medium">Reference links, one URL per line
-                <textarea v-model="requestForm.reference_media" rows="2" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 font-normal"></textarea>
-            </label>
-            <button :disabled="state.saving" class="w-fit rounded-full bg-lab-pr2 px-5 py-2 text-par-s font-semibold text-bg-pr disabled:opacity-50">{{ state.saving ? 'Saving…' : 'Publish request' }}</button>
+            <label>参考链接（每行一个，最多 8 个）<textarea v-model="requestForm.reference_media" rows="2"></textarea></label>
+            <button type="submit" class="commission-button commission-primary" :disabled="state.saving">{{ state.saving ? '发布中…' : '发布需求' }}</button>
         </form>
 
-        <form v-if="!isDashboard && !isDetail" class="mb-5 grid gap-3 rounded-2xl border border-bord-pr bg-bg-pr p-4 sm:grid-cols-6" @submit.prevent="loadMarket">
-            <input v-model.trim="filters.category" placeholder="Category" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s">
-            <input v-model="filters.budget_min" type="number" min="0" step="0.01" placeholder="Min budget, USD" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s">
-            <input v-model="filters.budget_max" type="number" min="0" step="0.01" placeholder="Max budget, USD" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s">
-            <select v-model="filters.currency" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><option value="USD">USD</option><option value="EUR">EUR</option><option value="CNY">CNY</option><option value="GBP">GBP</option><option value="JPY">JPY</option></select>
-            <select v-model="filters.deadline_days" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><option value="">Any deadline</option><option value="7">Within 7 days</option><option value="30">Within 30 days</option><option value="90">Within 90 days</option></select>
-            <select v-model="filters.sort" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><option value="latest">Recently posted</option><option value="budget_low">Lower budget</option><option value="budget_high">Higher budget</option><option value="deadline">Soonest deadline</option></select>
-            <button class="rounded-full border border-bord-pr px-4 py-2 text-par-s font-semibold hover:bg-fill-fv sm:col-span-6 sm:justify-self-end">Apply filters</button>
-        </form>
+        <CommissionFilters v-if="!isDashboard && !isDetail" v-model="filters" />
 
-        <div v-if="state.loading" class="commission-skeleton-list" aria-label="Loading commissions" aria-busy="true"><div v-for="n in 4" :key="n" class="commission-skeleton"></div></div>
-
-        <section v-else-if="isDashboard" class="grid gap-8">
-            <div>
-                <h2 class="mb-3 text-title-3 font-semibold">My requests</h2>
-                <div v-if="dashboard.requests.length" class="grid gap-3">
-                    <article v-for="item in dashboard.requests" :key="item.uuid" class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div><RouterLink :to="`/commissions/${item.uuid}`" class="font-semibold hover:underline">{{ item.title }}</RouterLink><p class="mt-1 text-par-s text-lab-sc">{{ item.status }} · {{ item.offers_count }} offers</p></div>
-                            <span class="flex items-center gap-3"><span class="rounded-full bg-fill-fv px-3 py-1 text-cap-s">{{ budgetLabel(item) }}</span><button v-if="item.status === 'open'" class="text-cap-s underline" @click="cancelRequest(item)">Cancel request</button></span>
-                        </div>
-                        <div v-if="item.offers?.length" class="mt-4 grid gap-3 border-t border-bord-pr pt-3">
-                            <div v-for="offer in item.offers" :key="offer.uuid" class="flex flex-wrap items-center justify-between gap-3">
-                                <div><RouterLink :to="`/@${offer.creator.username}`" class="font-medium hover:underline">{{ offer.creator.name }}</RouterLink><p class="text-par-s text-lab-sc">{{ offer.delivery_days }} days · {{ offer.message }}</p></div>
-                                <div class="flex items-center gap-3"><span class="font-semibold">{{ money(offer.price_cents, offer.currency) }}</span><button v-if="item.status === 'open' && offer.status === 'pending'" class="rounded-full bg-lab-pr2 px-4 py-2 text-cap-s font-semibold text-bg-pr" @click="acceptOffer(offer)">Accept & escrow</button></div>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-                <p v-else class="rounded-xl border border-dashed border-bord-pr p-6 text-par-s text-lab-sc">No requests yet.</p>
+        <div v-if="state.loading" class="commission-market-grid" aria-label="正在加载委托" aria-busy="true" role="status">
+            <div v-for="n in 4" :key="n" class="commission-skeleton" aria-hidden="true"></div>
+        </div>
+        <section v-else-if="isDashboard && (!state.loadError || dashboard.requests.length || dashboard.orders.length || dashboard.offers.length)" class="commission-stack" aria-label="工作台">
+            <div class="commission-drawer-segments">
+                <GlassTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs" highlight-class-name="ios-tab-selection">
+                    <template #icon="{ option }"><GlassBadge :text="String(option.count)" class="ios-badge commission-count" /></template>
+                </GlassTabs>
             </div>
-            <div>
-                <h2 class="mb-3 text-title-3 font-semibold">Orders and offers</h2>
-                <div v-if="dashboard.offers.length" class="mb-4 grid gap-2"><article v-for="offer in dashboard.offers" :key="offer.uuid" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bord-pr p-4"><div><RouterLink :to="`/commissions/${offer.request.uuid}`" class="font-medium hover:underline">{{ offer.request.title }}</RouterLink><p class="text-par-s text-lab-sc">{{ offer.status }} · {{ offer.delivery_days }} days</p></div><div class="flex items-center gap-3"><span class="font-semibold">{{ money(offer.price_cents, offer.currency) }}</span><button v-if="offer.status === 'pending'" class="text-cap-s underline" @click="withdrawDashboardOffer(offer)">Withdraw</button></div></article></div>
-                <div v-if="dashboard.orders.length" class="grid gap-4">
-                    <article v-for="order in dashboard.orders" :key="order.uuid" class="rounded-2xl border border-bord-pr bg-bg-pr p-4">
-                        <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-semibold">{{ order.request.title }}</h3><p class="text-par-s text-lab-sc">{{ order.status }} · {{ order.is_client ? 'client' : 'creator' }} · {{ money(order.amount_cents, order.request.currency || 'USD') }}</p></div><span v-if="order.auto_release_at && order.status === 'delivered'" class="text-cap-s text-lab-sc">Auto-release {{ formatDate(order.auto_release_at) }}</span></div>
-                        <div v-for="delivery in order.deliveries" :key="delivery.created_at" class="mt-3 rounded-xl bg-fill-fv p-3"><p class="whitespace-pre-line text-par-s">{{ delivery.message }}</p><a v-for="file in delivery.files" :key="file" :href="file" target="_blank" rel="noopener" class="mr-3 mt-2 inline-block text-cap-s underline">Open delivery file</a></div>
-                        <form v-if="!order.is_client && ['escrowed','delivered'].includes(order.status)" class="mt-4 grid gap-2" @submit.prevent="deliver(order)"><textarea v-model="deliveryForms[order.uuid].message" required minlength="5" maxlength="5000" placeholder="Delivery note" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"></textarea><input v-model="deliveryForms[order.uuid].files" placeholder="Delivery links, one per line" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.zip" class="text-par-s" @change="setDeliveryUploads(order, $event)"><button class="w-fit rounded-full border border-bord-pr px-4 py-2 text-cap-s font-semibold">Submit delivery</button></form>
-                        <form v-if="order.is_client && order.status === 'delivered'" class="mt-4" @submit.prevent="acceptDelivery(order)"><button class="rounded-full bg-lab-pr2 px-4 py-2 text-par-s font-semibold text-bg-pr">Accept and release escrow</button></form>
-                        <form v-if="order.status === 'escrowed' || order.status === 'delivered'" class="mt-3" @submit.prevent="openDispute(order)"><input v-model="disputeForms[order.uuid]" required minlength="10" placeholder="Dispute reason" class="mr-2 rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><button class="text-cap-s font-semibold underline">Submit dispute</button></form>
-                        <form v-if="order.is_client && order.status === 'released' && !order.review" class="mt-4 grid gap-2 sm:grid-cols-[120px_1fr_auto]" @submit.prevent="review(order)"><select v-model="reviewForms[order.uuid].rating" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><option v-for="rating in [5,4,3,2,1]" :key="rating" :value="rating">{{ rating }} stars</option></select><input v-model.trim="reviewForms[order.uuid].comment" required minlength="3" maxlength="3000" placeholder="Share your experience" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2 text-par-s"><button class="rounded-full border border-bord-pr px-4 py-2 text-cap-s font-semibold">Post review</button></form>
-                        <p v-if="order.review" class="mt-3 text-par-s">{{ '★'.repeat(order.review.rating) }} {{ order.review.comment }}</p>
-                    </article>
-                </div>
-                <p v-else class="rounded-xl border border-dashed border-bord-pr p-6 text-par-s text-lab-sc">No active orders yet.</p>
-            </div>
-        </section>
-
-        <section v-else-if="isDetail" class="rounded-2xl border border-bord-pr bg-bg-pr p-5 sm:p-7">
-            <div class="mb-5 flex flex-wrap items-center gap-2 text-cap-s text-lab-sc"><RouterLink to="/commissions" class="underline">All requests</RouterLink><span>/</span><span>{{ commission?.category || 'Creative request' }}</span></div>
-            <template v-if="commission">
-                <div class="flex flex-wrap items-start justify-between gap-4"><div><h2 class="text-title-2 font-semibold">{{ commission.title }}</h2><p class="mt-2 text-par-s text-lab-sc">By <RouterLink :to="`/@${commission.client?.username}`" class="underline">{{ commission.client?.name || 'Client' }}</RouterLink> · {{ commission.status }}</p></div><span class="rounded-full bg-fill-fv px-3 py-1 text-par-s font-semibold">{{ budgetLabel(commission) }}</span></div>
-                <p class="mt-6 whitespace-pre-line text-par-m leading-7">{{ commission.brief }}</p>
-                <div v-if="commission.reference_media?.length" class="mt-5 flex flex-wrap gap-3"><a v-for="media in commission.reference_media" :key="media" :href="media" target="_blank" rel="noopener" class="rounded-full border border-bord-pr px-3 py-2 text-cap-s underline">Reference</a></div>
-                <p class="mt-5 text-par-s text-lab-sc">{{ commission.category || 'Uncategorized' }}<span v-if="commission.deadline"> · Deadline {{ commission.deadline }}</span><span> · {{ commission.offers_count }} offers</span></p>
-                <form v-if="commission.status === 'open' && !commission.is_owner && authStore.authCheck" class="mt-8 grid gap-3 border-t border-bord-pr pt-5 sm:grid-cols-2" @submit.prevent="submitOffer"><h3 class="text-title-3 font-semibold sm:col-span-2">Make an offer</h3><label class="grid gap-1 text-par-s">Price in {{ commission.currency }}<input v-model="offerForm.price" type="number" min="0.01" step="0.01" required class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2"></label><label class="grid gap-1 text-par-s">Delivery days<input v-model="offerForm.delivery_days" type="number" min="1" max="365" required class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2"></label><label class="grid gap-1 text-par-s sm:col-span-2">Proposal<textarea v-model.trim="offerForm.message" required minlength="10" maxlength="5000" rows="3" class="rounded-lg border border-bord-pr bg-bg-pr px-3 py-2"></textarea></label><button class="w-fit rounded-full bg-lab-pr2 px-5 py-2 text-par-s font-semibold text-bg-pr">Send offer</button></form>
-                <button v-if="commission.status === 'open' && !commission.is_owner && !authStore.authCheck" class="mt-8 rounded-full border border-bord-pr px-5 py-2 text-par-s font-semibold" @click="openAuthGate">Sign in to make an offer</button>
-                <div v-if="commission.is_owner && commission.offers?.length" class="mt-8 border-t border-bord-pr pt-5"><h3 class="mb-3 text-title-3 font-semibold">Creator offers</h3><div v-for="offer in commission.offers" :key="offer.uuid" class="flex flex-wrap items-center justify-between gap-3 border-b border-bord-pr py-3"><div><RouterLink :to="`/@${offer.creator.username}`" class="font-medium underline">{{ offer.creator.name }}</RouterLink><p class="text-par-s text-lab-sc">{{ offer.delivery_days }} days · {{ offer.message }}</p></div><div class="flex items-center gap-3"><span class="font-semibold">{{ money(offer.price_cents, offer.currency) }}</span><button v-if="offer.status === 'pending' && commission.status === 'open'" class="rounded-full bg-lab-pr2 px-4 py-2 text-cap-s font-semibold text-bg-pr" @click="acceptOffer(offer)">Accept & escrow</button></div></div></div>
-                <div v-if="myOffer && myOffer.status === 'pending' && commission.status === 'open'" class="mt-6 border-t border-bord-pr pt-4"><p class="mb-2 text-par-s">Your offer · {{ money(myOffer.price_cents, myOffer.currency) }} · {{ myOffer.delivery_days }} days</p><button class="text-cap-s underline" @click="withdrawOffer">Withdraw offer</button></div>
+            <template v-if="dashboardTab === 'requests'">
+                <article v-for="item in dashboard.requests" :key="item.uuid" class="commission-card">
+                    <div class="commission-card-header">
+                        <div>
+                            <h2><RouterLink :to="`/commissions/${item.uuid}`">{{ item.title }}</RouterLink></h2>
+                            <p class="commission-caption">{{ budgetLabel(item) }} · {{ item.offers_count }} 份报价</p>
+                        </div>
+                        <CommissionStatus :status="item.status" />
+                    </div>
+                    <CommissionOffers :item="item" :busy="state.saving" @accept="acceptOffer" />
+                    <button v-if="item.status === 'open'" type="button" class="commission-button" :disabled="state.saving" @click="mutate(`${item.uuid}/cancel`, null, '需求已取消。')">取消需求</button>
+                </article>
             </template>
-            <p v-else class="py-10 text-center text-par-s text-lab-sc">This request is unavailable.</p>
+            <template v-if="dashboardTab === 'offers'">
+                <article v-for="offer in dashboard.offers" :key="offer.uuid" class="commission-card">
+                    <div class="commission-card-header">
+                        <div>
+                            <h2 v-if="offer.request"><RouterLink :to="`/commissions/${offer.request.uuid}`">{{ offer.request.title }}</RouterLink></h2>
+                            <p class="commission-caption">{{ money(offer.price_cents, offer.currency) }} · 预计 {{ offer.delivery_days }} 天交付</p>
+                        </div>
+                        <CommissionStatus :status="offer.status" />
+                    </div>
+                    <button v-if="offer.status === 'pending'" type="button" class="commission-button" :disabled="state.saving" @click="withdrawOffer(offer)">撤回报价</button>
+                </article>
+            </template>
+            <CommissionOrder v-for="order in selectedOrders" :key="order.uuid" :order="order" :busy="state.saving" @action="(action, payload) => orderAction(order, action, payload)" />
+            <DsEmptyState v-if="panelEmpty" :title="dashboardEmpty[dashboardTab]">
+                <RouterLink v-if="dashboardTab === 'requests'" to="/commissions?publish=1" class="commission-button commission-primary">发布需求</RouterLink>
+                <RouterLink v-if="dashboardTab === 'offers'" to="/commissions" class="commission-button">浏览需求</RouterLink>
+            </DsEmptyState>
         </section>
-
-        <section v-else class="grid gap-3 sm:grid-cols-2">
-            <article v-for="item in market.requests" :key="item.uuid" class="rounded-2xl border border-bord-pr bg-bg-pr p-5 transition hover:bg-fill-fv">
-                <div class="mb-3 flex items-start justify-between gap-3"><span class="text-cap-s text-lab-sc">{{ item.category || 'Uncategorized' }}<span v-if="item.deadline"> · Due {{ item.deadline }}</span></span><span class="rounded-full bg-fill-fv px-3 py-1 text-cap-s">{{ item.offers_count }} offers</span></div>
-                <RouterLink :to="`/commissions/${item.uuid}`" class="text-title-3 font-semibold hover:underline">{{ item.title }}</RouterLink>
-                <p class="mt-2 line-clamp-3 whitespace-pre-line text-par-s leading-6 text-lab-sc">{{ item.brief }}</p>
-                <div class="mt-5 flex items-end justify-between gap-3"><span class="font-semibold">{{ budgetLabel(item) }}</span><RouterLink :to="`/commissions/${item.uuid}`" class="text-cap-s font-semibold underline">View request</RouterLink></div>
-                <p class="mt-3 text-cap-s text-lab-sc">Posted by {{ item.client?.name }}</p>
+        <template v-else-if="isDetail && commission">
+            <article class="commission-card commission-stack">
+                <div class="commission-card-header">
+                    <div class="commission-stack-tight">
+                        <p class="commission-budget">{{ budgetLabel(commission) }}</p>
+                        <p>{{ deadlineLabel(commission.deadline) }}</p>
+                        <p class="commission-caption">
+                            {{ categoryLabel(commission) }} · {{ commission.offers_count }} 份报价
+                            <template v-if="commission.client"> · <RouterLink :to="`/@${commission.client.username}`" class="commission-link">{{ commission.client.name }}</RouterLink></template>
+                        </p>
+                    </div>
+                    <CommissionStatus :status="commission.status" />
+                </div>
+                <p class="commission-brief whitespace-pre-wrap">{{ commission.brief }}</p>
+                <div v-if="commission.reference_media?.length" class="commission-actions">
+                    <a v-for="(media, index) in commission.reference_media" :key="index" :href="media" target="_blank" rel="noopener" class="commission-button">参考链接 {{ index + 1 }}</a>
+                </div>
             </article>
-            <p v-if="!market.requests.length" class="rounded-xl border border-dashed border-bord-pr p-8 text-center text-par-s text-lab-sc sm:col-span-2">No open requests match these filters.</p>
-        </section>
-
-        <div v-if="!isDashboard && !isDetail && market.meta.has_more" class="py-6 text-center"><button class="rounded-full border border-bord-pr px-5 py-2 text-par-s font-semibold" @click="loadMore">Load more</button></div>
+            <section class="commission-card commission-quote ios-glass">
+                <h2>{{ commission.is_owner ? '收到的报价' : '委托报价' }}</h2>
+                <p class="commission-caption">接受报价后，委托方需先支付托管款。创作者交付后，委托方有 7 天验收，确认验收后结算。到期未验收且无争议时，系统自动结算。</p>
+                <CommissionOffers v-if="commission.is_owner" :item="commission" :busy="state.saving" @accept="acceptOffer" />
+                <p v-if="commission.is_owner && !commission.offers?.length" class="commission-caption">还没有收到报价。</p>
+                <template v-if="myOffer">
+                    <div class="commission-card-header">
+                        <p>我的报价 · {{ money(myOffer.price_cents, myOffer.currency) }} · {{ myOffer.delivery_days }} 天交付</p>
+                        <CommissionStatus :status="myOffer.status" />
+                    </div>
+                    <button v-if="myOffer.status === 'pending' && commission.status === 'open'" type="button" class="commission-button" :disabled="state.saving" @click="withdrawOffer(myOffer)">撤回报价</button>
+                </template>
+                <form v-else-if="commission.status === 'open' && !commission.is_owner && authStore.authCheck" class="commission-form" @submit.prevent="submitOffer">
+                    <div class="commission-two-columns">
+                        <label>报价金额（{{ commission.currency }}）<input v-model="offerForm.price" type="number" min=".01" step=".01" required></label>
+                        <label>预计交付天数<input v-model="offerForm.delivery_days" type="number" min="1" max="365" required></label>
+                    </div>
+                    <label>方案说明<textarea v-model.trim="offerForm.message" required minlength="10" maxlength="5000" rows="3"></textarea></label>
+                    <button type="submit" class="commission-button commission-primary" :disabled="state.saving">发送报价</button>
+                </form>
+                <button v-else-if="commission.status === 'open' && !authStore.authCheck" type="button" class="commission-button" @click="requireAuth">登录后报价</button>
+            </section>
+            <CommissionOrder v-if="commission.order" :key="commission.order.uuid" :order="commission.order" :busy="state.saving"
+                @action="(action, payload) => orderAction(commission.order, action, payload)" />
+        </template>
+        <template v-else-if="!isDashboard && !isDetail && (!state.loadError || market.requests.length)">
+            <section v-if="market.requests.length" class="commission-market-grid" aria-label="委托需求列表" :aria-busy="state.loadingMore">
+                <article v-for="item in market.requests" :key="item.uuid" class="commission-card commission-market-card">
+                    <div class="commission-card-header">
+                        <p class="commission-label">{{ categoryLabel(item) }}</p>
+                        <CommissionStatus :status="item.status" />
+                    </div>
+                    <h2><RouterLink :to="`/commissions/${item.uuid}`" class="commission-card-link">{{ item.title }}</RouterLink></h2>
+                    <p class="commission-budget">{{ budgetLabel(item) }}</p>
+                    <p class="commission-label">{{ deadlineLabel(item.deadline) }}</p>
+                    <p class="commission-caption line-clamp-2">{{ item.brief }}</p>
+                    <p class="commission-caption">{{ item.client?.name }} · {{ item.offers_count }} 份报价 · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time></p>
+                </article>
+            </section>
+            <DsEmptyState v-else title="暂时没有符合条件的需求" description="试试调整筛选条件，也可以发布自己的需求。">
+                <button type="button" class="commission-button commission-primary" @click="showRequestForm">发布需求</button>
+            </DsEmptyState>
+            <div v-if="market.meta.has_more" class="commission-actions justify-center">
+                <button type="button" class="commission-button" :disabled="state.loadingMore" @click="load(true)">{{ state.loadingMore ? '加载中…' : '加载更多' }}</button>
+            </div>
+        </template>
     </main>
 </template>
-
-<script>
-import { computed, defineComponent, onMounted, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
-import { colibriEventBus } from '@/kernel/events/bus/index.js';
-
-export default defineComponent({
-    props: { authStore: { type: Object, required: true } },
-    setup(props) {
-        const route = useRoute();
-        const router = useRouter();
-        const authStore = props.authStore;
-        const state = reactive({ loading: true, saving: false, error: '', loadError: false, message: '' });
-        const market = reactive({ requests: [], meta: { current_page: 1, has_more: false } });
-        const dashboard = reactive({ requests: [], orders: [], offers: [] });
-        const commission = ref(null);
-        const openRequestForm = ref(false);
-        const filters = reactive({ category: '', currency: 'USD', budget_min: '', budget_max: '', deadline_days: '', sort: 'latest' });
-        const requestForm = reactive({ title: '', brief: '', category: '', deadline: '', currency: 'USD', budget_min: '', budget_max: '', reference_media: '' });
-        const offerForm = reactive({ price: '', message: '', delivery_days: 7 });
-        const deliveryForms = reactive({});
-        const reviewForms = reactive({});
-        const disputeForms = reactive({});
-        const isDashboard = computed(() => route.path === '/commissions/dashboard');
-        const isDetail = computed(() => Boolean(route.params.uuid));
-        const myOffer = computed(() => commission.value?.offers?.find((offer) => offer.creator?.id === authStore.userData?.id));
-
-        const queryFilters = () => {
-            const params = { sort: filters.sort };
-            if (filters.category) params.category = filters.category;
-            if (filters.currency) params.currency = filters.currency;
-            if (filters.budget_min !== '') params.budget_min = Math.round(Number(filters.budget_min) * 100);
-            if (filters.budget_max !== '') params.budget_max = Math.round(Number(filters.budget_max) * 100);
-            if (filters.deadline_days) params.deadline_days = filters.deadline_days;
-            return params;
-        };
-
-        const handleError = (error, loadFailure = false) => {
-            state.error = error.response?.data?.message || Object.values(error.response?.data?.errors || {})[0]?.[0] || 'The request could not be completed.';
-            state.loadError = loadFailure;
-        };
-
-        const loadMarket = async (append = false) => {
-            state.loading = true;
-            state.error = '';
-            state.loadError = false;
-            try {
-                const page = append ? market.meta.current_page + 1 : 1;
-                const response = await colibriAPI().commissions().params({ ...queryFilters(), page }).getFrom('');
-                market.requests = append ? [...market.requests, ...response.data.data] : response.data.data;
-                market.meta = response.data.meta;
-            } catch (error) {
-                handleError(error, true);
-            } finally {
-                state.loading = false;
-            }
-        };
-
-        const loadDashboard = async () => {
-            state.loading = true;
-            state.error = '';
-            state.loadError = false;
-            try {
-                const response = await colibriAPI().commissions().getFrom('dashboard');
-                dashboard.requests = response.data.data.requests;
-                dashboard.orders = response.data.data.orders;
-                dashboard.offers = response.data.data.offers;
-                for (const order of dashboard.orders) {
-                    deliveryForms[order.uuid] ||= { message: '', files: '', uploads: [] };
-                    reviewForms[order.uuid] ||= { rating: 5, comment: '' };
-                    disputeForms[order.uuid] ||= '';
-                }
-            } catch (error) {
-                handleError(error, true);
-            } finally {
-                state.loading = false;
-            }
-        };
-
-        const loadDetail = async () => {
-            state.loading = true;
-            state.error = '';
-            state.loadError = false;
-            commission.value = null;
-            try {
-                const response = await colibriAPI().commissions().getFrom(route.params.uuid);
-                commission.value = response.data.data;
-                if (commission.value.is_owner && commission.value.offers) {
-                    for (const offer of commission.value.offers) {
-                        offer.creator.id = offer.creator.id || null;
-                    }
-                }
-            } catch (error) {
-                handleError(error, true);
-            } finally {
-                state.loading = false;
-            }
-        };
-
-        const load = () => {
-            state.message = '';
-            state.error = '';
-            state.loadError = false;
-            if (isDashboard.value) return loadDashboard();
-            if (isDetail.value) return loadDetail();
-            return loadMarket();
-        };
-
-        const requireAuth = () => {
-            if (authStore.authCheck) return true;
-            colibriEventBus.emit('auth-gate:request', { returnTo: route.fullPath });
-            return false;
-        };
-
-        const openAuthGate = () => requireAuth();
-
-        const createRequest = async () => {
-            if (!requireAuth()) return;
-            state.saving = true;
-            try {
-                const payload = {
-                    ...requestForm,
-                    currency: requestForm.currency.toUpperCase(),
-                    budget_min: requestForm.budget_min === '' ? null : Math.round(Number(requestForm.budget_min) * 100),
-                    budget_max: requestForm.budget_max === '' ? null : Math.round(Number(requestForm.budget_max) * 100),
-                    reference_media: requestForm.reference_media.split('\n').map((link) => link.trim()).filter(Boolean),
-                };
-                const response = await colibriAPI().commissions().with(payload).sendTo('');
-                openRequestForm.value = false;
-                state.message = 'Your request is now open to offers.';
-                await router.push(`/commissions/${response.data.data.uuid}`);
-            } catch (error) {
-                handleError(error);
-            } finally {
-                state.saving = false;
-            }
-        };
-
-        const cancelRequest = async (item) => {
-            try {
-                await colibriAPI().commissions().sendTo(`${item.uuid}/cancel`);
-                state.message = 'Your request was cancelled.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const submitOffer = async () => {
-            if (!requireAuth()) return;
-            try {
-                await colibriAPI().commissions().with({ ...offerForm, price_cents: Math.round(Number(offerForm.price) * 100), currency: commission.value.currency }).sendTo(`${commission.value.uuid}/offers`);
-                state.message = 'Your offer has been sent.';
-                await loadDetail();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const acceptOffer = async (offer) => {
-            if (!requireAuth()) return;
-            try {
-                const response = await colibriAPI().commissions().sendTo(`offers/${offer.uuid}/accept`);
-                const intent = response.data.data.payment_intent;
-                if (intent.checkout_url) window.location.assign(intent.checkout_url);
-                else if (response.data.data.order) state.message = 'Escrow is funded. The creator can now begin work.';
-                else state.message = 'Payment is pending provider confirmation. This page will update after confirmation.';
-                if (isDashboard.value) await loadDashboard();
-                if (isDetail.value) await loadDetail();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const withdrawDashboardOffer = async (offer) => {
-            try {
-                await colibriAPI().commissions().sendTo(`offers/${offer.uuid}/withdraw`);
-                state.message = 'Your offer was withdrawn.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const withdrawOffer = async () => {
-            if (!myOffer.value || !requireAuth()) return;
-            try {
-                await colibriAPI().commissions().sendTo(`offers/${myOffer.value.uuid}/withdraw`);
-                state.message = 'Your offer was withdrawn.';
-                await loadDetail();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const setDeliveryUploads = (order, event) => {
-            deliveryForms[order.uuid].uploads = Array.from(event.target.files || []);
-        };
-
-        const deliver = async (order) => {
-            const form = deliveryForms[order.uuid];
-            try {
-                const payload = new FormData();
-                payload.append('message', form.message);
-                form.files.split('\n').map((link) => link.trim()).filter(Boolean).forEach((link) => payload.append('files[]', link));
-                form.uploads.forEach((file) => payload.append('uploads[]', file));
-                await colibriAPI().commissions().with(payload).sendTo(`orders/${order.uuid}/deliveries`);
-                state.message = 'Delivery submitted. The client has seven days to review it.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const acceptDelivery = async (order) => {
-            try {
-                await colibriAPI().commissions().sendTo(`orders/${order.uuid}/accept`);
-                state.message = 'Delivery accepted and escrow released.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const openDispute = async (order) => {
-            const reason = disputeForms[order.uuid];
-            if (!reason || reason.trim().length < 10) {
-                state.error = 'Add a dispute reason with at least 10 characters.';
-                state.loadError = false;
-                return;
-            }
-            try {
-                await colibriAPI().commissions().with({ reason }).sendTo(`orders/${order.uuid}/disputes`);
-                state.message = 'The order is frozen while the dispute is reviewed.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const review = async (order) => {
-            try {
-                await colibriAPI().commissions().with(reviewForms[order.uuid]).sendTo(`orders/${order.uuid}/reviews`);
-                state.message = 'Your review has been published.';
-                await loadDashboard();
-            } catch (error) {
-                handleError(error);
-            }
-        };
-
-        const budgetLabel = (item) => {
-            const low = item.budget_min === null ? null : money(item.budget_min, item.currency);
-            const high = item.budget_max === null ? null : money(item.budget_max, item.currency);
-            if (low && high) return `${low} – ${high}`;
-            if (high) return `Up to ${high}`;
-            if (low) return `From ${low}`;
-            return 'Budget open';
-        };
-
-        const money = (cents, currency) => `${currency} ${(Number(cents) / 100).toFixed(2)}`;
-        const formatDate = (date) => new Date(date).toLocaleDateString();
-        const loadMore = () => loadMarket(true);
-        watch(() => route.fullPath, load);
-        onMounted(load);
-
-        return {
-            authStore, state, market, dashboard, commission, openRequestForm, filters, requestForm, offerForm,
-            deliveryForms, reviewForms, disputeForms, isDashboard, isDetail, myOffer,
-            loadMarket, loadMore, createRequest, cancelRequest, openAuthGate, submitOffer, acceptOffer, withdrawOffer, deliver, acceptDelivery,
-            openDispute, review, budgetLabel, money, formatDate, setDeliveryUploads, withdrawDashboardOffer,
-        };
-    },
-});
-</script>

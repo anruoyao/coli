@@ -61,7 +61,7 @@
                             <LinkSnapshot v-bind:linkSnapshot="postLinkSnapshot"></LinkSnapshot>
                         </a>
                     </div>
-                    <PostComplianceBadges class="mb-3" :rating="postData.content_rating"
+                    <PostComplianceBadges class="ios-post-badges mb-3" :rating="postData.content_rating"
                         :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
                     <PostMetadataPanel :post-data="postData" />
                     <template v-if="postHasContent">

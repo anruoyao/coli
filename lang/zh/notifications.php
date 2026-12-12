@@ -45,14 +45,14 @@ return [
 	],
     'tag' => ['post_published' => '在 #:name 中发布了新帖子'],
 	'commissions' => [
-		'offer_received' => '有人为您的约拍需求「:title」提交了报价',
-		'offer_accepted' => '您的约拍报价「:title」已被接受，托管款已准备就绪',
+		'offer_received' => '有人为您的委托需求「:title」提交了报价',
+		'offer_accepted' => '您的委托报价「:title」已被接受，托管款已准备就绪',
 		'delivered' => '「:title」已提交交付，请验收或发起争议',
 		'accepted' => '「:title」已验收，托管款已释放',
 		'auto_released' => '「:title」的托管款已在验收期限后自动释放',
 		'disputed' => '「:title」订单已进入争议处理',
 		'dispute_resolved' => '「:title」订单争议已处理完成',
-		'reviewed' => '您的约拍订单「:title」收到新评价',
+		'reviewed' => '您的委托订单「:title」收到新评价',
 	],
 	'collection' => [
 		'published' => '发布了合集“:title”',

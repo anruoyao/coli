@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\User\Commissions;
 
+use App\Enums\CommissionCategory;
 use App\Http\Controllers\Controller;
 use App\Models\CommissionOffer;
 use App\Models\CommissionOrder;
@@ -16,7 +17,9 @@ use App\Services\Payment\MinorAmount;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CommissionController extends Controller
@@ -27,26 +30,44 @@ class CommissionController extends Controller
     {
         $filters = $request->validate([
             'category' => ['nullable', 'string', 'max:100'],
+            'category_group' => ['nullable', Rule::in(array_keys(CommissionCategory::GROUPS))],
+            'negotiable' => ['nullable', 'boolean'],
+            'listed_budget' => ['nullable', 'boolean'],
             'currency' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/D'],
             'budget_min' => ['nullable', 'integer', 'min:0'],
             'budget_max' => ['nullable', 'integer', 'min:0'],
             'deadline_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'sort' => ['nullable', 'in:latest,budget_low,budget_high,deadline'],
-        ]);
+        ], $this->validationMessages(), $this->validationAttributes());
         $sort = $filters['sort'] ?? 'latest';
         $requests = CommissionRequest::query()->with('user:id,username,first_name,last_name')->withCount('offers')
             ->where('status', 'open')
             ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category', $category))
+            ->when($filters['category_group'] ?? null, function ($query, $group) {
+                $category = DB::raw('LOWER(TRIM(category))');
+                if ($group === 'other') {
+                    $classified = array_merge(...array_values(array_diff_key(CommissionCategory::GROUPS, ['other' => true])));
+                    $query->where(fn ($query) => $query->whereNull('category')->orWhereNotIn($category, $classified));
+                } else {
+                    $query->whereIn($category, CommissionCategory::GROUPS[$group]);
+                }
+            })
+            ->when($filters['listed_budget'] ?? false, fn ($query) => $query->where(fn ($query) => $query
+                ->whereNotNull('budget_min')->orWhereNotNull('budget_max')))
+            ->when($filters['negotiable'] ?? false, fn ($query) => $query->whereNull('deadline'))
             ->when($filters['currency'] ?? null, fn ($query, $currency) => $query->where('currency', $currency))
             ->when(isset($filters['budget_min']), fn ($query) => $query->where(fn ($subquery) => $subquery
                 ->whereNull('budget_max')->orWhere('budget_max', '>=', $filters['budget_min'])))
             ->when(isset($filters['budget_max']), fn ($query) => $query->where(fn ($subquery) => $subquery
                 ->whereNull('budget_min')->orWhere('budget_min', '<=', $filters['budget_max'])))
             ->when(isset($filters['deadline_days']), fn ($query) => $query->whereNotNull('deadline')
-                ->where('deadline', '<=', now()->addDays($filters['deadline_days'])->toDateString()))
+                ->where('deadline', '>=', today()->toDateString())
+                ->where('deadline', '<=', now()->addDays((int) $filters['deadline_days'])->toDateString()))
             ->when($sort === 'budget_low', fn ($query) => $query->orderByRaw('budget_min IS NULL')->orderBy('budget_min'))
-            ->when($sort === 'budget_high', fn ($query) => $query->orderByDesc('budget_max'))
-            ->when($sort === 'deadline', fn ($query) => $query->orderByRaw('deadline IS NULL')->orderBy('deadline'))
+            ->when($sort === 'budget_high', fn ($query) => $query->orderByRaw('COALESCE(budget_max, budget_min) DESC'))
+            ->when($sort === 'deadline', fn ($query) => $query
+                ->orderByRaw('CASE WHEN deadline >= ? THEN 0 WHEN deadline IS NULL THEN 1 ELSE 2 END', [today()->toDateString()])
+                ->orderBy('deadline'))
             ->when($sort === 'latest', fn ($query) => $query->latest('id'))
             ->paginate(20)->withQueryString();
 
@@ -71,7 +92,12 @@ class CommissionController extends Controller
             abort(404);
         }
 
-        return $this->responseSuccess(['data' => $this->requestData($commission, $viewer)]);
+        $data = $this->requestData($commission, $viewer);
+        if ($commission->order && $viewer && in_array($viewer->id, [$commission->user_id, $commission->order->creator_id], true)) {
+            $data['order'] = $this->orderData($commission->order);
+        }
+
+        return $this->responseSuccess(['data' => $data]);
     }
 
     public function store(Request $request, CommissionService $commissions): JsonResponse
@@ -84,11 +110,11 @@ class CommissionController extends Controller
             'budget_min' => ['nullable', 'integer', 'min:0', 'max:'.MinorAmount::WALLET_MAX],
             'budget_max' => ['nullable', 'integer', 'min:1', 'max:'.MinorAmount::WALLET_MAX],
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/D'],
-            'deadline' => ['nullable', 'date', 'after_or_equal:today'],
+            'deadline' => ['nullable', 'date', 'after_or_equal:'.today()->toDateString()],
             'category' => ['nullable', 'string', 'max:100'],
-        ]);
+        ], $this->validationMessages(), $this->validationAttributes());
         if (isset($data['budget_min'], $data['budget_max']) && $data['budget_min'] > $data['budget_max']) {
-            throw ValidationException::withMessages(['budget_max' => 'The maximum budget must be at least the minimum budget.']);
+            throw ValidationException::withMessages(['budget_max' => '最高预算不能低于最低预算。']);
         }
         $commission = $commissions->createRequest($request->user(), $data);
 
@@ -111,7 +137,7 @@ class CommissionController extends Controller
             'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/D'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
             'delivery_days' => ['required', 'integer', 'min:1', 'max:365'],
-        ]);
+        ], $this->validationMessages(), $this->validationAttributes());
         $offer = $commissions->createOffer($request->user(), $commission, $data);
 
         return $this->responseSuccess(['data' => $this->offerData($offer->load('creator'))], 201);
@@ -131,11 +157,11 @@ class CommissionController extends Controller
         try {
             $result = $commissions->acceptOffer($request->user(), $offer);
         } catch (UnsupportedGatewayException $exception) {
-            return $this->responseError(['message' => $exception->getMessage()], 400);
+            return $this->responseError(['message' => '暂不支持当前支付方式，请联系平台客服。'], 400);
         } catch (GatewayNotConfiguredException|GatewayUnavailableException $exception) {
-            return $this->responseError(['message' => $exception->getMessage()], 503);
+            return $this->responseError(['message' => '支付服务暂时不可用，请稍后重试。'], 503);
         } catch (PaymentOperationException $exception) {
-            return $this->responseValidationError(['message' => $exception->getMessage()]);
+            return $this->responseValidationError(['message' => '托管付款未能完成，请检查付款方式后重试。']);
         }
 
         return $this->responseSuccess([
@@ -176,11 +202,11 @@ class CommissionController extends Controller
                         ? config('upload.document.max', 20480)
                         : config('upload.image.max', 20480);
                     if (($file->getSize() / 1024) > $limit) {
-                        $fail('The uploaded file exceeds the configured upload limit.');
+                        $fail('文件超过上传大小限制。');
                     }
                 },
             ],
-        ]);
+        ], $this->validationMessages(), $this->validationAttributes());
         $order = CommissionOrder::where('uuid', $uuid)->firstOrFail();
         abort_unless($order->creator_id === $request->user()->id, 404);
         abort_unless(in_array($order->status, ['escrowed', 'delivered'], true), 409);
@@ -218,7 +244,7 @@ class CommissionController extends Controller
 
     public function openDispute(Request $request, string $uuid, CommissionService $commissions): JsonResponse
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:5000']]);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:5000']], $this->validationMessages(), $this->validationAttributes());
         $order = CommissionOrder::where('uuid', $uuid)->firstOrFail();
         $dispute = $commissions->openDispute($request->user(), $order, $data['reason']);
 
@@ -235,7 +261,7 @@ class CommissionController extends Controller
         $data = $request->validate([
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['required', 'string', 'min:3', 'max:3000'],
-        ]);
+        ], $this->validationMessages(), $this->validationAttributes());
         $order = CommissionOrder::where('uuid', $uuid)->firstOrFail();
         $review = $commissions->createReview($request->user(), $order, (int) $data['rating'], $data['comment']);
 
@@ -253,6 +279,45 @@ class CommissionController extends Controller
         return $this->responseSuccess(['data' => $commissions->creatorReviews($creator)]);
     }
 
+    private function validationMessages(): array
+    {
+        return [
+            'required' => ':attribute不能为空。',
+            'string' => ':attribute须为文字。',
+            'array' => ':attribute格式不正确。',
+            'integer' => ':attribute须为整数。',
+            'min.string' => ':attribute至少输入 :min 个字。',
+            'min.numeric' => ':attribute不能低于 :min。',
+            'max.string' => ':attribute不能超过 :max 个字。',
+            'max.numeric' => ':attribute不能高于 :max。',
+            'max.array' => ':attribute最多添加 :max 项。',
+            'between.numeric' => ':attribute须在 :min 至 :max 之间。',
+            'regex' => ':attribute格式不正确。',
+            'in' => '所选:attribute无效。',
+            'url' => ':attribute须为有效链接。',
+            'date' => ':attribute不是有效日期。',
+            'after_or_equal' => ':attribute不能早于今天。',
+            'boolean' => ':attribute选项无效。',
+            'mimes' => ':attribute文件格式不受支持。',
+            'file' => ':attribute必须是文件。',
+            'uploaded' => ':attribute上传失败，请检查文件后重试。',
+        ];
+    }
+
+    private function validationAttributes(): array
+    {
+        return [
+            'title' => '需求标题', 'brief' => '需求说明', 'category' => '委托类型',
+            'reference_media' => '参考链接', 'reference_media.*' => '参考链接',
+            'budget_min' => '最低预算', 'budget_max' => '最高预算', 'currency' => '币种',
+            'deadline' => '交付期限', 'deadline_days' => '期限范围', 'category_group' => '委托类型',
+            'sort' => '排序方式', 'price_cents' => '报价金额', 'message' => '说明',
+            'delivery_days' => '交付天数', 'files' => '交付链接', 'files.*' => '交付链接',
+            'uploads' => '交付文件', 'uploads.*' => '交付文件', 'reason' => '争议原因',
+            'rating' => '评分', 'comment' => '评价',
+        ];
+    }
+
     private function requestData(CommissionRequest $commission, ?User $viewer = null): array
     {
         $data = [
@@ -265,6 +330,7 @@ class CommissionController extends Controller
             'currency' => $commission->currency,
             'deadline' => $commission->deadline?->toDateString(),
             'category' => $commission->category,
+            'category_group' => CommissionCategory::group($commission->category),
             'status' => $commission->status,
             'offers_count' => $commission->offers_count ?? $commission->offers()->count(),
             'client' => $commission->relationLoaded('user') && $commission->user ? $this->userData($commission->user) : null,
@@ -335,6 +401,7 @@ class CommissionController extends Controller
                 'reason' => $dispute->reason,
                 'resolution' => $dispute->resolution,
             ])->all(),
+            'created_at' => $order->created_at?->toIso8601String(),
             'delivered_at' => $order->delivered_at?->toIso8601String(),
             'accepted_at' => $order->accepted_at?->toIso8601String(),
             'auto_release_at' => $order->auto_release_at?->toIso8601String(),

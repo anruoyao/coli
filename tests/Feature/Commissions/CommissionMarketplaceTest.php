@@ -95,6 +95,16 @@ class CommissionMarketplaceTest extends TestCase
             'files' => ['https://example.com/commission/final.png'],
         ])->assertCreated();
 
+        $details = "/api/commissions/{$order->request->uuid}";
+        $this->actingAs($creator, 'sanctum')->getJson($details)->assertOk()
+            ->assertJsonPath('data.order.status', 'delivered')
+            ->assertJsonPath('data.order.is_client', false)
+            ->assertJsonPath('data.order.deliveries.0.files.0', 'https://example.com/commission/final.png');
+        $this->actingAs($this->makeUser('unrelated_viewer'), 'sanctum')->getJson($details)->assertNotFound();
+        $this->actingAs($client, 'sanctum')->getJson($details)->assertOk()
+            ->assertJsonPath('data.order.is_client', true)
+            ->assertJsonStructure(['data' => ['order' => ['created_at', 'delivered_at', 'auto_release_at']]]);
+
         $this->actingAs($client, 'sanctum')->postJson("/api/commissions/orders/{$order->uuid}/accept")->assertOk()
             ->assertJsonPath('data.status', 'released');
         $this->postJson("/api/commissions/orders/{$order->uuid}/accept")->assertOk()
@@ -211,6 +221,26 @@ class CommissionMarketplaceTest extends TestCase
         $this->getJson("/api/commissions/{$commission->uuid}")->assertOk()->assertJsonPath('data.status', 'open');
         app('auth')->forgetGuards();
         $this->postJson('/api/commissions', $this->requestPayload())->assertUnauthorized();
+    }
+
+    public function test_market_filters_legacy_categories_budget_and_negotiable_deadlines(): void
+    {
+        $client = $this->makeUser('filter_client');
+        $within = $this->makeRequest($client);
+        $within->update(['category' => 'Photography', 'budget_min' => 50000, 'budget_max' => 80000, 'deadline' => now()->addDays(4)]);
+        $negotiable = $this->makeRequest($client);
+        $negotiable->update(['category' => null, 'deadline' => null]);
+        $expired = $this->makeRequest($client);
+        $expired->update(['category' => '摄影', 'budget_min' => 50000, 'budget_max' => 60000, 'deadline' => now()->subDay()]);
+        $unlisted = $this->makeRequest($client);
+        $unlisted->update(['category' => '约拍', 'budget_min' => null, 'budget_max' => null, 'deadline' => now()->addDay()]);
+
+        $this->getJson('/api/commissions?category_group=photography&currency=USD&listed_budget=1&budget_min=50000&budget_max=149999&deadline_days=7&sort=deadline')
+            ->assertOk()->assertJsonFragment(['uuid' => $within->uuid, 'category_group' => 'photography'])
+            ->assertJsonMissing(['uuid' => $expired->uuid])->assertJsonMissing(['uuid' => $unlisted->uuid]);
+        $this->getJson('/api/commissions?category_group=other&negotiable=1')
+            ->assertOk()->assertJsonFragment(['uuid' => $negotiable->uuid, 'category_group' => 'other'])
+            ->assertJsonMissing(['uuid' => $within->uuid]);
     }
 
     private function offeredCommission(string $prefix): array
