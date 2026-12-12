@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'ai_generated' => [
+        'show_badge' => true,
+    ],
     'sharing' => [
         'stories' => [
             [

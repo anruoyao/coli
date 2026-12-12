@@ -61,6 +61,7 @@
                     v-bind:textLabel="$t('settings.account_privacy')"
                 v-bind:routeData="{ name: 'settings_privacy' }"></LinkItem>
 
+                <LinkItem iconName="alert-triangle" :textLabel="$t('compliance.preferences')" :routeData="{ name: 'settings_content' }" />
                 <LinkItem
                     iconName="translate-01"
                     v-bind:textLabel="$t('labels.language')"

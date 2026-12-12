@@ -153,6 +153,8 @@
                     
                     await colibriAPI().postEditor().with({
                         content: pollQuestion.value,
+                        content_rating: postEditorStore.marks.contentRating,
+                        ai_generated: postEditorStore.isAiGenerated,
                         poll_options: pollOptions.value
                     }).sendTo('create').then((response) => {
                         postEditorStore.finishEditing();

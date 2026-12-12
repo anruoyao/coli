@@ -17,7 +17,8 @@ class UserPrivacySettings extends Model
         'gender_privacy' => 'boolean',
         'online_privacy' => 'boolean',
         'last_seen_privacy' => 'boolean',
-        'search_privacy' => 'boolean'
+        'search_privacy' => 'boolean',
+        'show_sensitive_content' => 'boolean'
     ];
 
     protected $guarded = [

@@ -69,3 +69,6 @@ Route::post('/account/avatar/update', [App\Http\Controllers\Api\User\Settings\Ac
 Route::post('/account/cover/update', [App\Http\Controllers\Api\User\Settings\AccountSettingsController::class, 'updateCover']);
 Route::put('/account/theme/update', [App\Http\Controllers\Api\User\Settings\AccountSettingsController::class, 'updateTheme']);
 Route::delete('/account/delete', [App\Http\Controllers\Api\User\Settings\DeleteAccountController::class, 'deleteAccount']);
+
+Route::get('/content/preferences', [App\Http\Controllers\Api\User\Settings\ContentPreferencesController::class, 'show']);
+Route::put('/content/preferences', [App\Http\Controllers\Api\User\Settings\ContentPreferencesController::class, 'update']);

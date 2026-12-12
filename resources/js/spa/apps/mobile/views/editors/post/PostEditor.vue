@@ -38,11 +38,7 @@
                         </template>
 					</template>
 
-					<div v-if="isAiGeneratedPost" class="block px-6 pb-2">
-						<div class="text-cap-s text-lab-sc font-medium">
-							{{ $t('labels.ai_generated') }}
-						</div>
-					</div>
+					<PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
 				</div>
 
 			</div>
@@ -62,7 +58,6 @@
 				<PrimaryIconButton :aria-label="$t('editor.main_menu.poll.title')" v-on:click="createPoll" v-bind:disabled="postMediaButtonStatus(PostType.POLL)" iconName="bar-chart-12" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
 				<PrimaryIconButton :aria-label="$t('editor.main_menu.gif.title')" v-on:click="toggleGifPicker" v-bind:disabled="postMediaButtonStatus(PostType.GIF)" iconName="gif" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
 				<PrimaryIconButton :aria-label="$t('labels.text_formatting')" v-on:click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('pages.post_actions')" v-on:click="toggleMarksMenu" iconType="line" v-bind:buttonColor="(isSensitivePost || isAiGeneratedPost) ? 'text-brand-900' : 'text-lab-pr3'" iconName="circle-dots"></PrimaryIconButton>
 
 
 			</div>
@@ -98,22 +93,6 @@
 
 	<PollEditor v-if="postHasPoll" v-on:leave="leaveEditor"></PollEditor>
 
-	<ActionSheet v-if="state.isMarksMenuOpen" v-on:close="toggleMarksMenu" v-bind:isMuted="true">
-		<div v-on:click.stop class="h-full overflow-y-auto">
-			<div class="mb-4">
-				<ActionSheetGroup>
-					<ActionSheetItem
-						v-on:click="markPostAsSensitive"
-						iconName="alert-triangle"
-					v-bind:textLabel="(isSensitivePost ? $t('editor.unmark_sensitive') : $t('editor.mark_sensitive'))"></ActionSheetItem>
-					<ActionSheetItem
-						v-on:click="markPostAsAiGenerated"
-						iconName="cpu-chip-02"
-					v-bind:textLabel="(isAiGeneratedPost ? $t('editor.unmark_ai_generated') : $t('editor.mark_ai_generated'))"></ActionSheetItem>
-				</ActionSheetGroup>
-			</div>
-		</div>
-	</ActionSheet>
 
 	<div v-if="state.isCheatSheetOpen" class="fixed inset-0 z-50 flex flex-col justify-end" v-on:click="toggleCheatSheet">
 		<div class="absolute inset-0 bg-black/40"></div>
@@ -131,6 +110,7 @@
 
 
 <script>
+    import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
@@ -147,9 +127,6 @@
 
 	import Toolbar from '@M/components/layout/Toolbar.vue';
 	import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
-	import ActionSheet from '@M/components/general/sheets/ActionSheet.vue';
-	import ActionSheetItem from '@M/components/general/sheets/ActionSheetItem.vue';
-	import ActionSheetGroup from '@M/components/general/sheets/ActionSheetGroup.vue';
 	import Border from '@/kernel/vue/components/general/Border.vue';
 
 	export default defineComponent({
@@ -181,7 +158,6 @@
 				postSubmitting: false,
 				uploadProgress: 0,
 				isGifPickerOpen: false,
-				isMarksMenuOpen: false,
 				isCheatSheetOpen: false,
 			});
 
@@ -205,10 +181,8 @@
 			const getFormSubmitData = () => {
                 let formData = {
                     content: postData.value.content,
-                    marks: {
-                        is_sensitive: postEditorStore.isSensitive,
-                        is_ai_generated: postEditorStore.isAiGenerated
-                    }
+                    content_rating: postEditorStore.marks.contentRating,
+                    ai_generated: postEditorStore.isAiGenerated
                 };
 
                 return formData;
@@ -298,6 +272,7 @@
             }
 
             return {
+                marks: postEditorStore.marks,
                 draftStatus, draftError, saveDraft, fieldErrors, contentId,
 				leaveEditor: leaveEditor,
 				state: state,
@@ -311,23 +286,7 @@
 				videoFileInput: videoFileInput,
 				imageFileInput: imageFileInput,
 				audioFileInput: audioFileInput,
-				markPostAsSensitive: () => {
-					postEditorStore.markPostAsSensitive();
-					state.isMarksMenuOpen = false;
-				},
-				markPostAsAiGenerated: () => {
-					postEditorStore.markPostAsAiGenerated();
-					state.isMarksMenuOpen = false;
-				},
-				isSensitivePost: computed(() => {
-					return postEditorStore.isSensitive;
-				}),
-				isAiGeneratedPost: computed(() => {
-					return postEditorStore.isAiGenerated;
-				}),
-				toggleMarksMenu: () => {
-					state.isMarksMenuOpen = ! state.isMarksMenuOpen;
-				},
+                isSensitivePost: computed(() => postEditorStore.isSensitive),
 				toggleCheatSheet: () => {
 					state.isCheatSheetOpen = ! state.isCheatSheetOpen;
 				},
@@ -435,12 +394,9 @@
 			};
 		},
 		components: {
-            TagEditor, DsButton, DsSkeleton,
+            TagEditor, PostComplianceFields, DsButton, DsSkeleton,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
-			ActionSheet: ActionSheet,
-			ActionSheetItem: ActionSheetItem,
-			ActionSheetGroup: ActionSheetGroup,
 			Border: Border,
 			SensitivePostTape: defineAsyncComponent(() => {
 				return import('@/kernel/vue/components/editor/SensitivePostTape.vue');

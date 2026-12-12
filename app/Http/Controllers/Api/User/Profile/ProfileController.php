@@ -16,6 +16,7 @@
 namespace App\Http\Controllers\Api\User\Profile;
 
 use App\Models\Post;
+use App\Support\ContentFilters;
 use App\Services\Profile\ProfilePostService;
 use App\Enums\User\FollowStatus;
 use App\Http\Controllers\Controller;
@@ -165,6 +166,7 @@ class ProfileController extends Controller
             return $this->throwValidationError($validator);
         }
 
+        $contentFilters = ContentFilters::validate($request);
         $profileId = $request->integer('id');
         $filter = $request->input('filter');
 
@@ -191,7 +193,7 @@ class ProfileController extends Controller
 
         if(in_array($contentType, ['posts', 'media'], true)) {
             $page = app(ProfilePostService::class)->page(
-                Post::timelineFormatPosts()->where('user_id', $profileId),
+                Post::timelineFormatPosts()->visibleContent($request)->filterContent($contentFilters)->where('user_id', $profileId),
                 $contentType,
                 (int) $cursorId
             );

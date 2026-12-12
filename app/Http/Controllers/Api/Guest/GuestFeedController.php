@@ -6,6 +6,7 @@ use App\Actions\Ad\AdShowAction;
 use App\Http\Resources\Guest\GuestPostCollection;
 use App\Services\Ad\AdFeedInjectionService;
 use App\Support\Guest\GuestContentScope;
+use App\Support\ContentFilters;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -20,12 +21,14 @@ class GuestFeedController extends GuestController
     public function feed(Request $request)
     {
         $filter = $request->array('filter');
+        $contentFilters = ContentFilters::validate($request);
+        $filteredContent = isset($contentFilters['rating']) || isset($contentFilters['ai_generated']);
 
         $page = data_get_integer($filter, 'page', 1);
         $onset = data_get_integer($filter, 'onset', 0);
 
         $posts = GuestContentScope::posts()
-            ->excludeAds()
+            ->excludeAds()->filterContent($contentFilters)
             ->when(! empty($onset), fn ($query) => $query->where('id', '>', $onset))
             ->orderBy('created_at', 'desc')
             ->orderBy('comments_count', 'desc')
@@ -37,7 +40,7 @@ class GuestFeedController extends GuestController
         $postItems = Collection::make($posts->items());
 
         // 原生广告：访客流同样注入影子帖并计曝光（访客可看、不可互动）
-        $injectedAds = app(AdFeedInjectionService::class)->inject(
+        $injectedAds = $filteredContent ? [] : app(AdFeedInjectionService::class)->inject(
             $postItems,
             isOnset: ! empty($onset)
         );

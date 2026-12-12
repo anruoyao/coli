@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/feed', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getFeed']);
 Route::get('/update', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getFeedUpdate']);
 
-Route::get('/post/{hashId}', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getPostData']);
+Route::get('/post/{hashId}', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getPostData'])->middleware('age.verified');
 
-Route::get('/post/{hashId}/comments', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getPostComments']);
+Route::get('/post/{hashId}/comments', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getPostComments'])->middleware('age.verified');
 
 Route::get('/post/comment/{id}/replies', [App\Http\Controllers\Api\User\Timeline\FeedController::class, 'getCommentReplies']);
 

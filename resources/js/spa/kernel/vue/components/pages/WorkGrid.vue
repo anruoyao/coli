@@ -1,4 +1,5 @@
 <script setup>
+import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
 import { postImage, postText } from './post-preview.js';
 
 defineProps({
@@ -57,6 +58,7 @@ function authorLabel(post) {
                     </template>
                 </h3>
             </RouterLink>
+            <PostComplianceBadges :rating="post.content_rating" :ai="post.ai_generated && post.meta?.ai_badge_visible" />
             <RouterLink
                 v-if="post.relations?.user?.username"
                 :to="{ name: 'profile_index', params: { id: post.relations.user.username } }"

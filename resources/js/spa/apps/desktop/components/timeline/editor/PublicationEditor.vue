@@ -46,11 +46,7 @@
                         <EmojisPickerButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="state.emojisMenu.open"></EmojisPickerButton>
                     </div>
                 </div>
-                <div v-if="isAiGeneratedPost" class="block mb-3">
-                    <div class="text-cap-s text-lab-sc font-medium">
-                        {{ $t('labels.ai_generated') }}
-                    </div>
-                </div>
+                <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
                 <MentionsPicker
                     v-on:select="selectMention"
                 classes="absolute top-0 left-0 w-80 z-50 border border-bord-pr rounded-lg popup-background-tr"></MentionsPicker>
@@ -185,8 +181,6 @@
 
                         <div class="absolute top-full left-0 z-50" v-if="state.moreMenu.status">
                             <DropdownMenu v-outside-click="state.moreMenu.close" v-on:click="state.moreMenu.close">
-                                <DropdownMenuItem v-on:click="markPostAsSensitive" iconName="alert-triangle" v-bind:textLabel="(isSensitivePost ? $t('editor.unmark_sensitive') : $t('editor.mark_sensitive'))"></DropdownMenuItem>
-                                <DropdownMenuItem v-on:click="markPostAsAiGenerated" iconName="cpu-chip-02" v-bind:textLabel="(isAiGeneratedPost ? $t('editor.unmark_ai_generated') : $t('editor.mark_ai_generated'))"></DropdownMenuItem>
                                 <Border/>
                                 <a v-bind:href="$link('guide_links.publication_rules')" target="_blank">
                                     <DropdownMenuItem
@@ -232,6 +226,7 @@
 </template>
 
 <script>
+    import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
@@ -392,10 +387,8 @@
             const getFormSubmitData = () => {
                 let formData = {
                     content: postData.value.content,
-                    marks: {
-                        is_sensitive: postEditorStore.isSensitive,
-                        is_ai_generated: postEditorStore.isAiGenerated
-                    }
+                    content_rating: postEditorStore.marks.contentRating,
+                    ai_generated: postEditorStore.isAiGenerated
                 };
 
                 if(PostTypeUtils.isPoll(postData.value.type)) {
@@ -480,6 +473,7 @@
             };
 
             return {
+                marks: postEditorStore.marks,
                 draftStatus, draftError, saveDraft, validationError, fieldErrors, contentErrorId,
                 state: state,
                 userData: userData,
@@ -628,13 +622,8 @@
                         }
 					}
                 },
-                markPostAsSensitive: postEditorStore.markPostAsSensitive,
-                markPostAsAiGenerated: postEditorStore.markPostAsAiGenerated,
                 isSensitivePost: computed(() => {
                     return postEditorStore.isSensitive;
-                }),
-                isAiGeneratedPost: computed(() => {
-                    return postEditorStore.isAiGenerated;
                 }),
                 selectMention: (username) => {
 					let mentionMatch = matchMention(postTextInputField.value);
@@ -652,7 +641,7 @@
             };
         },
         components: {
-            TagEditor, DsButton, DsSkeleton,
+            TagEditor, PostComplianceFields, DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

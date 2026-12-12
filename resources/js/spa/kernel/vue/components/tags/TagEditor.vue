@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
         </div>
         <p v-if="tags.length > 10" class="ds-field-error" role="alert">{{ $t('tag.limit') }}</p>
         <div v-if="query !== null" class="night-tag-suggestions" :aria-label="$t('tag.suggestions')">
-            <p v-if="loading" class="text-par-s text-lab-sc" role="status">{{ $t('cosplay.loading') }}</p>
+            <p v-if="loading" class="text-par-s text-lab-sc" role="status">{{ $t('labels.loading') }}</p>
             <p v-else-if="failed" class="ds-field-error" role="alert">{{ $t('tag.error') }}</p>
             <ul v-else-if="suggestions.length" :id="listId" role="listbox" :aria-label="$t('tag.suggestions')">
                 <li v-for="(tag, index) in suggestions" :key="tag.id" :id="`${listId}-${index}`" role="option" :aria-selected="index === active">

@@ -72,6 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
                 'app.key' => App\Http\Middleware\VerifyAppKey::class,
                 'guest.enabled' => App\Http\Middleware\Guest\EnsureGuestEnabled::class,
                 'guest.context' => App\Http\Middleware\Guest\GuestContextMiddleware::class,
+                'age.verified' => App\Http\Middleware\EnsureAgeVerified::class,
             ]);
 
             $middleware->web(append: [

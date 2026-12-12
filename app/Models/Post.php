@@ -6,7 +6,10 @@ use App\Enums\Pin\PinType;
 use App\Services\Tag\TagService;
 use App\Events\User\Tag\TaggedPostPublished;
 use Illuminate\Support\Facades\DB;
+use App\Http\Middleware\EnsureAgeVerified;
+use Illuminate\Http\Request;
 use App\Enums\Post\PostType;
+use App\Enums\Post\ContentRating;
 use App\Enums\Post\PostStatus;
 use App\Database\Configs\Table;
 use App\Models\Traits\View\Viewable;
@@ -37,17 +40,21 @@ class Post extends Model
     protected $casts = [
         'type' => PostType::class,
         'status' => PostStatus::class,
+        'content_rating' => ContentRating::class,
         'is_sensitive' => 'boolean',
         'edited' => 'boolean',
         'profile_pinned' => 'boolean',
         'profile_pinned_at' => 'datetime',
         'global_pinned' => 'boolean',
         'is_ai_generated' => 'boolean',
+        'ai_generated' => 'boolean',
         'created_at' => ModelTimestampCast::class
     ];
 
     protected $attributes = [
-        'content' => ''
+        'content' => '',
+        'content_rating' => 'general',
+        'ai_generated' => false
     ];
 
     protected static function booted(): void
@@ -56,6 +63,19 @@ class Post extends Model
             if ($post->isDirty(['content', 'status']) && app(TagService::class)->isCountedPost($post)) {
                 app(TagService::class)->extractNames((string) $post->content);
             }
+
+            if ($post->isDirty('content_rating') && ($post->exists || $post->content_rating !== ContentRating::GENERAL)) {
+                $post->is_sensitive = $post->content_rating->isSensitive();
+            } elseif ($post->isDirty('is_sensitive') && ! $post->isNsfw()) {
+                $post->content_rating = $post->is_sensitive ? ContentRating::SENSITIVE : ContentRating::GENERAL;
+            }
+
+            if ($post->isDirty('ai_generated') && ($post->exists || ! $post->isDirty('is_ai_generated'))) {
+                $post->is_ai_generated = (bool) $post->ai_generated;
+            } elseif ($post->isDirty('is_ai_generated')) {
+                $post->ai_generated = (bool) $post->is_ai_generated;
+            }
+
             if ($post->status !== PostStatus::ACTIVE || $post->is_sensitive) {
                 $post->profile_pinned = false;
                 $post->profile_pinned_at = null;
@@ -104,7 +124,34 @@ class Post extends Model
     {
         return $query->active()->where('id', $id);
     }
-    
+
+    public function scopeVisibleContent($query, Request $request)
+    {
+        $viewer = $request->user() ?? $request->user('sanctum');
+
+        return $query
+            ->when(! EnsureAgeVerified::isVerified($request), fn ($posts) => $posts->withoutNsfw())
+            ->when($viewer?->privacySettings?->show_sensitive_content === false,
+                fn ($posts) => $posts->where('content_rating', ContentRating::GENERAL));
+    }
+
+    public function scopeWithoutNsfw($query)
+    {
+        return $query->where('content_rating', '!=', ContentRating::NSFW);
+    }
+
+    public function scopeFilterContent($query, array $filters)
+    {
+        return $query
+            ->when(isset($filters['rating']), fn ($posts) => $posts->where('content_rating', $filters['rating']))
+            ->when(isset($filters['ai_generated']), fn ($posts) => $posts->where('ai_generated', filter_var($filters['ai_generated'], FILTER_VALIDATE_BOOLEAN)));
+    }
+
+    public function isNsfw(): bool
+    {
+        return $this->content_rating === ContentRating::NSFW;
+    }
+
     public function scopeExcludeSelf($query)
     {
         return $query->where('user_id', '!=', me()->id);
@@ -160,7 +207,7 @@ class Post extends Model
 
     public function media()
     {
-        return $this->morphMany(Media::class, 'mediaable', 'mediaable_type', 'mediaable_id', 'id');
+        return $this->morphMany(Media::class, 'mediaable', 'mediaable_type', 'mediaable_id', 'id')->chaperone('mediaable');
     }
 
     public function poll()

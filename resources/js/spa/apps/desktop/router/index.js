@@ -278,6 +278,11 @@ const Router = createRouter({
                     name: 'settings_privacy'
                 },
                 {
+                    path: 'content',
+                    component: () => import('@D/views/settings/children/content/ContentSettings.vue'),
+                    name: 'settings_content'
+                },
+                {
                     path: 'language',
                     component: function() {
                         return import('@D/views/settings/children/language/LanguageSettings.vue');

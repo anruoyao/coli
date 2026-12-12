@@ -48,6 +48,12 @@ Route::name('user.')->prefix('onboarding')->middleware(['auth'])->group(function
     Route::get('/step/{step}', [App\Http\Controllers\User\Onboarding\OnboardingController::class, 'index'])->name('onboarding.index');
 });
 
+Route::get('/dmca', [App\Http\Controllers\Compliance\DmcaController::class, 'show'])->name('dmca.show');
+Route::post('/dmca', [App\Http\Controllers\Compliance\DmcaController::class, 'store'])->middleware('throttle:dmca')->name('dmca.store');
+
+Route::get('/age-gate', [App\Http\Controllers\AgeGateController::class, 'show'])->name('age-gate');
+Route::post('/age-gate', [App\Http\Controllers\AgeGateController::class, 'confirm'])->name('age-gate.confirm');
+
 Route::prefix('switcher')->get('/device/{type}', function ($type) {
 
     // 1 year
@@ -72,6 +78,10 @@ Route::middleware(['user.status'])->group(function() {
     Route::get('{indexnowKey}.txt', [App\Http\Controllers\SitemapController::class, 'indexNowKey'])
         ->where('indexnowKey', '^[a-f0-9]{32}$');
 
+    Route::get('/nsfw/{path?}', App\Http\Controllers\SeoController::class)
+        ->where('path', '.*')->middleware('age.verified');
+
     Route::get('{any}', [App\Http\Controllers\SeoController::class, '__invoke'])
+        ->middleware('age.verified')
         ->where('any', '^(?!.*\.(?:js|css|ts|map|png|jpe?g|gif|svg|webp|ico|woff2?|eot|ttf|otf|mp4|webm|txt|json|xml|wasm|ht?ml?|pdf)$).+$');
 });

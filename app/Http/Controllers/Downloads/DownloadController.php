@@ -20,12 +20,22 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Storage;
 
 use App\Models\Media;
+use App\Models\Post;
+use App\Enums\Post\PostStatus;
+use App\Http\Middleware\EnsureAgeVerified;
 
 class DownloadController extends Controller
 {
     public function downloadDocument(Request $request)
     {
-        $postMedia = Media::with('post')->findOrFail($request->route('media_id'));
+        $postMedia = Media::with('post')->where('mediaable_type', (new Post())->getMorphClass())
+            ->findOrFail($request->route('mediaId'));
+        $post = $postMedia->post;
+        abort_unless($postMedia->type->isDocument() && ($post?->status === PostStatus::ACTIVE
+            || ($post?->status === PostStatus::DRAFT && $post->user_id === $request->user()?->id)), 404);
+        if ($gate = EnsureAgeVerified::requireForPost($request, $post)) {
+            return $gate;
+        }
         $filePath = $postMedia->source_path;
         $disk = $postMedia->disk;
 

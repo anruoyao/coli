@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="night-tag-page">
-        <DsSkeleton v-if="loading" variant="rect" height="180px" :label="$t('cosplay.loading')" />
+        <DsSkeleton v-if="loading" variant="rect" height="180px" :label="$t('labels.loading')" />
         <DsEmptyState v-else-if="missing" :title="$t('tag.unavailable')" />
         <template v-else-if="tag">
             <header class="night-tag-header">
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
             <WorkGrid v-if="posts.length && view === 'grid'" :posts="posts" />
             <div v-else-if="posts.length" class="night-tag-post-list"><slot v-for="post in posts" :key="post.id" name="post" :post="post" /></div>
             <DsEmptyState v-else-if="!error" :title="$t('tag.empty')" />
-            <div v-if="more && !error" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('cosplay.load_more') }}</DsButton></div>
+            <div v-if="more && !error" class="night-load-more"><DsButton variant="secondary" :loading="loadingMore" @click="load()">{{ $t('labels.load_more') }}</DsButton></div>
         </template>
         <div v-if="error && !missing" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('tag.error') }}</p><DsButton variant="secondary" @click="load(posts.length === 0)">{{ $t('tag.retry') }}</DsButton></div>
     </section>

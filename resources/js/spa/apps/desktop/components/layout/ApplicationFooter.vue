@@ -18,6 +18,7 @@
 		<a v-bind:href="$getRoute('privacy_policy')" target="_blank" class="hover:underline text-cap-s text-lab-sc mr-2">
 			{{ $t('labels.privacy_policy') }}
 		</a>
+        <a href="/dmca" class="hover:underline text-cap-s text-lab-sc mr-2">{{ $t('compliance.dmca_title') }}</a>
 		<a v-bind:href="$getRoute('cookies_policy')" target="_blank" class="hover:underline text-cap-s text-lab-sc mr-2">
 			{{ $t('labels.cookies_policy') }}
 		</a>

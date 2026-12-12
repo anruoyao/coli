@@ -12,7 +12,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
             quotedPost: null,
             initialType: PostType.TEXT,
             marks: {
-                isSensitive: false,
+                contentRating: 'general',
                 isAiGenerated: false
             },
             mentionName: null,
@@ -24,7 +24,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
             return state.draftPost.relations.poll.choices;
         },
         isSensitive: (state) => {
-            return state.marks.isSensitive;
+            return state.marks.contentRating !== 'general';
         },
         isAiGenerated: (state) => {
             return state.marks.isAiGenerated;
@@ -90,7 +90,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
             this.quotePostId = null;
             this.quotedPost = null;
             this.initialType = PostType.TEXT;
-            this.marks.isSensitive = false;
+            this.marks.contentRating = 'general';
             this.marks.isAiGenerated = false;
             this.preservedPostData = {};
             this.resetDraftPost();
@@ -110,12 +110,7 @@ const usePostEditorStore = defineStore('post_editor_store', {
                 ...this.preservedPostData
             };
         },
-        markPostAsSensitive: function() {
-            this.marks.isSensitive = !this.marks.isSensitive;
-        },
-        markPostAsAiGenerated: function() {
-            this.marks.isAiGenerated = !this.marks.isAiGenerated;
-        },
+
         setLinkSnapshot: function(linkSnapshotData) {
             this.draftPost.relations.link_snapshot = linkSnapshotData;
         },

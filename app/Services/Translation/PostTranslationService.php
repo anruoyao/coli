@@ -3,6 +3,7 @@
 namespace App\Services\Translation;
 
 use App\Models\Post;
+use App\Http\Middleware\EnsureAgeVerified;
 use App\Models\PostTranslation;
 use App\Models\User;
 use App\Services\Relations\BlockService;
@@ -149,6 +150,7 @@ class PostTranslationService
     private function visiblePost(int $postId, User $viewer): Post
     {
         $post = Post::activeById($postId)->whereHas('user', fn ($query) => $query->active())->firstOrFail();
+        abort_if($post->isNsfw() && ! EnsureAgeVerified::isVerified(request()), 404);
         abort_if($viewer->id !== $post->user_id && (new BlockService($viewer, $post->user))->blockedAny(), 404);
 
         return $post;

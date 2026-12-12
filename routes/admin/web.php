@@ -36,6 +36,8 @@ Route::prefix('payments')->middleware('can:admin.finance.view')->group(base_path
 
 Route::prefix('acquiring')->group(base_path('routes/admin/acquiring/web.php'));
 
+Route::prefix('dmca')->group(base_path('routes/admin/dmca.php'));
+
 Route::prefix('reports')->middleware('can:admin.moderation.view')->group(base_path('routes/admin/reports/web.php'));
 
 Route::prefix('lang')->group(base_path('routes/admin/lang/web.php'));

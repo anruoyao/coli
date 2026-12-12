@@ -68,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
      */
     private function registerAuthRateLimiters(): void
     {
+        RateLimiter::for('dmca', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
+
         RateLimiter::for('login', fn (Request $request) => Limit::perMinutes(5, (int) config('security.auth.login_max_attempts_per_ip', 10))->by($request->ip()));
 
         RateLimiter::for('register', fn (Request $request) => Limit::perHour((int) config('security.auth.register_max_per_ip', 10))->by($request->ip()));

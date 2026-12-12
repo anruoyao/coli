@@ -65,6 +65,10 @@
                     if (token !== postGeneration) return;
                     state.isLoading = false;
                     state.error = true;
+                    if (error.response?.data?.age_gate_url) {
+                        window.location.assign(error.response.data.age_gate_url);
+                        return;
+                    }
                     if (error.response?.status !== 404) return;
                     router.push({
                         name: 'error_404'

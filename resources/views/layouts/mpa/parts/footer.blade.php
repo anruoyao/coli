@@ -13,6 +13,7 @@
             <a href="{{ route('document.privacy.index') }}" class="text-par-s text-lab-pr2 hover:text-brand-900 smoothing">
                 {{ __('links.privacy_policy') }}
             </a>
+            <a href="{{ route('dmca.show') }}" class="text-par-s text-lab-pr2 hover:text-brand-900">{{ __('compliance.dmca_title') }}</a>
             <a href="{{ route('document.cookies.index') }}" class="text-par-s text-lab-pr2 hover:text-brand-900 smoothing">
                 {{ __('links.cookies_policy') }}
             </a>
