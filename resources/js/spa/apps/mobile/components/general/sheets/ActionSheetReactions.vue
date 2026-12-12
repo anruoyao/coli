@@ -3,13 +3,11 @@
 		<h5 class="text-lab-sc text-par-m mb-2">
 			{{ $t('labels.leave_reaction') }}
 		</h5>
-		<div class="flex hidden-scroll gap-4">
-			<div v-for="reactionItem in reactionsList" v-bind:key="reactionItem.unified"
-				v-bind:title="reactionItem.unified" 
-				v-on:click="addReaction(reactionItem)" 
-			class="cursor-pointer size-9 shrink-0">
-				<img class="w-full" v-bind:src="$asset(reactionItem.url)" loading="lazy" alt="Reaction">
-			</div>
+		<div class="flex overflow-x-auto gap-1">
+			<button v-for="reactionItem in reactionsList" :key="reactionItem.unified" type="button"
+				:title="reactionItem.unified" class="size-11 shrink-0 cursor-pointer p-1.5" @click="addReaction(reactionItem)">
+				<img class="w-full" :src="$asset(reactionItem.url)" loading="lazy" :alt="reactionItem.unified">
+			</button>
 		</div>
 	</div>
 </template>

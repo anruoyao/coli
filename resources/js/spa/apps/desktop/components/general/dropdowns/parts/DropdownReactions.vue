@@ -3,21 +3,17 @@
 		<h5 class="text-lab-sc text-par-n mb-4">
 			{{ $t('labels.leave_reaction') }}
 		</h5>
-		<swiper-container slides-per-view="7" autoplay-disable-on-interaction="true" autoplay-delay="1000" space-between="16" v-bind:autoplay="true" speed="200" mousewheel="true" grab-cursor="true" class="w-full">
-			<swiper-slide v-for="reactionItem in reactionsList" v-bind:key="reactionItem.unified">
-				<div v-bind:title="reactionItem.unified" v-on:click="addReaction(reactionItem)" class="cursor-pointer shrink-0">
-					<img class="w-full" v-bind:src="$asset(reactionItem.url)" loading="lazy" alt="Reaction">
-				</div>
-			</swiper-slide>
-		</swiper-container>
+		<div class="flex overflow-x-auto gap-1">
+			<button v-for="reactionItem in reactionsList" :key="reactionItem.unified" type="button"
+				:title="reactionItem.unified" class="size-11 shrink-0 cursor-pointer p-1.5" @click="addReaction(reactionItem)">
+				<img class="w-full" :src="$asset(reactionItem.url)" loading="lazy" :alt="reactionItem.unified">
+			</button>
+		</div>
 	</div>
 </template>
 
 <script>
     import { defineComponent, ref, onMounted } from 'vue';
-	import { register  } from 'swiper/element/bundle';
-
-	register();
 
     export default defineComponent({
         emits: ['add'],
