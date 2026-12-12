@@ -1,7 +1,5 @@
 <template>
-    <SidedContentLayout>
-        <template v-slot:content>
-            <TimelineContainer class="night-page night-page--desktop night-post">
+    <TimelineContainer class="night-page night-page--desktop night-post">
                 <PageHeader v-bind:hasBack="true" v-bind:titleText="$t('labels.publication_page_title')"></PageHeader>
                 <Border></Border>
                 <div v-if="state.isLoading">
@@ -64,17 +62,7 @@
                     </div>
                     <div v-if="threads.length && !state.noMoreComments" class="night-load-more"><DsButton variant="secondary" :loading="state.isLoadingComments" @click="fetchComments">{{ $t(state.commentsError ? 'pages.retry' : 'pages.load_more') }}</DsButton></div>
                 </div>
-            </TimelineContainer>
-        </template>
-
-        <!-- 登录用户侧栏；访客无侧栏 -->
-        <template v-if="! authStore.isGuest" v-slot:sidebar>
-            <ProfileTimelineCard v-if="!state.isLoading && !state.error" :profileData="postAuthor" />
-            <FollowRecommendationList></FollowRecommendationList>
-
-            <AdGridItem></AdGridItem>
-        </template>
-    </SidedContentLayout>
+    </TimelineContainer>
     <ScrollTopButton></ScrollTopButton>
 </template>
 
@@ -97,15 +85,11 @@
     import CommentThread from '@D/components/timeline/feed/parts/comment/CommentThread.vue';
     import PageHeader from '@D/components/layout/PageHeader.vue';
 
-    import SidedContentLayout from '@D/components/layout/SidedContentLayout.vue';
     import TimelinePublicationSkeleton from '@D/components/timeline/feed/TimelinePublicationSkeleton.vue';
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import TimelineEmptyState from '@D/components/timeline/state/TimelineEmptyState.vue';
     import PublicationCommentEditor from '@D/views/publication/editor/PublicationCommentEditor.vue';
-    import ProfileTimelineCard from '@D/components/profile/ProfileTimelineCard.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
-    import FollowRecommendationList from '@D/components/recommend/follow/list/FollowRecommendationList.vue';
-    import AdGridItem from '@D/components/ads/AdGridItem.vue';
 
     export default defineComponent({
         setup: function() {
@@ -310,11 +294,7 @@
             TimelineContainer: TimelineContainer,
             PublicationCommentEditor: PublicationCommentEditor,
             TimelineEmptyState: TimelineEmptyState,
-            ProfileTimelineCard: ProfileTimelineCard,
             ScrollTopButton: ScrollTopButton,
-            SidedContentLayout: SidedContentLayout,
-            FollowRecommendationList: FollowRecommendationList,
-            AdGridItem: AdGridItem
         }
     });
 </script>

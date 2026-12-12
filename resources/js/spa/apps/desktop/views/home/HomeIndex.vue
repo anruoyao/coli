@@ -1,5 +1,5 @@
 <template>
-    <SidedContentLayout><template #content><TimelineContainer class="night-page night-page--desktop night-home">
+    <TimelineContainer class="night-page night-page--desktop night-home">
         <template v-if="!authStore.isGuest">
             <HomeHeader />
             <div class="ios-home-tools">
@@ -31,7 +31,7 @@
         <div v-else-if="displayedPosts.length && hasMore" class="night-load-more">
             <DsButton variant="secondary" :loading="state.isLoadingContent || guestState.isLoadingContent" @click="loadMorePosts">{{ $t('pages.load_more') }}</DsButton>
         </div>
-    </TimelineContainer></template><template v-if="!authStore.isGuest" #sidebar><FollowRecommendationList /><AdGridItem /></template></SidedContentLayout><ScrollTopButton />
+    </TimelineContainer><ScrollTopButton />
 </template>
 
 <script>
@@ -56,9 +56,6 @@
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
-    import FollowRecommendationList from '@D/components/recommend/follow/list/FollowRecommendationList.vue';
-    import AdGridItem from '@D/components/ads/AdGridItem.vue';
-    import SidedContentLayout from '@D/components/layout/SidedContentLayout.vue';
     import HomeHeader from '@D/views/home/parts/HomeHeader.vue';
     import FeedUpdate from '@D/components/timeline/update/FeedUpdate.vue';
 
@@ -361,11 +358,8 @@
             TimelinePublication: TimelinePublication,
             TimelinePublicationSkeleton: TimelinePublicationSkeleton,
             TimelineContainer: TimelineContainer,
-            FollowRecommendationList: FollowRecommendationList,
-            AdGridItem: AdGridItem,
             ScrollTopButton: ScrollTopButton,
             HomeHeader: HomeHeader,
-            SidedContentLayout: SidedContentLayout,
             FeedUpdate: FeedUpdate
         }
     });

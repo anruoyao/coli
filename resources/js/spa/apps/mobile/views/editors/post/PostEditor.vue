@@ -1,125 +1,157 @@
 <template>
-	<div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" v-bind:class="{ 'pb-5': $isStandalone() }">
-		<div class="shrink-0">
-			<Toolbar v-bind:title="$t('editor.new_post')" v-on:close="leaveEditor"></Toolbar>
-		</div>
-		<Border height="h-2" opacity="opacity-60"></Border>
+    <div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" :class="{ 'pb-5': $isStandalone() }">
+        <div class="shrink-0">
+            <Toolbar :title="$t('editor.new_post')" @close="leaveEditor" />
+        </div>
+        <Border height="h-2" opacity="opacity-60" />
         <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
-		<div v-else class="night-editor-scroll flex-1 overflow-y-auto">
-            <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
-			<div class="flex flex-col">
-                <section class="night-editor-section">
-                    <label class="night-editor-label" :for="contentId">{{ $t('pages.story_section') }}</label>
-					<textarea :id="contentId" :aria-invalid="!!fieldErrors.content" :aria-describedby="fieldErrors.content ? contentId + '-error' : undefined" :disabled="state.postSubmitting" ref="contentInput"
-						v-model="postData.content"
-						v-on:input="textInputHandler"
-						class="resize-none w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
-                    v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
-                    <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
+        <div v-else class="night-editor-scroll flex-1 overflow-y-auto">
+            <header class="night-editor-header">
+                <p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p>
+                <h1>{{ $t('pages.create_title') }}</h1>
+            </header>
+            <GlassTabs
+                v-model="activeEditorSection"
+                :options="editorSections"
+                :label="$t('pages.create_title')"
+                size="md"
+                class="ios-tabs ios-editor-tabs"
+                highlight-class-name="ios-tab-selection"
+                @update:model-value="scrollToEditorSection"
+            />
+
+            <section id="editor-content" class="night-editor-section">
+                <h2>{{ $t('pages.story_section') }}</h2>
+                <label class="night-editor-label" :for="contentId">{{ $t('pages.post_story') }}</label>
+                <textarea
+                    :id="contentId"
+                    ref="contentInput"
+                    v-model="postData.content"
+                    :aria-invalid="!!fieldErrors.content"
+                    :aria-describedby="fieldErrors.content ? contentId + '-error' : undefined"
+                    :disabled="state.postSubmitting"
+                    class="ios-editor-textarea resize-none w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
+                    :placeholder="$t('editor.post_text_input_placeholder')"
+                    @input="textInputHandler"
+                />
+                <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
+                <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
+            </section>
+
+            <section id="editor-media" class="night-editor-section">
+                <h2>{{ $t('pages.media_section') }}</h2>
+                <button
+                    v-if="!postHasMedia"
+                    type="button"
+                    class="night-upload-trigger ios-editor-image"
+                    :disabled="postMediaButtonStatus(PostType.IMAGE)"
+                    @click="selectImage"
+                >
+                    <span>{{ $t('pages.upload_images') }}</span>
+                    <span class="ds-muted">{{ $t('pages.upload_caption') }}</span>
+                </button>
+                <div v-if="postHasMedia" class="ios-editor-media-preview">
+                    <template v-if="PostTypeUtils.isImage(postData.type)">
+                        <PostImagePreview :post-media="postMedia" @delete="deletePostMedia" />
+                    </template>
+                    <template v-if="PostTypeUtils.isVideo(postData.type)">
+                        <PostVideoPreview :post-media="postMedia" @delete="deletePostMedia" />
+                    </template>
+                    <template v-else-if="PostTypeUtils.isDocument(postData.type) || PostTypeUtils.isAudio(postData.type)">
+                        <PostDocumentPreview :post-media="postMedia" @delete="deletePostMedia" />
+                    </template>
+                    <template v-else-if="PostTypeUtils.isGif(postData.type)">
+                        <PostGifPreview :post-media="postMedia" @delete="deletePostMedia" />
+                    </template>
+                </div>
+            </section>
+
+            <section id="editor-collections" class="night-editor-section">
+                <h2>{{ $t('collection.add_to_collection') }}</h2>
+                <ViewportMount class="ios-editor-deferred" :eager="isCollectionFocusRequested">
                     <CollectionSelector
-                        class="ios-editor-collection mt-5"
+                        class="ios-editor-collection"
                         v-model="selectedCollectionIds"
-                        v-bind:storage-key="postCollectionsStorageKey"
-                        v-bind:disabled="state.postSubmitting"
-                    ></CollectionSelector>
-                    <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
-                </section>
-                <section class="night-editor-section"><h2>{{ $t('pages.media_section') }}</h2>
-                    <button v-if="!postHasMedia" type="button" class="night-upload-trigger ios-editor-image" :disabled="postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
-                </section>
-				<div class="shrink-0">
-					<template v-if="postHasMedia">
-						<template v-if="PostTypeUtils.isImage(postData.type)">
-							<PostImagePreview v-bind:postMedia="postMedia" v-on:delete="deletePostMedia"></PostImagePreview>
-						</template>
-						<template v-if="PostTypeUtils.isVideo(postData.type)">
-							<PostVideoPreview v-bind:postMedia="postMedia" v-on:delete="deletePostMedia"></PostVideoPreview>
-						</template>
-						<template v-else-if="PostTypeUtils.isDocument(postData.type) || PostTypeUtils.isAudio(postData.type)">
-                            <PostDocumentPreview v-bind:postMedia="postMedia" v-on:delete="deletePostMedia"></PostDocumentPreview>
-                        </template>
+                        :storage-key="postCollectionsStorageKey"
+                        :disabled="state.postSubmitting"
+                    />
+                </ViewportMount>
+            </section>
 
-						<template v-else-if="PostTypeUtils.isGif(postData.type)">
-                            <PostGifPreview v-bind:postMedia="postMedia" v-on:delete="deletePostMedia"></PostGifPreview>
-                        </template>
-					</template>
+            <section id="editor-compliance" class="night-editor-section">
+                <h2>{{ $t('compliance.rating') }}</h2>
+                <ViewportMount class="ios-editor-deferred">
+                    <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
+                </ViewportMount>
+            </section>
 
-					<PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
+            <section id="editor-schedule" class="night-editor-section">
+                <h2>Schedule</h2>
+                <ViewportMount class="ios-editor-deferred">
                     <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
-				</div>
+                </ViewportMount>
+            </section>
+        </div>
 
-			</div>
-		</div>
-		<div v-if="state.uploadProgress" role="progressbar" :aria-label="$t('labels.uploading')" :aria-valuenow="state.uploadProgress" aria-valuemin="0" aria-valuemax="100">
-			<div class="flex">
-				<div class="flex-1 bg-fill-tr h-1">
-					<div class="bg-green-900 min-w-10 h-full" v-bind:style="{ width: state.uploadProgress + '%' }"></div>
-				</div>
-			</div>
-		</div>
-		<div class="shrink-0 px-6 pt-4 pb-4 mb-safe-bottom">
-			<div class="night-editor-tools mb-2">
-				<PrimaryIconButton :aria-label="$t('editor.main_menu.image.title')" v-on:click="selectImage" v-bind:disabled="postMediaButtonStatus(PostType.IMAGE)" iconName="image-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('editor.main_menu.video.title')" v-on:click="selectVideo" v-bind:disabled="postMediaButtonStatus(PostType.VIDEO)" iconName="video-recorder" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('editor.main_menu.audio.title')" v-on:click="selectAudio" v-bind:disabled="postMediaButtonStatus(PostType.AUDIO)" iconName="music-note-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('editor.main_menu.poll.title')" v-on:click="createPoll" v-bind:disabled="postMediaButtonStatus(PostType.POLL)" iconName="bar-chart-12" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('editor.main_menu.gif.title')" v-on:click="toggleGifPicker" v-bind:disabled="postMediaButtonStatus(PostType.GIF)" iconName="gif" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
-				<PrimaryIconButton :aria-label="$t('labels.text_formatting')" v-on:click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3"></PrimaryIconButton>
+        <div v-if="state.uploadProgress" class="ios-editor-upload-progress" role="progressbar" :aria-label="$t('labels.uploading')" :aria-valuenow="state.uploadProgress" aria-valuemin="0" aria-valuemax="100">
+            <div class="flex"><div class="flex-1 bg-fill-tr h-1"><div class="bg-green-900 min-w-10 h-full" :style="{ width: state.uploadProgress + '%' }"></div></div></div>
+        </div>
+        <div class="ios-editor-footer shrink-0 px-6 pt-4 pb-4 mb-safe-bottom">
+            <div class="night-editor-tools mb-2">
+                <ViewportMount class="ios-editor-action-group">
+                    <GlassButtonGroup :options="mediaActionOptions" :label="$t('pages.media_section')" size="md" @select="handleMediaAction" />
+                </ViewportMount>
+                <PrimaryIconButton :aria-label="$t('labels.text_formatting')" @click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3" />
+            </div>
 
-
-			</div>
-
-			<div class="night-editor-actions">
-                <DsButton variant="secondary" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraft">{{ $t('pages.save_draft') }}</DsButton>
-                <DsButton :loading="state.postSubmitting" :disabled="state.isLoading || !!state.uploadProgress" @click="submitForm">{{ $t('editor.publish') }}</DsButton>
+            <div class="night-editor-actions">
+                <GlassButton type="button" class="ios-editor-save-button" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraftWithToast">
+                    {{ $t('pages.save_draft') }}
+                </GlassButton>
+                <GlassSlideToConfirm
+                    :label="$t('editor.publish')"
+                    :pending-label="$t('pages.loading')"
+                    :success-label="$t('editor.publish')"
+                    :error-label="$t('pages.publish_failed')"
+                    :disabled="state.isLoading || !!state.uploadProgress || state.postSubmitting"
+                    class="ios-editor-publish-slider"
+                    :on-confirm="publishWithGlass"
+                />
                 <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
                 <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
             </div>
-            <p class="ds-field-error mb-2" role="alert" v-if="validationError">
-				{{ validationError }}
-			</p>
+            <p v-if="validationError" class="ds-field-error mb-2" role="alert">{{ validationError }}</p>
+            <p v-if="userData.is_author" class="text-par-s text-lab-sc">{{ $t('editor.post_privacy') }}</p>
+            <p v-else class="text-par-s text-lab-sc">{{ $t('editor.post_author_note') }} <a :href="$getRoute('become_author')" class="hover:underline text-brand-900">{{ $t('labels.learn_more') }}</a></p>
+        </div>
+        <SensitivePostTape v-if="isSensitivePost" />
 
-			<p  v-if="userData.is_author" class="text-par-s text-lab-sc">
-				{{ $t('editor.post_privacy') }}
-			</p>
-			<p v-else class="text-par-s text-lab-sc">
-				{{ $t('editor.post_author_note') }} <a v-bind:href="$getRoute('become_author')" class="hover:underline text-brand-900">{{ $t('labels.learn_more') }}</a>
-			</p>
-		</div>
-		<SensitivePostTape v-if="isSensitivePost"></SensitivePostTape>
+        <div class="hidden">
+            <input ref="imageFileInput" type="file" accept="image/*" @change="onImageSelect">
+            <input ref="videoFileInput" type="file" accept="video/*" @change="onVideoSelect">
+            <input ref="audioFileInput" type="file" accept="audio/*" @change="onAudioSelect">
+        </div>
+        <GlassToaster :toaster="editorToaster" side="top" align="end" :offset="72" :gather="false" :max-visible="2" />
+        <GlassDialog v-model="state.isCheatSheetOpen" :title="$t('labels.text_formatting')" :modal="true" class="ios-editor-dialog">
+            <MarkdownCheatSheet />
+            <template #actions>
+                <GlassButton type="button" @click="toggleCheatSheet">{{ $t('pages.close') }}</GlassButton>
+            </template>
+        </GlassDialog>
+    </div>
 
-		<div class="hidden">
-			<input v-on:change="onImageSelect" type="file" accept="image/*" ref="imageFileInput">
-			<input v-on:change="onVideoSelect" type="file" accept="video/*" ref="videoFileInput">
-			<input v-on:change="onAudioSelect" type="file" accept="audio/*" ref="audioFileInput">
-		</div>
-	</div>
-
-
-	<GIFPicker v-on:select="selectGif" v-if="state.isGifPickerOpen" v-on:close="state.isGifPickerOpen = false"></GIFPicker>
-
-	<PollEditor v-if="postHasPoll" v-on:leave="leaveEditor"></PollEditor>
-
-
-	<div v-if="state.isCheatSheetOpen" class="fixed inset-0 z-50 flex flex-col justify-end" v-on:click="toggleCheatSheet">
-		<div class="absolute inset-0 bg-black/40"></div>
-		<div v-on:click.stop class="relative bg-bg-pr rounded-t-2xl max-h-[70vh] overflow-y-auto px-5 pt-5 pb-8 mb-safe-bottom">
-			<div class="flex items-center justify-between mb-4">
-				<h4 class="text-par-m font-semibold text-lab-pr2">
-					{{ $t('labels.text_formatting') }}
-				</h4>
-				<PrimaryIconButton :aria-label="$t('labels.text_formatting')" v-on:click="toggleCheatSheet" iconName="x" buttonColor="text-lab-pr3"></PrimaryIconButton>
-			</div>
-			<MarkdownCheatSheet></MarkdownCheatSheet>
-		</div>
-	</div>
+    <GIFPicker v-if="state.isGifPickerOpen" @select="selectGif" @close="state.isGifPickerOpen = false" />
+    <PollEditor v-if="postHasPoll" @leave="leaveEditor" />
 </template>
 
 
 <script>
     import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
-    import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
+    import { DsSkeleton } from '@/kernel/vue/components/design/index.js';
+    import ViewportMount from '@/kernel/vue/components/general/ViewportMount.vue';
+    import { createToaster, GlassButton, GlassButtonGroup, GlassDialog, GlassSlideToConfirm, GlassTabs, GlassToaster } from '@thegw/liquidglass-vue';
+    import { useI18n } from 'vue-i18n';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
     import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
@@ -141,9 +173,13 @@
 	export default defineComponent({
 		setup: function() {
 			const postEditorStore = usePostEditorStore();
+            const { t } = useI18n();
+            const editorToaster = createToaster({ duration: 3000 });
 			const imageFileInput = ref(null);
 			const videoFileInput = ref(null);
 			const audioFileInput = ref(null);
+            const selectedCollectionIds = ref([]);
+            const activeEditorSection = ref('content');
 			const contentInput = ref(null);
 			const authStore = useAuthStore();
 			const router = useRouter();
@@ -162,6 +198,21 @@
 			const userData = computed(() => {
 				return authStore.userData;
 			});
+            const postCollectionsStorageKey = computed(() => `mariawk:post-editor:collections:${userData.value?.id || 'guest'}`);
+            const editorSections = computed(() => [
+                { value: 'content', label: t('pages.story_section') },
+                { value: 'media', label: t('pages.media_section') },
+                { value: 'collections', label: t('collection.add_to_collection') },
+                { value: 'compliance', label: t('compliance.rating') },
+                { value: 'schedule', label: 'Schedule' }
+            ]);
+            const mediaActionOptions = computed(() => [
+                { value: 'image', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
+                { value: 'video', label: t('editor.main_menu.video.title'), disabled: postMediaButtonStatus(PostType.VIDEO) },
+                { value: 'audio', label: t('editor.main_menu.audio.title'), disabled: postMediaButtonStatus(PostType.AUDIO) },
+                { value: 'poll', label: t('editor.main_menu.poll.title'), disabled: postMediaButtonStatus(PostType.POLL) },
+                { value: 'gif', label: t('editor.main_menu.gif.title'), disabled: postMediaButtonStatus(PostType.GIF) }
+            ]);
 
 			const state = reactive({
                 isLoading: true,
@@ -170,6 +221,12 @@
 				isGifPickerOpen: false,
 				isCheatSheetOpen: false,
 			});
+            const postMediaButtonStatus = postType => {
+                if (state.postSubmitting || state.uploadProgress) return true;
+                if (PostTypeUtils.isText(postData.value.type)) return false;
+                if (PostTypeUtils.isImage(postData.value.type) && PostTypeUtils.isImage(postType)) return false;
+                return Boolean(postData.value.type);
+            };
 
 			const validatePost = (message) => {
 				// TODO: Add validation error to the editor store
@@ -254,11 +311,42 @@
                 });
             }
 
-			const submitForm = async () => {
-                if (state.postSubmitting || state.uploadProgress || state.isLoading) return;
+            const scrollToEditorSection = section => {
+                activeEditorSection.value = section;
+                nextTick(() => {
+                    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                    document.getElementById(`editor-${section}`)?.scrollIntoView({ behavior, block: 'start' });
+                });
+            };
+
+            const handleMediaAction = action => {
+                const actions = {
+                    image: selectImage,
+                    video: selectVideo,
+                    audio: selectAudio,
+                    poll: createPoll,
+                    gif: () => { state.isGifPickerOpen = true; }
+                };
+                actions[action]?.();
+            };
+
+            const saveDraftWithToast = async () => {
+                await saveDraft();
+                if (draftError.value) editorToaster.error({ title: __t(draftError.value) });
+                else editorToaster.success({ title: __t(draftStatus.value || 'pages.draft_saved') });
+            };
+
+            const publishWithGlass = async () => {
+                const published = await submitForm();
+                if (!published) throw new Error('Post publication failed');
+            };
+
+            const submitForm = async () => {
+                if (state.postSubmitting || state.uploadProgress || state.isLoading) return false;
                 state.postSubmitting = true;
                 validationError.value = '';
                 fieldErrors.value = {};
+                let published = false;
 
                 await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create').then((response) => {
                     clearDraft();
@@ -271,12 +359,14 @@
                     timelineStore.prependPost(response.data.data);
 
 					toastSuccess(__t('toast.post_published'));
+                    published = true;
                 }).catch((error) => {
                     fieldErrors.value = error.response?.data?.errors || {};
                     validatePost(error.response?.data?.message || __t('pages.publish_failed'));
                 });
 
                 state.postSubmitting = false;
+                return published;
             }
 
 			const resetFileInputTags = () => {
@@ -291,7 +381,11 @@
 
             return {
                 marks: postEditorStore.marks,
-                draftStatus, draftError, saveDraft, fieldErrors, contentId,
+                draftStatus, draftError, fieldErrors, contentId,
+                editorToaster, editorSections, activeEditorSection, mediaActionOptions,
+                isCollectionFocusRequested: computed(() => route.query.section === 'collection'),
+                selectedCollectionIds, postCollectionsStorageKey, saveDraftWithToast, publishWithGlass,
+                scrollToEditorSection, handleMediaAction,
 				leaveEditor: leaveEditor,
 				state: state,
 				PostTypeUtils: PostTypeUtils,
@@ -367,29 +461,7 @@
 				submitButtonStatus: computed(() => {
 					return state.postSubmitting || state.uploadProgress;
 				}),
-				postMediaButtonStatus: (postType = null) => {
-					// Disable media button if post is being submitted
-					if (state.postSubmitting || state.uploadProgress) {
-						return true;
-					}
-					else {
-						// For text posts, media button is always enabled
-						if(PostTypeUtils.isText(postData.value.type)) {
-							return false;
-						}
-						else {
-							// For image posts, enable media button only if both
-							// current and target types are images
-
-							if (PostTypeUtils.isImage(postData.value.type) && PostTypeUtils.isImage(postType)) {
-								return false;
-							}
-
-							// Otherwise disable if post type is set
-							return !!postData.value.type;
-						}
-					}
-				},
+				postMediaButtonStatus: postMediaButtonStatus,
 				deletePostMedia: (mediaItem) => {
 					mediaItem.deleted = true;
 
@@ -412,7 +484,8 @@
 			};
 		},
 		components: {
-            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton,
+            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsSkeleton, ViewportMount,
+            GlassButton, GlassButtonGroup, GlassDialog, GlassSlideToConfirm, GlassTabs, GlassToaster,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			Border: Border,
