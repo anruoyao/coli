@@ -10,6 +10,10 @@
             </h6>
         </div>
 
+        <div class="mb-6">
+            <PushSubscriptionButton></PushSubscriptionButton>
+        </div>
+
         <div class="mb-4">
             <h6 class="text-par-m text-lab-sc font-medium">
                 {{ $t('settings.forms.notif_settings.platform') }}
@@ -97,6 +101,7 @@
 
 <script>
     import { defineComponent, reactive, ref, onMounted, watch } from 'vue';
+    import PushSubscriptionButton from '@/kernel/vue/components/notifications/PushSubscriptionButton.vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
     import PageTitle from '@D/components/layout/PageTitle.vue';
@@ -145,6 +150,7 @@
             }
         },
         components: {
+            PushSubscriptionButton,
             PageTitle: PageTitle,
             SectionToggle: SectionToggle
         }

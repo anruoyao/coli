@@ -1,6 +1,14 @@
 <?php
 
 return [
+	'push_enable' => '开启浏览器通知',
+	'push_disable' => '关闭浏览器通知',
+	'push_unsupported' => '此浏览器不支持推送通知。',
+	'push_failed' => '无法更新推送通知。',
+	'install_app' => '安装 Colibri',
+	'install' => '安装',
+	'dismiss_install' => '关闭安装提示',
+
 	'mark_read' => '标为已读',
 	'mark_all_read' => '全部标为已读',
 	'reacted_group' => '{count} 人对你的帖子作出了回应',

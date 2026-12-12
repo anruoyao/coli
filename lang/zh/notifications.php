@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'chat' => ['message_received' => '你收到了一条新消息。'],
     'digest' => [
         'subject_daily' => '每日通知摘要',
         'subject_weekly' => '每周通知摘要',

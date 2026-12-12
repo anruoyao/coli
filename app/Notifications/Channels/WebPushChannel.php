@@ -6,8 +6,8 @@ use Illuminate\Notifications\Notification;
 
 class WebPushChannel
 {
-	public function send(object $notifiable, Notification $notification)
-	{
-		$data = $notification->toPush($notifiable);
-	}
+    public function send(object $notifiable, Notification $notification): void
+    {
+        // Delivery is dispatched after the database channel persists the localized notification data.
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'chat' => ['message_received' => 'You have a new message.'],
     'digest' => [
         'subject_daily' => 'Daily notification digest',
         'subject_weekly' => 'Weekly notification digest',

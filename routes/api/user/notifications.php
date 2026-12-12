@@ -22,3 +22,6 @@ Route::get('/unread/count', [App\Http\Controllers\Api\User\Notification\Notifica
 Route::delete('/delete', [App\Http\Controllers\Api\User\Notification\NotificationController::class, 'deleteNotification']);
 Route::patch('/read', [App\Http\Controllers\Api\User\Notification\NotificationController::class, 'markRead']);
 Route::patch('/read/all', [App\Http\Controllers\Api\User\Notification\NotificationController::class, 'markAllRead']);
+Route::get('/push/key', [App\Http\Controllers\Api\User\Notification\PushSubscriptionController::class, 'key']);
+Route::post('/push/subscriptions', [App\Http\Controllers\Api\User\Notification\PushSubscriptionController::class, 'store']);
+Route::delete('/push/subscriptions', [App\Http\Controllers\Api\User\Notification\PushSubscriptionController::class, 'destroy']);
