@@ -220,7 +220,7 @@ const Router = createRouter({
         {
             path: '/search',
             component: () => import('@/kernel/vue/components/search/SearchPage.vue'),
-            meta: { layout: Layouts.FLAT, auth: false },
+            meta: { layout: Layouts.MAIN, auth: false, hideHeader: true },
             name: 'search_index'
         },
         {
@@ -387,7 +387,6 @@ const Router = createRouter({
             meta: {
                 layout: Layouts.MAIN,
                 auth: true,
-                hideHeader: true
             }
 		},
         {

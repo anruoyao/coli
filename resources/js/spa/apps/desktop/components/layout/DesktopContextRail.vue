@@ -1,0 +1,18 @@
+<template>
+    <aside class="ios-desktop-context-rail" :aria-label="$t('labels.explore')">
+        <section v-if="!authStore.isGuest" class="ios-desktop-rail-section">
+            <FollowRecommendationList />
+        </section>
+        <section class="ios-desktop-rail-section">
+            <TrendingTags />
+        </section>
+    </aside>
+</template>
+
+<script setup>
+import { useAuthStore } from '@D/store/auth/auth.store.js';
+import FollowRecommendationList from '@D/components/recommend/follow/list/FollowRecommendationList.vue';
+import TrendingTags from '@/kernel/vue/components/tags/TrendingTags.vue';
+
+const authStore = useAuthStore();
+</script>

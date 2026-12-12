@@ -1,0 +1,64 @@
+<template>
+    <header class="ios-desktop-global-bar" :aria-label="$t('labels.search')">
+        <div class="ios-desktop-global-bar__search">
+            <GlassSearch
+                v-model="query"
+                :items="searchItems"
+                :label="$t('labels.search')"
+                :placeholder="$t('pages.search_placeholder')"
+                :empty="$t('pages.search_empty')"
+                @select="openSearch"
+            />
+        </div>
+        <div class="ios-desktop-global-bar__actions">
+            <button class="ios-icon-button" type="button" :aria-label="$t('labels.notifications')" @click="openNotifications">
+                <SvgIcon name="bell-01" type="line" classes="size-icon-normal" />
+                <BadgeCounter v-if="unreadCount.raw" :count="unreadCount.formatted" />
+            </button>
+            <RouterLink v-if="!authStore.isGuest" class="ios-desktop-avatar" :to="{ name: 'profile_index', params: { id: userData.username } }" :aria-label="$t('labels.my_profile')">
+                <img :src="userData.avatar_url" :alt="userData.username" width="40" height="40" loading="lazy" decoding="async">
+            </RouterLink>
+            <button v-else class="ios-desktop-avatar ios-desktop-avatar--guest" type="button" :aria-label="$t('buttons.login')" @click="requestGate">
+                <SvgIcon name="user-01" type="line" classes="size-icon-normal" />
+            </button>
+        </div>
+    </header>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { GlassSearch } from '@thegw/liquidglass-vue';
+import { useAuthStore } from '@D/store/auth/auth.store.js';
+import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
+import { colibriEventBus } from '@/kernel/events/bus/index.js';
+import BadgeCounter from '@D/components/general/counters/BadgeCounter.vue';
+
+const router = useRouter();
+const authStore = useAuthStore();
+const notificationsStore = useNotificationsStore();
+const query = ref('');
+const userData = computed(() => authStore.userData);
+const unreadCount = computed(() => notificationsStore.unreadCount);
+const searchItems = computed(() => {
+    const value = query.value.trim();
+    return value ? [{ value, label: value }] : [];
+});
+
+function openSearch(value = query.value) {
+    const q = String(value || query.value).trim();
+    router.push({ name: 'search_index', query: q ? { q } : undefined });
+}
+
+function openNotifications() {
+    if (authStore.isGuest) {
+        requestGate();
+        return;
+    }
+    notificationsStore.openNotifications();
+}
+
+function requestGate() {
+    colibriEventBus.emit('auth-gate:request', {});
+}
+</script>

@@ -1,5 +1,5 @@
 <template>
-    <div class="flex gap-2 items-center leading-none p-4">
+    <div class="ios-page-heading flex gap-2 items-center leading-none p-4">
         <div class="shrink-0">
             <PageTitle v-bind:hasBack="hasBack" v-bind:titleText="titleText"></PageTitle>
         </div>

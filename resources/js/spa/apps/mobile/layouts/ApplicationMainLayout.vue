@@ -1,9 +1,9 @@
 <template>
 	<ApplicationHeader v-if="! hideHeader"></ApplicationHeader>
 
-	<div class="pb-14">
+	<main class="ios-mobile-content pb-14">
 		<RouterView></RouterView>
-	</div>
+	</main>
 
 	<LightboxPlayer></LightboxPlayer>
 

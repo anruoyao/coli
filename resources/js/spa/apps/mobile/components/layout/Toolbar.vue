@@ -1,5 +1,5 @@
 <template>
-	<div class="p-4 flex items-center leading-none">
+	<div class="ios-page-heading ios-page-toolbar p-4 flex items-center leading-none">
 		<div class="shrink-0 w-12">
 			<PrimaryIconButton :aria-label="$t('pages.back')"
 				v-on:click="$emit('close')"
