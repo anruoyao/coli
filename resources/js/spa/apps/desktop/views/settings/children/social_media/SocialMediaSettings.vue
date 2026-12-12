@@ -39,6 +39,7 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, ref, reactive, onMounted } from 'vue';
 
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
@@ -77,10 +78,10 @@
                         await colibriAPI().userSettings().with({
                             links: formData.value.links
                         }).putTo('social/update').then((response) => {
-                            toastSuccess(__t('toast.forms.changes_saved'));
+                            settingsFeedback.success(__t('toast.forms.changes_saved'));
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
                             }
                         });
 

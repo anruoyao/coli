@@ -1,5 +1,5 @@
 <template>
-    <Toolbar v-on:close="$router.back()" v-bind:title="$t('settings.your_account')"></Toolbar>
+    <SettingsHeading :title="$t('settings.your_account')" />
     <div v-if="! state.isLoading">
         <SettingsDesc v-bind:text="$t('settings.forms.account_settings.page_desc')">
         </SettingsDesc>
@@ -117,11 +117,12 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, ref, reactive, onMounted } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { useAuthStore } from '@M/store/auth/auth.store.js';
 
-    import Toolbar from '@M/components/layout/Toolbar.vue';
+    import SettingsHeading from '@/kernel/vue/components/settings/SettingsHeading.vue';
     import SettingsDesc from '@M/views/settings/parts/SettingsDesc.vue';
     import TextInput from '@M/components/forms/TextInput.vue';
     import RadioInput from '@M/components/forms/RadioInput.vue';
@@ -182,10 +183,10 @@
                             authStore.setProperty('last_name', formData.value.last_name);
                             authStore.setProperty('username', formData.value.username);
 
-                            toastSuccess(__t('toast.forms.changes_saved'));
+                            settingsFeedback.success(__t('toast.forms.changes_saved'));
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
 
                                 if(error.response.data.errors) {
                                     Object.keys(error.response.data.errors).forEach((key) => {
@@ -205,7 +206,7 @@
             PrimaryPillButton: PrimaryPillButton,
             TextInput: TextInput,
             SettingsDesc: SettingsDesc,
-            Toolbar: Toolbar
+            SettingsHeading
         }
     });
 </script>

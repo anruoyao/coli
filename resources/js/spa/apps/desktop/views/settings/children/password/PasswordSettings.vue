@@ -62,6 +62,7 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, ref, reactive, onMounted } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
@@ -111,7 +112,7 @@
                         state.isGenerating = false;
 
                         navigator.clipboard.writeText(formData.value.new_password).then(() => {
-                            toastSuccess(__t('settings.forms.password_settings.new_password_copied'));
+                            settingsFeedback.success(__t('settings.forms.password_settings.new_password_copied'));
                         }).catch((err) => {
                             console.error('Failed to copy text: ', err);
                         });
@@ -126,13 +127,13 @@
                         });
 
                         await colibriAPI().userSettings().with(formData.value).putTo('password/update').then((response) => {
-                            toastSuccess(__t('toast.forms.changes_saved'));
+                            settingsFeedback.success(__t('toast.forms.changes_saved'));
 
                             formData.value.password = '';
                             formData.value.new_password = '';
                         }).catch((error) => {
                             if(error.response) {
-                                toastSuccess(error.response.data.message);
+                                settingsFeedback.success(error.response.data.message);
 
                                 if(error.response.data.errors) {
                                     Object.keys(error.response.data.errors).forEach((key) => {

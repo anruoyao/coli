@@ -1,6 +1,8 @@
 <?php
 
 return [
+	'confirm_delete_account' => '确认后将使用你填写的密码和留言提交注销账号请求。',
+	'hide_sensitive' => '隐藏敏感内容',
 	'settings_and_privacy' => '设置与隐私',
 	'your_account' => '您的账号',
 	'account_credentials' => '账号凭证',

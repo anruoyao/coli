@@ -40,7 +40,6 @@
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
     import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
     import ConfirmationModal from '@D/components/general/modals/prompt/ConfirmationModal.vue';
-    import NotificationsModal from '@D/components/notifications/native/NotificationsModal.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
     import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
     import AccountSwitcherModal from '@D/components/accounts/AccountSwitcherModal.vue';
@@ -65,7 +64,7 @@
             ApplicationSidebar: ApplicationSidebar,
             ToastNotification: ToastNotification,
             ConfirmationModal: ConfirmationModal,
-            NotificationsModal: NotificationsModal,
+            NotificationsModal: defineAsyncComponent(() => import('@D/components/notifications/native/NotificationsModal.vue')),
             LightboxPlayer: LightboxPlayer,
             PublicationEditorModal: PublicationEditorModal,
             SoundbarMainContext: defineAsyncComponent(() => {

@@ -1,6 +1,14 @@
 <?php
 
 return [
+	'following' => 'Following',
+	'system' => 'System',
+	'unread' => 'Unread',
+	'unread_count' => '{count} unread',
+	'delete' => 'Delete',
+	'show_actions' => 'Show actions',
+	'hide_actions' => 'Hide actions',
+	'open_center' => 'Open notification center',
 	'push_enable' => 'Enable browser notifications',
 	'push_disable' => 'Disable browser notifications',
 	'push_unsupported' => 'Push notifications are unavailable in this browser.',

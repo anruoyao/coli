@@ -216,6 +216,13 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/notifications',
+            component: () => import('@D/components/notifications/native/NotificationsModal.vue'),
+            props: { standalone: true },
+            meta: { layout: Layouts.FLAT, auth: true, fluidLayout: true },
+            name: 'notifications_index',
+        },
+        {
 			path: '/settings',
 			component: function() {
                 return import('@D/views/settings/SettingsIndex.vue');

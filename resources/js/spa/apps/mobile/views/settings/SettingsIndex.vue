@@ -1,18 +1,18 @@
-<template>
-	<div class="sticky top-0 z-50 bg-bg-pr">
-		<ToastNotification></ToastNotification>
-	</div>
-	<RouterView></RouterView>
-</template>
-
-<script>
-	import { defineComponent } from 'vue';
-
-	import ToastNotification from '@M/components/notifications/toast/ToastNotification.vue';
-
-	export default defineComponent({
-		components: {
-			ToastNotification: ToastNotification
-		}
-	});
+<script setup>
+import SettingsToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
+import '../../../../../../css/design/account-settings.css';
 </script>
+
+<template>
+    <div class="settings-page settings-page-mobile">
+        <RouterView v-slot="{ Component, route }">
+            <div v-if="route.name === 'settings_navigator'" class="settings-mobile-navigation">
+                <component :is="Component" />
+            </div>
+            <main v-else class="settings-content">
+                <component :is="Component" />
+            </main>
+        </RouterView>
+        <SettingsToaster />
+    </div>
+</template>

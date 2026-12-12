@@ -1,7 +1,5 @@
 <template>
-    <div class="mb-8">
-        <PageTitle v-bind:hasBack="true" v-bind:titleText="$t('settings.account_credentials')"></PageTitle>
-    </div>
+    <SettingsHeading :title="$t('settings.account_credentials')" />
     
     <div v-if="! state.isLoading" class="block">
         <div class="mb-8">
@@ -48,11 +46,11 @@
                 v-bind:titleText="$t('settings.navigators.active_sessions')"></SectionLink>
             </div>
     
-            <SectionToggle
-                iconName="log-in-02"
-                v-model="formData.login_notification"
-                v-bind:captionText="$t('settings.navigators.login_notification_caption')"
-            v-bind:titleText="$t('settings.navigators.login_notification')"/>
+            <div class="settings-form-section">
+                <SettingsSwitch :model-value="Boolean(formData.login_notification)" :disabled="state.isSubmitting"
+                    :title="$t('settings.navigators.login_notification')"
+                    :description="$t('settings.navigators.login_notification_caption')" @update:model-value="updateLoginNotification" />
+            </div>
         </div>
     </div>
     <div v-else class="block">
@@ -63,16 +61,18 @@
 </template>
 
 <script>
-    import { defineComponent, ref, reactive, onMounted, watch } from 'vue';
-    import PageTitle from '@D/components/layout/PageTitle.vue';
+    import { defineComponent, ref, reactive, onMounted } from 'vue';
+    import SettingsHeading from '@/kernel/vue/components/settings/SettingsHeading.vue';
+    import SettingsSwitch from '@/kernel/vue/components/settings/SettingsSwitch.vue';
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import SectionLink from '@D/components/forms/SectionLink.vue';
-    import SectionToggle from '@D/components/forms/SectionToggle.vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
     export default defineComponent({
         setup: function() {
             const state = reactive({
-                isLoading: true
+                isLoading: true,
+                isSubmitting: false,
             });
 
             const formData = ref({});
@@ -86,26 +86,34 @@
                     state.isLoading = false;
                 });
 
-                watch(formData, (newValue) => {
-                    let loginNotification = newValue.login_notification;
-
-                    colibriAPI().userSettings().with({
-                        login_notification: loginNotification
-                    }).putTo('notifications/login/update').then((response) => {
-                        // TODO: show success message
-                    });
-                }, { deep: true });
             });
+
+            async function updateLoginNotification(value) {
+                if (state.isSubmitting) return;
+                const previous = formData.value.login_notification;
+                formData.value.login_notification = value;
+                state.isSubmitting = true;
+                try {
+                    await colibriAPI().userSettings().with({ login_notification: value }).putTo('notifications/login/update');
+                    settingsFeedback.success();
+                } catch (error) {
+                    formData.value.login_notification = previous;
+                    settingsFeedback.error(error.response?.data?.message);
+                } finally {
+                    state.isSubmitting = false;
+                }
+            }
 
             return {
                 state: state,
-                formData: formData
+                formData,
+                updateLoginNotification
             };
         },
         components: {
             SectionLink: SectionLink,
-            PageTitle: PageTitle,
-            SectionToggle: SectionToggle
+            SettingsHeading,
+            SettingsSwitch
         }
     });
 </script>

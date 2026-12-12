@@ -42,6 +42,7 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, reactive, ref, onMounted } from 'vue';
 
     import PageTitle from '@D/components/layout/PageTitle.vue';
@@ -81,10 +82,10 @@
                         state.isSubmitting = true;
 
                         await colibriAPI().userSettings().with(formData.value).putTo('personal/city/update').then((response) => {
-                            toastSuccess(__t('toast.forms.changes_saved'));
+                            settingsFeedback.success(__t('toast.forms.changes_saved'));
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
                             }
                         });
 

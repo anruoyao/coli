@@ -1,6 +1,8 @@
 <?php
 
 return [
+	'confirm_delete_account' => '入力したパスワードとメッセージでアカウント削除リクエストを送信します。',
+	'hide_sensitive' => 'センシティブな内容を非表示',
 	'settings_and_privacy' => '設定とプライバシー',
 	'your_account' => 'あなたのアカウント',
 	'account_credentials' => 'アカウントの認証情報',
