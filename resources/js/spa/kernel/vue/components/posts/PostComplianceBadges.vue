@@ -1,11 +1,12 @@
 <script setup>
+import { GlassBadge } from '@thegw/liquidglass-vue';
 import AiGeneratedLabel from './AiGeneratedLabel.vue';
 defineProps({ rating: { type: String, default: 'general' }, ai: Boolean });
 </script>
 
 <template>
-    <div class="flex flex-wrap gap-2 text-cap-s font-medium text-lab-pr">
-        <span class="rounded-full border border-bord-pr px-2 py-1">{{ $t(`compliance.ratings.${rating}`) }}</span>
+    <div class="flex flex-wrap gap-2">
+        <GlassBadge :text="$t(`compliance.ratings.${rating}`)" class="ios-badge" :class="{ 'ios-badge--warning': rating !== 'general' }" />
         <AiGeneratedLabel v-if="ai" />
     </div>
 </template>

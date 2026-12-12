@@ -42,13 +42,14 @@
 			const router = useRouter();
 			const route = useRoute();
 
-			const openEditor = (data) => {
+			const openEditor = (data = {}) => {
 				if(data.mentionName) {
 					postEditorStore.mentionName = data.mentionName;
 				}
 
 				router.push({
-					name: 'post_editor'
+					name: 'post_editor',
+					query: data.section ? { section: data.section } : undefined
 				});
 			};
 

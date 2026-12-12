@@ -1,3 +1,5 @@
+import '@thegw/liquidglass-vue/style.css';
+import '../../../../../css/design/ios.css';
 import { initializeTheme } from '@/kernel/services/theme/index.js';
 import '@M/bootstrap/initialization/index.js';
 

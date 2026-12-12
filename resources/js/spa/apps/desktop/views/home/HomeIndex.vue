@@ -2,27 +2,28 @@
     <SidedContentLayout><template #content><TimelineContainer class="night-page night-page--desktop night-home">
         <template v-if="!authStore.isGuest">
             <HomeHeader />
-            <div class="night-feed-tabs" :aria-label="$t('pages.feed')">
-                <button type="button" :aria-pressed="state.activeTab === 0" @click="switchTab(0)">{{ $t('labels.following') }}</button>
-                <button type="button" :aria-pressed="state.activeTab === 1" @click="switchTab(1)">{{ $t('labels.for_you') }}</button>
+            <div class="ios-home-tools">
+                <PublicationEditorTrigger :avatar="authStore.userData?.avatar_url" />
+                <GlassTabs :model-value="String(state.activeTab)" :options="feedTabs" label="时间线" size="lg"
+                    highlight-class-name="ios-tab-selection" class="ios-tabs ios-home-tabs"
+                    @update:model-value="switchTab(Number($event))" />
             </div>
             <div v-if="state.activeTab === 1" class="night-tag-source" :aria-label="$t('tag.followed_source')">
                 <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip" :aria-pressed="recommendationSource === source" :disabled="state.isLoading || state.isRecommendLoading || state.isLoadingContent || state.isUpdating" @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
             </div>
-            <div class="px-4 py-4"><StoriesFeed /></div>
-            <PublicationEditorTrigger />
-            <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton v-for="item in 3" :key="item" /></template>
+            <div class="ios-story-rail ios-glass"><StoriesFeed /></div>
+            <template v-if="state.isLoading || state.isRecommendLoading"><TimelinePublicationSkeleton class="ios-feed-skeleton" v-for="item in 3" :key="item" /></template>
             <template v-else>
                 <TimelinePublication v-for="post in globalPinnedPosts" :key="'pin_' + post.hash_id" :postData="post" :isPinned="true" @delete="handlePostDelete(post)" />
                 <FeedUpdate v-if="activeUpdates.length" :posts="activeUpdates" @click="state.activeTab === 0 ? applyTimelineUpdate() : applyRecommendedUpdate()" />
                 <TimelinePublication v-for="post in activePosts" :key="post.hash_id" :postData="post" @delete="handlePostDelete(post)" />
-                <DsEmptyState v-if="!activePosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
+                <DsEmptyState v-if="!activePosts.length && !globalPinnedPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
                     <RouterLink :to="{ name: 'explore_posts' }" class="ds-button ds-button--secondary">{{ $t('labels.explore') }}</RouterLink>
                 </DsEmptyState>
             </template>
         </template>
         <template v-else>
-            <TimelinePublicationSkeleton v-if="guestState.isLoading" />
+            <TimelinePublicationSkeleton class="ios-feed-skeleton" v-if="guestState.isLoading" />
             <TimelinePublication v-for="post in guestPosts" v-else :key="post.hash_id" :postData="post" />
             <DsEmptyState v-if="!guestState.isLoading && !guestPosts.length && !feedError" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')" />
         </template>
@@ -34,6 +35,10 @@
 </template>
 
 <script>
+    import { GlassTabs } from '@thegw/liquidglass-vue';
+    import PublicationEditorTrigger from '@/kernel/vue/components/timeline/PublicationEditorTrigger.vue';
+
+    const feedTabs = [{ value: '0', label: '关注' }, { value: '1', label: '推荐' }];
     import { DsButton, DsEmptyState } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, onMounted, onUnmounted, computed } from 'vue';
     import { useTimelineStore } from '@D/store/timeline/timeline.store.js';
@@ -48,7 +53,6 @@
     import StoriesFeed from '@D/components/stories/feed/StoriesFeed.vue';
     import TimelinePublication from '@D/components/timeline/feed/TimelinePublication.vue';
     import TimelinePublicationSkeleton from '@D/components/timeline/feed/TimelinePublicationSkeleton.vue';
-    import PublicationEditorTrigger from '@D/features/home/parts/PublicationEditorTrigger.vue';
 
     import TimelineContainer from '@D/components/layout/TimelineContainer.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
@@ -326,7 +330,7 @@
             return {
                 activePosts, activeUpdates, displayedPosts, hasMore, recommendationSource, switchSource,
                 retryFeed,
-                feedError,
+                feedError, feedTabs,
                 loadMorePosts,
                 authStore: authStore,
                 guestState: guestState,
@@ -352,10 +356,9 @@
             };
         },
         components: {
-            DsButton, DsEmptyState,
+            DsButton, DsEmptyState, GlassTabs, PublicationEditorTrigger,
             StoriesFeed: StoriesFeed,
             TimelinePublication: TimelinePublication,
-            PublicationEditorTrigger: PublicationEditorTrigger,
             TimelinePublicationSkeleton: TimelinePublicationSkeleton,
             TimelineContainer: TimelineContainer,
             FollowRecommendationList: FollowRecommendationList,

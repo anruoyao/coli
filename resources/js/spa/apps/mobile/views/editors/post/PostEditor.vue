@@ -17,15 +17,15 @@
                     v-bind:placeholder="$t('editor.post_text_input_placeholder')"></textarea>
                     <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
                     <CollectionSelector
+                        class="ios-editor-collection mt-5"
                         v-model="selectedCollectionIds"
                         v-bind:storage-key="postCollectionsStorageKey"
                         v-bind:disabled="state.postSubmitting"
-                        class="mt-5"
                     ></CollectionSelector>
                     <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
                 </section>
                 <section class="night-editor-section"><h2>{{ $t('pages.media_section') }}</h2>
-                    <button v-if="!postHasMedia" type="button" class="night-upload-trigger" :disabled="postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
+                    <button v-if="!postHasMedia" type="button" class="night-upload-trigger ios-editor-image" :disabled="postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
                 </section>
 				<div class="shrink-0">
 					<template v-if="postHasMedia">
@@ -123,8 +123,8 @@
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
     import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
-	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, useId } from 'vue';
-	import { useRouter } from 'vue-router';
+	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, nextTick, useId } from 'vue';
+	import { useRouter, useRoute } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { usePostEditorStore } from '@M/store/timeline/editor.store.js';
@@ -147,6 +147,7 @@
 			const contentInput = ref(null);
 			const authStore = useAuthStore();
 			const router = useRouter();
+            const route = useRoute();
             const validationError = ref(null);
             const fieldErrors = ref({});
             const contentId = `post-content-${useId()}`;
@@ -205,6 +206,10 @@
                 await postEditorStore.fetchDraftPost();
                 restoreDraft();
                 state.isLoading = false;
+                await nextTick();
+                const section = route.query.section;
+                const selector = { image: '.ios-editor-image:not(:disabled)', collection: '.ios-editor-collection input[type="search"]' }[section];
+                if (typeof selector === 'string') document.querySelector(`.night-editor--mobile ${selector}`)?.focus();
             });
 
 			const uploadMedia = async (mediaFile, type = 'image') => {

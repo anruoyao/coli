@@ -1,6 +1,6 @@
 <template>
     <DsModal v-if="state.isOpen" :model-value="state.isOpen" :title="$t('editor.new_post')" :close-label="$t('pages.close')" @close="closeEditor">
-        <PublicationEditor />
+        <PublicationEditor :initial-section="state.section" />
     </DsModal>
 </template>
 
@@ -16,12 +16,14 @@
     export default defineComponent({
         setup: function() {
             const state = reactive({
-                isOpen: false
+                isOpen: false,
+                section: null
             });
 
             const postEditorStore = usePostEditorStore();
 
             const openEditor = (data) => {
+                state.section = data?.section ?? null;
                 state.isOpen = true;
                 
                 if(data) {

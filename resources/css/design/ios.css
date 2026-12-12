@@ -1,0 +1,218 @@
+:root {
+    --ios-title: 2.125rem;
+    --ios-heading: 1.75rem;
+    --ios-subheading: 1.375rem;
+    --ios-body: 1.0625rem;
+    --ios-label: .9375rem;
+    --ios-caption: .8125rem;
+    --ios-control-radius: 12px;
+    --ios-card-radius: 20px;
+    --ios-glass-mix: 86%;
+    --ios-glass-edge: rgb(255 255 255 / 18%);
+    --ios-easing: cubic-bezier(.32, .72, 0, 1);
+}
+
+[data-theme="light"] {
+    --ios-glass-edge: rgb(32 22 57 / 19%);
+}
+
+:is(.night-home, .night-commissions, .night-explore, .night-search-page, .events-page) {
+    background-color: var(--ds-bg-0);
+    min-width: 0;
+}
+
+:is(.night-home, .night-commissions) {
+    background-image: radial-gradient(ellipse at 80% 0%, var(--ds-accent-subtle), transparent 64%),
+        radial-gradient(ellipse at 0% 17%, var(--ds-bg-2), transparent 62%);
+    background-size: 100% 32rem;
+    background-repeat: no-repeat;
+    font-variant-numeric: tabular-nums;
+}
+
+:is(.ios-glass, .night-explore-nav, .commission-filter-scroll) {
+    background-color: color-mix(in srgb, var(--ds-surface) var(--ios-glass-mix), transparent);
+    border: 1px solid var(--ios-glass-edge);
+    border-radius: var(--ios-card-radius);
+    backdrop-filter: blur(12px) saturate(1.15);
+}
+
+.ios-home-tools {
+    display: grid;
+    gap: 12px;
+    padding: 16px var(--ios-feed-inset) 0;
+}
+
+.night-home { --ios-feed-inset: 16px; }
+.night-home.night-page--desktop { --ios-feed-inset: 24px; }
+
+.ios-composer {
+    display: flex;
+    align-items: center;
+    padding: 8px;
+    gap: 4px;
+}
+
+.ios-composer-prompt {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 12px;
+    min-width: 0;
+    min-height: 44px;
+    text-align: start;
+    font-size: var(--ios-body);
+    color: var(--ds-text-secondary);
+    border-radius: var(--ios-control-radius);
+    cursor: pointer;
+}
+
+.ios-composer-prompt img { flex: none; border-radius: 50%; object-fit: cover; }
+.ios-composer-prompt:hover { color: var(--ds-text-primary); }
+
+.ios-tabs[data-glass-host] {
+    min-width: 0;
+    border-radius: var(--ios-control-radius);
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+
+.ios-tabs[data-glass-host] > button {
+    min-height: 44px;
+    border-radius: 9px;
+    color: var(--ds-text-primary);
+    font-size: var(--ios-label);
+    padding-inline: 12px;
+}
+
+.ios-tabs[data-glass-host] > button:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -3px; }
+.ios-tabs .ios-tab-selection { border-radius: 9px; background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-border); }
+.ios-home-tabs > button { flex: 1; }
+
+.ios-story-rail { margin: 12px var(--ios-feed-inset) 16px; padding: 8px; overflow: hidden; }
+.ios-story-rail swiper-container { display: block; max-width: 100%; }
+.ios-story-rail :is(button, a) { display: block; border-radius: var(--ios-control-radius); }
+.ios-story-rail :is(button, a):focus-visible { outline-offset: -3px; }
+
+.night-home .night-publication,
+.night-home .ios-feed-skeleton,
+.night-commissions .commission-card {
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ios-card-radius);
+    min-width: 0;
+}
+
+.night-home .night-publication, .night-home .ios-feed-skeleton { margin: 12px var(--ios-feed-inset); }
+.night-home .night-publication > .pt-4 { padding-top: 0; }
+.night-home.night-page--desktop .night-publication > .px-4 { padding-inline: 0; }
+.night-home.night-page--desktop .night-publication > .px-4 > .ml-small-avatar { margin-inline-start: 0; padding-inline-start: 0; }
+.night-home .night-publication > .absolute.top-4 { z-index: 1; }
+.night-home .ios-post-author {
+    align-items: center;
+    min-height: 60px;
+    margin-bottom: 12px;
+    border-radius: 19px 19px 0 0;
+    border-bottom: 1px solid var(--ds-border);
+    background: linear-gradient(110deg, var(--ds-bg-2), var(--ds-surface));
+}
+
+.night-home.night-page--desktop .ios-post-author { display: grid; padding: 8px 56px 8px 60px; min-height: 44px; margin-top: -16px; padding-block: 12px; min-height: 60px; }
+.night-home .night-publication-body { min-width: 0; }
+.night-home.night-page--desktop .night-publication-body { padding-inline: 12px; }
+.night-home .ios-post-caption { font-size: var(--ios-body); }
+.night-home .ios-post-caption .text-par-m { font-size: inherit; }
+.night-home .night-publication-media { margin-bottom: 12px; }
+.night-home .night-publication-media > [role="button"] { overflow: hidden; border-radius: var(--ios-control-radius); }
+.night-home.night-page--mobile .night-publication-media { margin-inline: 8px; }
+.night-home .ios-post-action-wrap { margin: 10px 0 0; padding: 0; }
+.night-home .ios-post-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 2px;
+    padding: 4px 8px;
+    background: linear-gradient(110deg, var(--ds-bg-2), var(--ds-surface));
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ios-control-radius);
+}
+.night-home.night-page--mobile .ios-post-action-wrap { margin: 10px 8px 8px; }
+.night-home.night-page--desktop .ios-post-action-wrap { margin-bottom: 12px; }
+.night-home.night-page--desktop .ios-post-actions > .flex-1 { min-width: 48px; }
+.night-home .ios-post-views { margin-inline-start: auto; }
+
+.ios-icon-button, .night-home .ios-post-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--ios-control-radius);
+    cursor: pointer;
+    transition: background-color 200ms var(--ios-easing), transform 200ms var(--ios-easing);
+}
+
+:is(.ios-icon-button, .night-home .ios-post-actions button):hover { background: var(--ds-surface-hover); }
+:is(.ios-icon-button, .night-home .ios-post-actions button):active { transform: scale(.97); }
+.night-home .ios-post-actions [aria-pressed="true"] { color: var(--ds-accent); }
+
+.ios-badge {
+    --ios-badge-color: var(--ds-text-secondary);
+    --ios-badge-bg: var(--ds-bg-2);
+    max-width: 100%;
+    color: var(--ios-badge-color);
+    background: var(--ios-badge-bg);
+    border: 1px solid var(--ios-glass-edge);
+    font-size: var(--ios-caption);
+    white-space: nowrap;
+}
+
+.ios-badge--accent { --ios-badge-color: var(--ds-accent); --ios-badge-bg: var(--ds-accent-subtle); }
+.ios-badge--success { --ios-badge-color: var(--ds-success); --ios-badge-bg: var(--ds-success-subtle); }
+.ios-badge--warning { --ios-badge-color: var(--ds-warning); --ios-badge-bg: var(--ds-warning-subtle); }
+.ios-badge--danger { --ios-badge-color: var(--ds-danger); --ios-badge-bg: var(--ds-danger-subtle); }
+
+:is(.night-explore, .night-search-page, .events-page) :is(.night-work-text, .night-result-card, .event-card) {
+    background: var(--ds-surface);
+    border-color: var(--ds-border);
+    border-radius: var(--ios-card-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.night-home, .night-commissions, .ios-filter-drawer),
+    :is(.night-home, .night-commissions, .ios-filter-drawer) *,
+    :is(.night-home, .night-commissions, .ios-filter-drawer) *::before,
+    :is(.night-home, .night-commissions, .ios-filter-drawer) *::after {
+        animation-duration: 0s !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0s !important;
+    }
+    :is(.night-home, .night-commissions, .ios-filter-drawer) :active { transform: none; }
+}
+
+/* Keep status text stationary and readable in dense feeds. */
+.ios-badge[data-glass-host] {
+    width: auto;
+    height: auto;
+    min-height: 24px;
+    padding: 3px 8px;
+    line-height: 1.25;
+    color: var(--ios-badge-color);
+    background-color: var(--ios-badge-bg);
+}
+
+.ios-badge[data-glass-host] > canvas,
+.ios-badge[data-glass-host] > [data-glass-fallback]:not(:last-child) { display: none; }
+.ios-badge[data-glass-host] > [data-glass-fallback]:last-child { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+.ios-collection-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 4px;
+    color: var(--ds-accent);
+    border-radius: var(--ios-control-radius);
+}
+.ios-collection-chip .ios-badge { max-width: 12rem; }
+
+.night-search-page .search-form { border-radius: var(--ios-control-radius); background: var(--ds-surface); }
+.events-page .events-card, .night-search-page .search-result { border-radius: var(--ios-card-radius); }
+.night-explore .night-explore-nav { border-radius: 0; }

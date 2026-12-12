@@ -1,7 +1,7 @@
 <template>
     <div :class="{ 'night-post-content': detail }" class="night-publication base-publication min-h-40 border-b border-b-bord-tr">
         <div class="pt-4 max-w-full">
-            <div class="flex overflow-hidden mb-2 px-4">
+            <div class="ios-post-author flex overflow-hidden mb-2 px-4">
                 <div class="flex-1 pr-2">
                     <PublicationHeader v-bind:postData="postData" v-bind:isPinned="isPinned"></PublicationHeader>
                 </div>
@@ -14,21 +14,6 @@
                 </div>
             </div>
             <div class="night-publication-body max-w-full">
-                <template v-if="postHasContent">
-                    <div class="overflow-hidden mb-4 px-4">
-                        <PublicationText v-bind:key="postContent" v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
-                        <button v-if="postData.meta.is_translatable" type="button"
-                            class="mt-2 min-h-8 text-par-s text-brand-900 disabled:opacity-50"
-                            v-bind:disabled="state.isTranslating"
-                            v-bind:aria-busy="state.isTranslating"
-                            v-on:click.stop="translate">
-                            {{ state.isTranslating ? $t('labels.translating') : state.isTranslated ? (state.sourceLanguage ? $t('labels.translated_from', { language_name: state.sourceLanguage }) : $t('labels.show_untranslated')) : $t('dd.translate') }}
-                        </button>
-                    </div>
-                </template>
-                <PostComplianceBadges class="mb-3 px-4" :rating="postData.content_rating"
-                    :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
-                <PostMetadataPanel :post-data="postData" />
                 <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3 px-4" />
                 <div class="night-publication-media mb-2" v-else-if="PostTypeUtils.isMedia(postData.type)">
                     <template v-if="PostTypeUtils.isImage(postData.type)">
@@ -61,6 +46,21 @@
                     <PublicationQuote v-if="quotedPost" v-bind:quotedPost="quotedPost" v-bind:key="postData.id"></PublicationQuote>
                     <PublicationQuotePlaceholder v-else></PublicationQuotePlaceholder>
                 </div>
+                <PostComplianceBadges class="mb-3 px-4" :rating="postData.content_rating"
+                    :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
+                <PostMetadataPanel :post-data="postData" />
+                <template v-if="postHasContent">
+                    <div class="ios-post-caption overflow-hidden mb-4 px-4">
+                        <PublicationText v-bind:key="postContent" v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
+                        <button v-if="postData.meta.is_translatable" type="button"
+                            class="mt-2 min-h-8 text-par-s text-brand-900 disabled:opacity-50"
+                            v-bind:disabled="state.isTranslating"
+                            v-bind:aria-busy="state.isTranslating"
+                            v-on:click.stop="translate">
+                            {{ state.isTranslating ? $t('labels.translating') : state.isTranslated ? (state.sourceLanguage ? $t('labels.translated_from', { language_name: state.sourceLanguage }) : $t('labels.show_untranslated')) : $t('dd.translate') }}
+                        </button>
+                    </div>
+                </template>
                 <div v-if="adCta" class="overflow-hidden mb-3 px-4">
                     <a v-bind:href="adCta.target_url" target="_blank" rel="nofollow sponsored noopener" class="inline-flex items-center gap-1.5 border border-bord-pr rounded-full px-4 py-2 text-par-s text-lab-pr">
                         <span>{{ adCta.cta_text }}</span>
@@ -71,11 +71,11 @@
                 <div class="px-4" v-if="postReactions.length">
                     <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                 </div>
-                <div class="pr-4 pl-3 mb-3">
-                    <div class="flex items-center gap-1.5">
+                <div class="ios-post-action-wrap pr-4 pl-3 mb-3">
+                    <div class="ios-post-actions flex items-center">
                         <div class="shrink-0 relative leading-zero">
                             <PrimaryIconButton
-                                :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
+                                :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                                 v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr2'"
                                 iconName="heart-rounded"
                                 v-bind:iconType="postLiked ? 'solid' : 'line'"
@@ -102,7 +102,10 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="shrink-0 ml-auto">
+                        <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta.activity.bookmarked ? 'solid' : 'line'"
+                            :aria-pressed="postData.meta.activity.bookmarked" :aria-label="$t(postData.meta.activity.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                            @click.stop="bookmarkPost" />
+                        <div class="ios-post-views shrink-0 ml-auto">
                             <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
                         </div>
                     </div>

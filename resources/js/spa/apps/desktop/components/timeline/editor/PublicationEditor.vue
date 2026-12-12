@@ -49,16 +49,16 @@
                 <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
                 <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
                 <CollectionSelector
+                    class="ios-editor-collection mt-5"
                     v-model="selectedCollectionIds"
                     v-bind:storage-key="postCollectionsStorageKey"
                     v-bind:disabled="state.postSubmitting"
-                    class="mt-5"
                 ></CollectionSelector>
                 <MentionsPicker
                     v-on:select="selectMention"
                 classes="absolute top-0 left-0 w-80 z-50 border border-bord-pr rounded-lg popup-background-tr"></MentionsPicker>
                 <h2 class="night-editor-label">{{ $t('pages.media_section') }}</h2>
-                <button v-if="!postHasMedia" type="button" class="night-upload-trigger" :disabled="state.postSubmitting || !!state.postMediaUploadProgress || postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
+                <button v-if="!postHasMedia" type="button" class="night-upload-trigger ios-editor-image" :disabled="state.postSubmitting || !!state.postMediaUploadProgress || postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
                 <template v-if="state.isDragging">
                     <MediaFileDropper v-on:click="state.isDragging = false"></MediaFileDropper>
                 </template>
@@ -266,6 +266,7 @@
     import RichMenuItem from '@D/components/general/rich-menu/RichMenuItem.vue';
 
     export default defineComponent({
+        props: { initialSection: String },
         setup: function(props, context) {
             const postImageFileInput = ref(null);
             const postDocumentFileInput = ref(null);
@@ -359,6 +360,10 @@
                 await postEditorStore.fetchDraftPost();
                 restoreDraft();
                 state.isLoading = false;
+                await nextTick();
+                const section = props.initialSection;
+                const selector = { image: '.ios-editor-image:not(:disabled)', collection: '.ios-editor-collection input[type="search"]' }[section];
+                if (typeof selector === 'string') document.querySelector(`.night-editor--desktop ${selector}`)?.focus();
             });
 
             const uploadPostMedia = (mediaFile, type = 'image') => {
