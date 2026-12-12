@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'grid_view' => '网格',
+    'list_view' => '列表',
+    'title' => '标签',
+    'trending' => '热门标签',
+    'follow' => '关注标签',
+    'following' => '已关注',
+    'followers' => '{count} 人关注',
+    'posts' => '{count} 个帖子',
+    'recent' => '近 7 天 {count} 个帖子',
+    'empty' => '该标签下暂无帖子',
+    'unavailable' => '该标签暂不可用',
+    'error' => '标签加载失败',
+    'retry' => '重试',
+    'suggestions' => '标签建议',
+    'selected' => '已选标签',
+    'remove' => '移除 #{name}',
+    'hint' => '输入 # 添加标签，最多 10 个',
+    'limit' => '单帖最多添加 10 个标签。',
+    'followed_source' => '关注标签',
+    'all_source' => '全部推荐',
+    'no_matches' => '暂无匹配标签，继续输入可创建新标签。',
+    'merge_self' => '请选择另一个目标标签。',
+    'search' => '搜索标签',
+];

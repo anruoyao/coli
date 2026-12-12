@@ -34,6 +34,7 @@ class Notifications
 	public const COLLECTION_PUBLISHED = 'collection.published';
 	public const COLLECTION_POST_ADDED = 'collection.post-added';
 	public const COLLECTION_FOLLOWED = 'collection.followed';
+	public const TAG_POST_PUBLISHED = 'tag.post-published';
 
 	// Important notifications
 	public const ACCOUNT_LINKED = 'important.account-linked';
