@@ -39,6 +39,7 @@ export default defineConfig({
                 'resources/js/document/main.js',
 
                 'resources/css/admin/main.css',
+                'resources/css/admin/dark/main.css',
                 'resources/js/admin/main.js',
 
                 'resources/js/mpa/apexcharts.js',
