@@ -13,6 +13,7 @@ return [
         'posts.manage' => 'Manage publications',
         'tags.manage' => 'Manage tags',
         'collections.manage' => 'Manage collections',
+        'events.manage' => 'Manage events and contests',
         'cache.manage' => 'Reset application caches',
         'system.view' => 'View system health',
         'audit.view' => 'Query and export admin audit logs',

@@ -169,3 +169,6 @@ Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet',
 Route::prefix('v1')->middleware([\App\Http\Middleware\TagApiContext::class, 'throttle:api.tags', 'abuse.guard'])->group(base_path('routes/api/user/tags.php'));
 
 Route::prefix('v1')->middleware(['throttle:api.wallet', 'abuse.guard'])->group(base_path('routes/api/user/creator_economy.php'));
+
+Route::prefix('v1')->middleware([\App\Http\Middleware\TagApiContext::class, 'throttle:api.events', 'abuse.guard'])
+    ->group(base_path('routes/api/user/events.php'));

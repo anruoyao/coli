@@ -109,6 +109,10 @@
         setup: function(props, context) {
             const notificationsStore = useNotificationsStore();
             const notificationRoute = computed(() => {
+                if (props.notificationData.type === 'contest_entry') {
+                    return { name: 'contest_show', params: { slug: props.notificationData.entity.slug } };
+                }
+
                 if(['post.reacted', 'post.commented', 'post.mentioned', 'tag.post-published'].includes(props.notificationData.type)) {
                     return {
                         name: 'publication_index',

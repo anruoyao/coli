@@ -22,6 +22,16 @@ class GuestBootstrapController extends GuestController
 
     public function bootstrap(Request $request)
     {
+        return $this->bootstrapResponse($request, app(GuestSettings::class)->enabled);
+    }
+
+    public function events(Request $request)
+    {
+        return $this->bootstrapResponse($request, true)->header('Cache-Control', 'private, no-store');
+    }
+
+    private function bootstrapResponse(Request $request, bool $guestEnabled)
+    {
         $me = $request->user();
 
         return $this->responseSuccess([
@@ -37,7 +47,7 @@ class GuestBootstrapController extends GuestController
                     'user' => $me ? $this->getUserData($me) : null,
                 ],
                 'guest' => [
-                    'enabled' => app(GuestSettings::class)->enabled,
+                    'enabled' => $guestEnabled,
                     'capabilities' => $this->capabilities(),
                     'visible_nav' => ['feed', 'post', 'profile'],
                 ],

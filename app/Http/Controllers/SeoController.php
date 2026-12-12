@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contest;
+use App\Models\Event;
 use App\Services\Seo\SeoResolver;
 use App\Settings\GuestSettings;
 use App\Support\Guest\CrawlerDetector;
@@ -41,6 +43,18 @@ class SeoController
         return $this->seoOrLogin($request);
     }
 
+    public function publicEvents(Request $request): \Illuminate\Contracts\View\View
+    {
+        if ($slug = $request->route('eventSlug')) {
+            abort_unless(Event::published()->where('slug', $slug)->exists(), 404);
+        }
+        if ($slug = $request->route('contestSlug')) {
+            abort_unless(Contest::published()->where('slug', $slug)->exists(), 404);
+        }
+
+        return $this->shell();
+    }
+
     protected function seo(Request $request): \Illuminate\Contracts\View\View|\Illuminate\Http\RedirectResponse
     {
         $seo = app(SeoResolver::class)->resolve($request->path());
@@ -78,6 +92,7 @@ class SeoController
 
         return view($deviceType === 'mobile' ? 'mobile::index' : 'desktop::index', [
             'showDeviceSwitcher' => $showSwitcher,
+            'publicEventsOnly' => request()->routeIs('user.events.*') && ! auth_check() && ! app(GuestSettings::class)->enabled,
         ]);
     }
 

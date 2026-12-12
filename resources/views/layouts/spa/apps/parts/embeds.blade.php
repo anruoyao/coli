@@ -32,6 +32,9 @@
 				animated: @json(config('emojis.animated'))
 			}
 		},
+		events: @json(__('events')),
+		public_events_only: @json($publicEventsOnly ?? false),
+		events_timezone: @json(config('app.timezone', 'UTC')),
 		translation_service: @json($translationService),
 		routes: {
 			business_dashboard_index: "{{ route('business.dashboard.index') }}",

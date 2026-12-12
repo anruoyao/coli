@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'events' => [
+        'approved' => '你的作品「:entry」已通过「:contest」的审核。',
+        'rejected' => '你的作品「:entry」未通过「:contest」的审核。',
+        'awarded' => '你的作品「:entry」在「:contest」获得第 :rank 名。',
+    ],
+
 	'subjects' => [
 		'post_reacted' => '您的帖子有新的互动。',
 		'comment_reacted' => '您的评论有了新的互动。',
