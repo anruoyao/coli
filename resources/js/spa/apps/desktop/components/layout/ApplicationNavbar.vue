@@ -97,8 +97,8 @@
         <div class="block">
             <RouterLink to="/commissions" v-slot="{ isActive }" class="block">
                 <div class="flex items-center" v-bind:class="[(isActive ? 'sidenav-active' : 'sidenav-inactive')]">
-                    <span class="size-icon-normal shrink-0"><SvgIcon name="briefcase-01" type="line"></SvgIcon></span>
-                    <span class="ml-3 text-[19px]">Commissions</span>
+                    <span class="size-icon-normal shrink-0"><SvgIcon name="brush-03" type="line"></SvgIcon></span>
+                    <span class="ml-3 text-[19px]">{{ $i18n.locale.startsWith('zh') ? '委托市场' : 'Commissions' }}</span>
                 </div>
             </RouterLink>
         </div>

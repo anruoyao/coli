@@ -12,9 +12,18 @@
     font: 15px/20px var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
     --bar-height: 53px;
-    --gutter: max(0px, (100% - 1225px) / 2);
     --nav-width: 275px;
     --feed-width: 600px;
+    --rail-width: 350px;
+    --gutter: max(0px, (100% - var(--nav-width) - var(--feed-width) - var(--rail-width)) / 2);
+    --ds-brand: var(--ds-accent);
+    --ds-brand-solid: var(--ds-accent-solid);
+    --ds-brand-subtle: var(--ds-accent-subtle);
+    --ds-accent: #00649c;
+    --ds-accent-solid: #006ca8;
+    --ds-accent-subtle: #e1f2ff;
+    --ds-focus-ring: var(--ds-accent);
+    --color-brand-900: var(--ds-accent);
 
     [data-theme="dark"] & {
         --ds-bg-0: #000;
@@ -25,11 +34,17 @@
         --ds-border: #2f3336;
         --ds-text-primary: #e7e9ea;
         --ds-text-secondary: #93999e;
+        --ds-accent: #1d9bf0;
+        --ds-accent-subtle: #0b2537;
     }
+    :is(a, button, input, summary, [role="button"]):focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
     .ios-desktop-sidebar {
         left: var(--gutter);
         width: var(--nav-width);
         border-color: var(--ds-border);
+        background: color-mix(in srgb, var(--ds-bg-0) 84%, transparent);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
         overflow-y: auto;
         scrollbar-width: thin;
     }
@@ -38,25 +53,55 @@
     .ios-desktop-sidebar > .flex > :first-child button { pointer-events: auto; }
     .ios-desktop-sidebar > .flex > .flex-1 { min-width: 0; }
     .ios-desktop-sidebar__inner { padding: 0 16px; }
-    .ios-desktop-sidebar__inner > :first-child { margin: 0 12px; min-height: 53px; display: flex; }
+    .ios-desktop-sidebar__inner > :first-child { margin: 0 6px; min-height: var(--bar-height); display: flex; }
+    .ios-desktop-sidebar__inner > :first-child a { display: grid; place-items: center; min-width: 44px; height: 44px; }
     .ios-desktop-sidebar__inner > .pl-6 { padding: 0; }
-    .ios-desktop-sidebar__bottom { padding-block: 16px; gap: 4px; }
-    .ios-desktop-sidebar__bottom > .flex { gap: 0 10px; }
-    .ios-sidebar-user-card { background: transparent; border: 0; }
+    .ios-desktop-sidebar__bottom { padding-block: 8px; margin-bottom: 0; gap: 4px; grid-template-columns: minmax(0, 1fr); }
+    .ios-desktop-sidebar__bottom > .flex { margin: 0; gap: 0 8px; }
+    .ios-desktop-sidebar__bottom a:not(.ios-sidebar-user-card) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-right: 0; }
+    .ios-sidebar-user-card { background: transparent; border: 0; min-height: 56px; color: var(--ds-text-primary); }
+    .ios-sidebar-user-card:hover, .sidebar-more > button:hover { background: var(--ds-surface-hover); }
     .app-desktop-navigation { padding: 0; gap: 0 !important; }
     .app-desktop-navigation span.ml-3 { font-size: 20px; font-weight: 500; line-height: 24px; }
-    .app-desktop-navigation .sidenav-active span.ml-3 { font-weight: 600; }
+    .app-desktop-navigation .sidenav-active span { color: var(--ds-accent); }
+    .app-desktop-navigation .sidenav-active span.ml-3 { font-weight: 600; color: var(--ds-text-primary); }
     .app-desktop-navigation .size-icon-normal { width: 26px; height: 26px; }
+    .sidebar-more > button { min-height: 48px; padding: 0 14px; border-radius: 12px; }
+    .sidebar-more > .absolute { left: 0; width: 100%; }
+    .sidebar-more .popup-background-sc { width: 100%; background: var(--ds-surface); border: 1px solid var(--ds-border); backdrop-filter: none; box-shadow: none; }
     .ios-desktop-app { margin-inline: calc(var(--gutter) + var(--nav-width)) var(--gutter); }
-    .ios-desktop-global-bar { min-height: var(--bar-height); height: var(--bar-height); padding: 0 16px; gap: 16px; backdrop-filter: blur(10px); }
-    .ios-desktop-global-bar h1 { font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; }
-    .ios-desktop-global-bar__search { margin-left: auto; min-width: 0; width: min(55%, 360px); }
-    .ios-desktop-global-bar__search [data-glass-host] { min-height: 44px; }
-    .ios-desktop-app__body { padding: 0; gap: 0; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); }
+    .ios-desktop-global-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, var(--rail-width));
+        min-height: var(--bar-height);
+        height: var(--bar-height);
+        padding: 0;
+        gap: 0;
+        border-color: var(--ds-border);
+    }
+    .ios-desktop-global-bar h1 { padding-left: 16px; font: 600 20px/24px var(--ds-font-sans); white-space: nowrap; }
+    .ios-desktop-global-bar__actions { grid-area: 1 / 2; gap: 4px; padding: 4px 12px; border-right: 1px solid var(--ds-border); }
+    .feed-search {
+        grid-area: 1 / 3;
+        display: flex;
+        align-items: center;
+        margin: 0 16px;
+        background: var(--ds-bg-2);
+        box-shadow: inset 0 0 0 1px var(--ds-border);
+        border-radius: 22px;
+        color: var(--ds-text-secondary);
+    }
+    .feed-search:focus-within { box-shadow: inset 0 0 0 2px var(--ds-focus-ring); }
+    .feed-search button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+    .feed-search input { width: 100%; min-width: 0; height: 44px; padding-right: 16px; color: var(--ds-text-primary); outline: none; }
+    .feed-search input::placeholder { color: var(--ds-text-secondary); }
+    .ios-desktop-app__body { padding: 0; gap: 0; grid-template-columns: minmax(0, var(--feed-width)) minmax(0, 1fr); }
     .ios-desktop-page { min-height: calc(100dvh - var(--bar-height)); border-right: 1px solid var(--ds-border); background: var(--ds-bg-0); }
     .ios-desktop-app__body > .ios-desktop-context-rail {
         top: var(--bar-height);
-        max-height: calc(100dvh - var(--bar-height));
+        height: calc(100dvh - var(--bar-height));
+        max-height: none;
+        align-content: start;
         padding: 16px;
         border: none;
         border-radius: 0;
@@ -64,6 +109,9 @@
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }
+    .ios-desktop-rail-section:not(:has(> *)) { display: none; }
+    .ios-desktop-rail-section .night-trending-tags { padding: 0; border: none; }
+    .ios-desktop-rail-section .night-trending-tags > h2 { font: 600 18px/24px var(--ds-font-sans); }
     .night-tag-chip { min-height: 44px; }
     .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
     .night-explore-nav a { border-radius: 0; font-size: 15px; }
@@ -77,11 +125,14 @@
     .ios-mobile-tab.router-link-active svg { fill: currentColor; }
 
     @media (max-width: 1199px) {
+        --rail-width: 0px;
+        .ios-desktop-global-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 52%) auto; }
+        .ios-desktop-global-bar__actions { grid-column: 3; padding-left: 0; }
+        .feed-search { grid-column: 2; margin: 0 8px; }
         .ios-desktop-app__body { grid-template-columns: minmax(0, 1fr); }
-        .ios-desktop-page { max-width: 600px; margin: 0; }
     }
     @media (max-width: 1023px) {
-        .ios-desktop-app { margin-left: var(--nav-width) !important; }
+        .ios-desktop-app { margin-left: calc(var(--gutter) + var(--nav-width)) !important; }
     }
     @media (max-width: 767px) {
         --nav-width: 64px;
@@ -91,8 +142,9 @@
         .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
         .feed-publish span { display: none; }
-        .ios-desktop-global-bar { gap: 8px; padding-inline: 8px; }
-        .ios-desktop-global-bar__actions { gap: 0; }
+        .sidebar-more > button { justify-content: center; padding: 0; }
+        .ios-desktop-sidebar:has(.sidebar-more [aria-expanded="true"]) { width: 275px; }
+        .ios-desktop-global-bar__actions { gap: 0; padding-right: 8px; }
     }
 }
 

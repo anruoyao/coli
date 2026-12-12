@@ -1,8 +1,13 @@
 <template>
     <header class="ios-desktop-global-bar" :aria-label="$t('labels.search')">
-        <h1 v-if="$route.name === 'home_index'">{{ $t('labels.home') }}</h1>
-        <h1 v-else-if="$route.matched.some(record => record.name === 'explore_index')">{{ $t('labels.explore') }}</h1>
-        <div class="ios-desktop-global-bar__search">
+        <h1 v-if="titleKey">{{ $t(titleKey) }}</h1>
+        <form v-if="titleKey" class="feed-search" role="search" @submit.prevent="openSearch()">
+            <button type="submit" :aria-label="$t('labels.search')">
+                <SvgIcon name="search-lg" classes="size-5" />
+            </button>
+            <input v-model="query" type="search" :aria-label="$t('labels.search')" :placeholder="$t('pages.search_placeholder')">
+        </form>
+        <div v-else class="ios-desktop-global-bar__search">
             <GlassSearch
                 v-model="query"
                 :items="searchItems"
@@ -29,7 +34,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { GlassSearch } from '@thegw/liquidglass-vue';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
 import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
@@ -37,6 +42,12 @@ import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import BadgeCounter from '@D/components/general/counters/BadgeCounter.vue';
 
 const router = useRouter();
+const route = useRoute();
+const titleKey = computed(() => {
+    if (route.name === 'home_index') return 'labels.home';
+    if (route.matched.some(record => record.name === 'explore_index')) return 'labels.explore';
+    return '';
+});
 const authStore = useAuthStore();
 const notificationsStore = useNotificationsStore();
 const query = ref('');
