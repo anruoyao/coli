@@ -46,6 +46,9 @@ class Post extends Model
         'edited' => 'boolean',
         'profile_pinned' => 'boolean',
         'profile_pinned_at' => 'datetime',
+        'scheduled_at' => 'datetime',
+        'published_at' => 'datetime',
+        'shot_metadata' => 'array',
         'global_pinned' => 'boolean',
         'is_ai_generated' => 'boolean',
         'ai_generated' => 'boolean',
@@ -96,7 +99,7 @@ class Post extends Model
             if ($post->wasChanged(['content', 'status', 'ad_id'])) {
                 app(TagService::class)->syncPost($post);
                 if ($post->status === PostStatus::ACTIVE && ! $post->ad_id && $post->wasChanged('status')
-                    && in_array($post->getRawOriginal('status'), ['draft', 'processing_video'], true)) {
+                    && in_array($post->getRawOriginal('status'), ['draft', 'scheduled', 'processing_video'], true)) {
                     TaggedPostPublished::dispatch($post->id);
                 }
             }
@@ -208,7 +211,8 @@ class Post extends Model
 
     public function media()
     {
-        return $this->morphMany(Media::class, 'mediaable', 'mediaable_type', 'mediaable_id', 'id')->chaperone('mediaable');
+        return $this->morphMany(Media::class, 'mediaable', 'mediaable_type', 'mediaable_id', 'id')
+            ->orderBy('order')->orderBy('id')->chaperone('mediaable');
     }
 
     public function poll()
