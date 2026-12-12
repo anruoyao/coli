@@ -53,3 +53,4 @@ CANONICAL.md
 extractor.sh
 /nsfw-service/venv
 /nsfw-service/__pycache__
+/bootstrap/views-night/
