@@ -15,11 +15,13 @@
 
 namespace App\Http\Resources\User\Timeline;
 
+use App\Http\Resources\User\Collection\CollectionReferenceResource;
 use App\Support\Num;
 use App\Http\Middleware\EnsureAgeVerified;
 use App\Services\Filesystem\Base64Image\Base64ImageService;
 use Intervention\Image\Exceptions\DecoderException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use App\Http\Resources\User\Media\MediaResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 use App\Http\Resources\User\Timeline\PollResource;
@@ -34,7 +36,9 @@ class TimelineResource extends JsonResource
     public function toArray(Request $request):array
     {
         $ageLocked = $this->isNsfw() && ! EnsureAgeVerified::isVerified($request);
-        $isOwner = me()->id === $this->user_id;
+        $viewer = $request->user() ?? $request->user('sanctum');
+        $isOwner = $viewer?->id === $this->user_id;
+        $gate = Gate::forUser($viewer);
 
         // 原生广告影子帖：媒体渲染取源广告素材，附加 CTA 信息
         $isAdPost = ! empty($this->ad_id);
@@ -48,6 +52,7 @@ class TimelineResource extends JsonResource
             'content_rating' => $this->content_rating?->value ?? 'general',
             'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
             'is_ad' => $isAdPost,
+            'collections' => CollectionReferenceResource::collection($this->relationLoaded('collections') ? $this->collections : []),
             'relations' => [
                 'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => UserPreviewResource::make($this->user),
@@ -71,17 +76,17 @@ class TimelineResource extends JsonResource
                 'profile_pinned' => $this->profile_pinned,
                 'profile_pinned_at' => $this->profile_pinned_at?->toIso8601String(),
                 'permissions' => [
-                    'can_pin' => me()->can('pin', $this->resource)
+                    'can_pin' => $gate->allows('pin', $this->resource)
                         && $this->status === \App\Enums\Post\PostStatus::ACTIVE
                         && (! $this->is_sensitive || $this->profile_pinned),
                     'can_like' => true,
                     'can_comment' => true,
-                    'can_edit' => auth_check() ? me()->can('update', $this->resource) : false,
-                    'can_delete' => auth_check() ? me()->can('delete', $this->resource) : false,
-                    'can_report' => auth_check() ? empty($isOwner) : false
+                    'can_edit' => $gate->allows('update', $this->resource),
+                    'can_delete' => $gate->allows('delete', $this->resource),
+                    'can_report' => $viewer !== null && ! $isOwner
                 ],
                 'activity' => [
-                    'bookmarked' => auth_check() ? $this->isBookmarkedBy(me()->id) : false
+                    'bookmarked' => $viewer ? $this->isBookmarkedBy($viewer->id) : false
                 ],
                 'is_translatable' => ! $ageLocked && $this->isContentTranslatable(),
                 'is_quoting' => $this->is_quoting,

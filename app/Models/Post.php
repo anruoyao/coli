@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Pin\PinType;
+use Closure;
 use App\Services\Tag\TagService;
 use App\Events\User\Tag\TaggedPostPublished;
 use Illuminate\Support\Facades\DB;
@@ -159,7 +160,7 @@ class Post extends Model
 
     public function scopeTimelineFormatPosts($query)
     {
-        return $query->active()->with(['user', 'tags' => fn ($tags) => $tags->active(), 'reactions', 'quotedPost.tags' => fn ($tags) => $tags->active(), 'linkSnapshot', 'ad.media', 'comments' => function($query) {
+        return $query->active()->with(['user', 'collections' => static::visibleCollectionSummaries(request()->user() ?? request()->user('sanctum')), 'tags' => fn ($tags) => $tags->active(), 'reactions', 'quotedPost.tags' => fn ($tags) => $tags->active(), 'linkSnapshot', 'ad.media', 'comments' => function($query) {
             $query->with('user:id,avatar')->limit(3);
         }]);
     }
@@ -229,6 +230,13 @@ class Post extends Model
     {
         return $this->belongsToMany(Collection::class, Table::COLLECTION_POST)
             ->using(CollectionPost::class)->withPivot('id', 'position', 'note')->withTimestamps();
+    }
+
+    public static function visibleCollectionSummaries(?User $viewer): Closure
+    {
+        return fn (BelongsToMany $collections) => $collections->visibleTo($viewer)
+            ->select('collections.id', 'collections.title', 'collections.slug', 'collections.visibility')
+            ->orderBy('collections.id');
     }
 
     public function comments()

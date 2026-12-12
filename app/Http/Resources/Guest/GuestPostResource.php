@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Guest;
 
+use App\Http\Resources\User\Collection\CollectionReferenceResource;
 use App\Support\Num;
 use Illuminate\Http\Request;
 use App\Http\Resources\User\TagResource;
@@ -28,6 +29,7 @@ class GuestPostResource extends JsonResource
             'content_rating' => $this->content_rating?->value ?? 'general',
             'ai_generated' => (bool) ($this->ai_generated ?? $this->is_ai_generated),
             'is_ad' => $isAdPost,
+            'collections' => CollectionReferenceResource::collection($this->relationLoaded('collections') ? $this->collections : []),
             'relations' => [
                 'tags' => TagResource::collection($this->whenLoaded('tags')),
                 'user' => GuestUserPreviewResource::make($this->user),

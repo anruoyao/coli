@@ -55,6 +55,7 @@ class FeedController extends Controller
 
         $processingPosts = $this->me->posts()->where('status', PostStatus::PROCESSING_VIDEO)
             ->visibleContent($request)->filterContent($contentFilters)
+            ->with(['collections' => Post::visibleCollectionSummaries($this->me)])
             ->get();
 
         $feedORMQuery = Post::timelineFormatPosts()

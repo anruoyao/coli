@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Collections;
 
+use App\Events\User\Timeline\PostCreatedEvent;
 use App\Models\Collection;
 use App\Models\CollectionFollower;
 use App\Models\CollectionPost;
@@ -10,6 +11,7 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CollectionApiTest extends TestCase
@@ -343,6 +345,106 @@ class CollectionApiTest extends TestCase
             ->assertJsonStructure(['errors' => ['post_ids.1']]);
     }
 
+    public function test_publish_appends_to_owned_collections_once_and_returns_references(): void
+    {
+        $owner = $this->makeUser();
+        $first = $this->makeCollection($owner);
+        $second = $this->makeCollection($owner);
+        $existing = $this->makePost($owner);
+        $first->posts()->attach($existing->id, ['position' => 0]);
+        $this->actingAs($owner, 'sanctum');
+        Event::fake([PostCreatedEvent::class]);
+
+        $response = $this->postJson('/api/post/editor/create', [
+            'content' => 'A new entry for my collections.',
+            'collections' => [$first->id, $second->id, $first->id],
+        ])->assertOk()->assertJsonCount(2, 'data.collections')
+            ->assertJsonPath('data.collections.0', [
+                'id' => $first->id, 'title' => $first->title, 'slug' => $first->slug, 'visibility' => 'private',
+            ]);
+
+        $postId = $response->json('data.id');
+        $this->assertDatabaseHas('collection_post', ['collection_id' => $first->id, 'post_id' => $postId, 'position' => 1]);
+        $this->assertDatabaseHas('collection_post', ['collection_id' => $second->id, 'post_id' => $postId, 'position' => 0]);
+        $this->assertSame(2, $first->refresh()->posts_count);
+        $this->assertSame(1, $second->refresh()->posts_count);
+    }
+
+    public function test_edit_replaces_owned_memberships_and_compacts_positions(): void
+    {
+        $owner = $this->makeUser();
+        $post = $this->makePost($owner);
+        $next = $this->makePost($owner);
+        $collection = $this->makeCollection($owner);
+        $other = $this->makeCollection($this->makeUser(), ['visibility' => 'public', 'status' => 'published']);
+        $collection->posts()->attach([$post->id => ['position' => 0], $next->id => ['position' => 1]]);
+        $other->posts()->attach($post->id, ['position' => 0]);
+        $this->actingAs($owner, 'sanctum');
+
+        $this->patchJson('/api/post/editor/'.$post->id, [])->assertOk()->assertJsonCount(2, 'data.collections');
+        $this->patchJson('/api/post/editor/'.$post->id, ['collections' => []])
+            ->assertOk()->assertJsonCount(1, 'data.collections')->assertJsonPath('data.collections.0.id', $other->id);
+
+        $this->assertDatabaseHas('collection_post', ['collection_id' => $collection->id, 'post_id' => $next->id, 'position' => 0]);
+        $this->assertDatabaseMissing('collection_post', ['collection_id' => $collection->id, 'post_id' => $post->id]);
+        $this->assertSame(1, $collection->refresh()->posts_count);
+    }
+
+    public function test_publish_and_edit_reject_foreign_collection_ids_and_limit_the_array(): void
+    {
+        $owner = $this->makeUser();
+        $post = $this->makePost($owner);
+        $other = $this->makeCollection($this->makeUser());
+        $this->actingAs($owner, 'sanctum');
+
+        $this->postJson('/api/post/editor/create', ['content' => 'Do not publish this.', 'collections' => [$other->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('collections.0');
+        $this->patchJson('/api/post/editor/'.$post->id, ['collections' => [$other->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('collections.0');
+        $this->patchJson('/api/post/editor/'.$post->id, ['collections' => array_fill(0, 11, $other->id)])
+            ->assertUnprocessable()->assertJsonValidationErrors('collections');
+        $this->assertDatabaseMissing('posts', ['user_id' => $owner->id, 'content' => 'Do not publish this.']);
+        $this->assertDatabaseMissing('collection_post', ['collection_id' => $other->id, 'post_id' => $post->id]);
+    }
+
+    public function test_post_references_exclude_collections_the_viewer_cannot_discover(): void
+    {
+        $owner = $this->makeUser();
+        $post = $this->makePost($owner);
+        $public = $this->makeCollection($owner, ['visibility' => 'public', 'status' => 'published']);
+        $private = $this->makeCollection($owner);
+        $unlisted = $this->makeCollection($owner, ['visibility' => 'unlisted', 'status' => 'published']);
+        $post->collections()->attach([$public->id, $private->id, $unlisted->id], ['position' => 0]);
+
+        $this->actingAs($this->makeUser(), 'sanctum');
+        $this->getJson('/api/timeline/post/'.$post->hash_id)->assertOk()
+            ->assertJsonCount(1, 'data.post.collections')->assertJsonPath('data.post.collections.0.id', $public->id);
+        $this->actingAs($owner, 'sanctum');
+        $this->getJson('/api/timeline/post/'.$post->hash_id)->assertOk()->assertJsonCount(3, 'data.post.collections');
+    }
+
+    public function test_collection_reader_uses_visible_post_order_across_pages(): void
+    {
+        $owner = $this->makeUser();
+        $collection = $this->makeCollection($owner, ['visibility' => 'public', 'status' => 'published']);
+        $private = $this->makeCollection($owner);
+        $first = $this->makePost($owner);
+        $hidden = $this->makePost($owner);
+        $hidden->update(['content_rating' => 'nsfw']);
+        $last = $this->makePost($owner);
+        $collection->posts()->attach([$last->id => ['position' => 2], $hidden->id => ['position' => 1], $first->id => ['position' => 0]]);
+        $private->posts()->attach($last->id, ['position' => 0]);
+        $url = '/api/v1/collections/'.$collection->slug;
+
+        $this->getJson($url.'?per_page=1')->assertOk()->assertJsonPath('data.posts.0.id', $first->id);
+        $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.posts.0.position', 2);
+        $this->getJson($url.'/reader/'.$last->hash_id)->assertOk()
+            ->assertJsonPath('data.post.id', $last->id)->assertJsonPath('data.number', 2)
+            ->assertJsonPath('data.total', 2)->assertJsonPath('data.previous', $first->hash_id)->assertJsonPath('data.next', null);
+        $this->getJson($url.'/reader/'.$hidden->hash_id)->assertNotFound();
+        $this->getJson('/api/v1/collections/'.$private->slug.'/reader/'.$last->hash_id)->assertNotFound();
+    }
+
     private function makeUser(array $overrides = []): User
     {
         self::$sequence++;
@@ -355,6 +457,7 @@ class CollectionApiTest extends TestCase
             'email' => 'collection_'.$suffix.'@example.com',
             'password' => bcrypt('secret-password'),
             'status' => 'active',
+            'last_active' => now(),
             'tips' => [],
             'created_at' => now()->subDays(30),
         ], $overrides));

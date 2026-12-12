@@ -16,6 +16,7 @@ Route::prefix('collections')->name('api.v1.collections.')->controller(Collection
 
     Route::prefix('{slug}')->group(function () {
         Route::get('/', 'show')->name('show');
+        Route::get('reader/{hashId}', 'read')->whereAlphaNumeric('hashId')->name('read');
 
         Route::middleware('auth:sanctum')->group(function () {
             Route::patch('/', 'update')->name('update');

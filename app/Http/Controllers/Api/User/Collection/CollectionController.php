@@ -9,19 +9,24 @@ use App\Actions\Collection\ReorderCollectionPosts;
 use App\Actions\Collection\UpdateCollection;
 use App\Enums\Collection\CollectionVisibility;
 use App\Enums\Media\MediaVisibility;
+use App\Enums\Post\ContentRating;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\Collection\AddCollectionPostRequest;
 use App\Http\Requests\User\Collection\ListCollectionsRequest;
 use App\Http\Requests\User\Collection\ReorderCollectionPostsRequest;
 use App\Http\Requests\User\Collection\StoreCollectionRequest;
 use App\Http\Requests\User\Collection\UpdateCollectionRequest;
+use App\Http\Resources\Guest\GuestPostResource;
 use App\Http\Resources\User\Collection\CollectionResource;
+use App\Http\Resources\User\Timeline\TimelineResource;
 use App\Models\Collection;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Collection\CollectionPosts;
+use App\Support\Guest\GuestContentScope;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -65,23 +70,65 @@ class CollectionController extends Controller
 
     public function show(ListCollectionsRequest $request, Collection $slug, CollectionPosts $posts): JsonResponse
     {
-        if ($request->user()) {
-            Gate::authorize('view', $slug);
-        } else {
-            Collection::visibleTo(null, true)->whereKey($slug->id)->firstOrFail();
-        }
+        $viewer = $request->user() ?? $request->user('sanctum');
+        $this->authorizeView($viewer, $slug);
 
-        $collection = Collection::withSummary($request->user())->findOrFail($slug->id);
-        $relation = $collection->posts();
-        $posts->visibleTo($relation->getQuery(), $request->user());
-        $page = $relation->with(['user', 'media' => fn ($media) => $media->where('visibility', MediaVisibility::VISIBLE)])
+        $collection = Collection::withSummary($viewer)->findOrFail($slug->id);
+        $page = $this->readablePosts($request, $viewer, $collection, $posts)
+            ->with(['user', 'media' => fn ($media) => $media->where('visibility', MediaVisibility::VISIBLE)])
             ->simplePaginate($request->integer('per_page', 20));
         $collection->setRelation('posts', $page->getCollection());
 
         return $this->responseSuccess([
             'data' => CollectionResource::make($collection),
             'meta' => $this->pagination($page),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function read(Request $request, Collection $slug, string $hashId, CollectionPosts $posts): JsonResponse
+    {
+        $viewer = $request->user() ?? $request->user('sanctum');
+        $this->authorizeView($viewer, $slug);
+
+        $sequence = $this->readablePosts($request, $viewer, $slug, $posts);
+        $current = (clone $sequence)->where('posts.id', decode_id($hashId))->firstOrFail(['posts.id']);
+        $position = $current->pivot->position;
+        $pivotId = $current->pivot->id;
+        $before = (clone $sequence)->whereRaw('(collection_post.position, collection_post.id) < (?, ?)', [$position, $pivotId]);
+        $after = (clone $sequence)->whereRaw('(collection_post.position, collection_post.id) > (?, ?)', [$position, $pivotId]);
+        $previous = (clone $before)->reorder('collection_post.position', 'desc')
+            ->orderByDesc('collection_post.id')->first(['posts.id']);
+        $next = $after->first(['posts.id']);
+        $post = ($viewer ? Post::timelineFormatPosts() : GuestContentScope::posts())
+            ->with(['media' => fn ($media) => $media->where('visibility', MediaVisibility::VISIBLE)])
+            ->findOrFail($current->id);
+
+        return $this->responseSuccess(['data' => [
+            'post' => $viewer ? TimelineResource::make($post) : GuestPostResource::make($post),
+            'position' => $position,
+            'number' => $before->count() + 1,
+            'total' => $sequence->count(),
+            'previous' => $previous?->hash_id,
+            'next' => $next?->hash_id,
+        ]])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function authorizeView(?User $viewer, Collection $collection): void
+    {
+        if ($viewer) {
+            Gate::forUser($viewer)->authorize('view', $collection);
+        } else {
+            Collection::visibleTo(null, true)->whereKey($collection->id)->firstOrFail();
+        }
+    }
+
+    private function readablePosts(Request $request, ?User $viewer, Collection $collection, CollectionPosts $posts): BelongsToMany
+    {
+        $relation = $collection->posts();
+        $posts->visibleTo($relation->getQuery(), $viewer)->visibleContent($request)
+            ->when(! $viewer, fn ($query) => $query->where('content_rating', '!=', ContentRating::SENSITIVE));
+
+        return $relation;
     }
 
     public function update(UpdateCollectionRequest $request, Collection $slug, UpdateCollection $action): JsonResponse
@@ -144,7 +191,7 @@ class CollectionController extends Controller
         return $this->responseSuccess([
             'data' => CollectionResource::collection($page->getCollection()),
             'meta' => $this->pagination($page),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function summary(Request $request, Collection $collection, int $status = 200): JsonResponse
