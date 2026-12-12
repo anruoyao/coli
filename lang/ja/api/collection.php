@@ -20,6 +20,7 @@ return [
         'public' => '公開',
         'unlisted' => '限定公開',
         'private' => '非公開',
+        'members_only' => 'メンバー限定',
         'paid' => '有料',
     ],
     'feed' => 'コレクションフィード',

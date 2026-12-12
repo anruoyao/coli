@@ -154,5 +154,10 @@ export default {
         this.namespace = 'v1/users';
 
         return this;
+    },
+    creatorEconomy: function() {
+        this.namespace = 'v1';
+
+        return this;
     }
 }

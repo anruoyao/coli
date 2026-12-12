@@ -13,6 +13,12 @@ const Router = createRouter({
     },
 	routes: [
         {
+            path: '/creator/earnings',
+            component: () => import('@/kernel/vue/components/creator/CreatorEarningsDashboard.vue'),
+            meta: { layout: Layouts.MAIN, auth: true },
+            name: 'creator_earnings'
+        },
+        {
 			path: '/bookmarks',
 			component: function() {
                 return import('@D/views/bookmarks/BookmarksIndex.vue');

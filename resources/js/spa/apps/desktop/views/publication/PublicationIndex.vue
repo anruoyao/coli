@@ -11,6 +11,7 @@
                 <div v-else class="block">
                     <div class="block">
                         <TimelinePublication detail v-bind:postData="postData" v-on:delete="handlePostDelete"></TimelinePublication>
+                        <CreatorGiftBox v-if="postData.id" :post-id="postData.id" :guest="authStore.isGuest" />
                     </div>
                     <PostCollectionActions :post="postData" :guest="authStore.isGuest" />
                     <h2 class="night-comment-heading">{{ $t('labels.comments') }}</h2>
@@ -75,6 +76,7 @@
 </template>
 
 <script>
+    import CreatorGiftBox from '@/kernel/vue/components/creator/CreatorGiftBox.vue';
     import PostCollectionActions from '@/kernel/vue/components/pages/PostCollectionActions.vue';
     import { DsButton } from '@/kernel/vue/components/design/index.js';
     import { defineComponent, ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
@@ -297,7 +299,7 @@
             }
         },
         components: {
-            PostCollectionActions, DsButton,
+            CreatorGiftBox, PostCollectionActions, DsButton,
             TimelinePublication: TimelinePublication,
             CommentThread: CommentThread,
             PageHeader: PageHeader,

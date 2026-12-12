@@ -5,6 +5,7 @@
         <div v-else-if="state.error" class="night-feedback night-feedback--error" role="alert"><p>{{ $t('pages.error') }}</p><DsButton variant="secondary" @click="fetchPost">{{ $t('pages.retry') }}</DsButton></div>
 		<template v-else>
 			<TimelinePublication detail v-bind:postData="postData" v-on:delete="handlePostDelete"></TimelinePublication>
+            <CreatorGiftBox v-if="postData.id" :post-id="postData.id" :guest="authStore.isGuest" />
             <PostCollectionActions :post="postData" :guest="authStore.isGuest" />
             <h2 id="post-comments" class="night-comment-heading">{{ $t('labels.comments') }}</h2>
             <PublicationComments :key="postData.id" :post-data="postData" inline />
@@ -15,6 +16,7 @@
 <script>
     import PublicationComments from '@M/components/timeline/feed/parts/comments/PublicationComments.vue';
     import { useDeletePost } from '@/kernel/vue/composables/delete-post/index.js';
+    import CreatorGiftBox from '@/kernel/vue/components/creator/CreatorGiftBox.vue';
     import PostCollectionActions from '@/kernel/vue/components/pages/PostCollectionActions.vue';
     import { DsButton } from '@/kernel/vue/components/design/index.js';
 	import { defineComponent, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
@@ -106,7 +108,7 @@
 			};
 		},
 		components: {
-            PostCollectionActions, DsButton, PublicationComments,
+            CreatorGiftBox, PostCollectionActions, DsButton, PublicationComments,
 			TimelinePublication: TimelinePublication,
 			TimelinePublicationSkeleton: TimelinePublicationSkeleton,
 			TimelineContainer: TimelineContainer,
