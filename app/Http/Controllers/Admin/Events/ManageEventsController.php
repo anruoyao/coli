@@ -99,7 +99,7 @@ class ManageEventsController
             if ($phases[$data['status']] < $phases[$record->status]) {
                 throw ValidationException::withMessages(['status' => __('events.phase_regression')]);
             }
-            if (in_array($data['status'], ['voting', 'judging'], true) && now()->lt(Carbon::parse($data['entry_deadline']))) {
+            if (in_array($data['status'], ['voting', 'judging'], true) && now()->lt(Carbon::parse($data['entry_deadline'], config('app.timezone', 'UTC')))) {
                 throw ValidationException::withMessages(['status' => __('events.phase_early')]);
             }
             $this->save($record, $data, 'contest');
@@ -156,7 +156,7 @@ class ManageEventsController
         return [
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::unique($record->getTable())->ignore($record->id), ...($record instanceof Event ? [Rule::notIn(['calendar'])] : [])],
+                Rule::unique($record->getTable())->ignore($record->id), ...($record instanceof Event ? [Rule::notIn(['calendar', 'bootstrap'])] : [])],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'cover_media_id' => ['nullable', 'integer', function ($attribute, $value, $fail) {
@@ -169,6 +169,9 @@ class ManageEventsController
 
     private function save(Event|Contest $record, array $data, string $type): void
     {
+        foreach (array_intersect(['starts_at', 'ends_at', 'entry_deadline'], array_keys($data)) as $field) {
+            $data[$field] = Carbon::parse($data[$field], config('app.timezone', 'UTC'))->setTimezone(date_default_timezone_get());
+        }
         $before = $record->only(array_keys($data));
         $action = $record->exists ? 'update' : 'create';
         $record->fill($data);

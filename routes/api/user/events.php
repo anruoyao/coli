@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('events', [EventController::class, 'index']);
 Route::get('events/calendar', [EventController::class, 'calendar']);
+Route::get('events/bootstrap', [App\Http\Controllers\Api\Guest\GuestBootstrapController::class, 'events']);
 Route::get('events/{event:slug}', [EventController::class, 'show']);
 
 Route::prefix('contests/{contest:slug}')->controller(ContestController::class)->group(function () {

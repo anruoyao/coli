@@ -19,7 +19,7 @@ class ContestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['security.app_key.enabled' => false]);
+        config(['security.app_key.enabled' => false, 'broadcasting.default' => 'null']);
         $this->freezeTime();
     }
 
@@ -134,6 +134,64 @@ class ContestTest extends TestCase
         $contest->event->update(['status' => 'archived']);
         $this->getJson($this->url($contest))->assertNotFound();
         $this->getJson('/api/v1/events/'.$contest->event->slug)->assertNotFound();
+    }
+
+    public function test_vote_mutations_have_their_own_rate_limit(): void
+    {
+        config(['security.rate_limits.contest-votes.max' => 2]);
+        $contest = $this->contest('voting');
+        $entry = $this->entry($contest);
+        $url = $this->url($contest, "entries/{$entry->id}/vote");
+        $this->actingAs($this->user())->putJson($url)->assertOk();
+        $this->deleteJson($url)->assertOk();
+        $this->putJson($url)->assertTooManyRequests();
+        $this->assertSame(0, $entry->votes()->count());
+    }
+
+    public function test_admin_can_create_edit_and_delete_events_and_contests(): void
+    {
+        $this->withoutVite();
+        cache()->put('frontend_build_number', 1);
+        $this->actingAs($this->user(['role' => 'admin']));
+        $slug = 'event-'.Str::uuid();
+        $data = [
+            'title' => 'New event', 'slug' => $slug, 'type' => 'online', 'status' => 'published',
+            'starts_at' => '2026-12-20T12:00', 'ends_at' => '2026-12-22T12:00', 'is_featured' => 1,
+        ];
+        $this->get(route('admin.events.create'))->assertOk();
+        $this->post(route('admin.events.store'), $data)->assertRedirect()->assertSessionHasNoErrors();
+        $event = Event::where('slug', $slug)->firstOrFail();
+        $this->get(route('admin.events.edit', $event))->assertOk()->assertSee('2026-12-20T12:00');
+        $this->put(route('admin.events.update', $event), array_replace($data, ['title' => 'Edited event']))->assertRedirect()->assertSessionHasNoErrors();
+        $contestData = [
+            'event_id' => $event->id, 'title' => 'New contest', 'slug' => 'contest-'.Str::uuid(),
+            'status' => 'draft', 'starts_at' => '2026-12-20T12:00', 'entry_deadline' => '2026-12-21T12:00',
+            'ends_at' => '2026-12-22T12:00', 'judging_mode' => 'score', 'max_entries_per_user' => 2, 'judge_weight' => 75,
+        ];
+        $this->post(route('admin.events.contests.store'), $contestData)->assertRedirect()->assertSessionHasNoErrors();
+        $contest = $event->contests()->firstOrFail();
+        $this->get(route('admin.events.index'))->assertOk()->assertSee('Edited event');
+        $this->get(route('admin.events.contests.edit', $contest))->assertOk()->assertSee('New contest');
+        $this->put(route('admin.events.contests.update', $contest), array_replace($contestData, ['status' => 'submission']))->assertRedirect()->assertSessionHasNoErrors();
+        $this->deleteJson(route('admin.events.destroy', $event))->assertJsonValidationErrors('event');
+        $this->delete(route('admin.events.contests.destroy', $contest))->assertRedirect()->assertSessionHasNoErrors();
+        $this->delete(route('admin.events.destroy', $event))->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('events', ['id' => $event->id]);
+    }
+
+    public function test_guest_can_load_the_public_shell_without_the_guest_feed(): void
+    {
+        $this->withoutVite();
+        cache()->put('frontend_build_number', 1);
+        app(\App\Settings\GuestSettings::class)->enabled = false;
+        $contest = $this->contest('submission');
+        $this->get('/events')->assertOk();
+        $this->get('/events/'.$contest->event->slug)->assertOk();
+        $this->get('/contests/'.$contest->slug)->assertOk()->assertSee('public_events_only: true', false);
+        $this->getJson('/api/v1/events/bootstrap')->assertOk()->assertJsonPath('data.guest.enabled', true)
+            ->assertJsonPath('data.auth.status', false);
+        $contest->update(['status' => 'draft']);
+        $this->get('/contests/'.$contest->slug)->assertNotFound();
     }
 
     private function contest(string $status, array $overrides = []): Contest

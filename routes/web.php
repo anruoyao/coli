@@ -75,6 +75,10 @@ Route::prefix('switcher')->get('/device/{type}', function ($type) {
 Route::middleware(['user.status'])->group(function() {
     Route::get('/', [App\Http\Controllers\SeoController::class, '__invoke'])->name('user.desktop.index');
 
+    Route::get('/events', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.index');
+    Route::get('/events/{eventSlug}', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.show');
+    Route::get('/contests/{contestSlug}', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.contest');
+
     // Sitemap：/sitemap.xml（索引）+ /sitemap-{type}-{page}.xml（分片）
     Route::get('sitemap.xml', [App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap.index');
     Route::get('sitemap-{file}', [App\Http\Controllers\SitemapController::class, 'chunk'])->name('sitemap.chunk')

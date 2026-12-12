@@ -26,12 +26,12 @@
         <fieldset @disabled(!$editable) class="grid gap-4 md:grid-cols-2">
             @foreach($fields as $name => $type)
                 @php
-                    $default = $type === 'datetime-local' ? $record->$name?->format('Y-m-d\TH:i') : $record->$name;
+                    $default = $type === 'datetime-local' ? $record->$name?->copy()->setTimezone(config('app.timezone', 'UTC'))->format('Y-m-d\TH:i') : $record->$name;
                     $value = old($name, $default);
                     $label = ['event_id' => 'parent_event', 'starts_at' => 'start', 'ends_at' => 'end', 'entry_deadline' => 'deadline', 'max_entries_per_user' => 'entry_limit_label'][$name] ?? $name;
                 @endphp
                 <label class="block {{ $type === 'textarea' ? 'md:col-span-2' : '' }}">
-                    <span class="mb-1 block text-lab-sc">{{ __('events.'.$label) }}</span>
+                    <span class="mb-1 block text-lab-sc">{{ __('events.'.$label) }} @if($type === 'datetime-local') ({{ config('app.timezone', 'UTC') }}) @endif</span>
                     @if(is_array($type))
                         <select name="{{ $name }}" class="{{ $input }}" required>
                             @foreach($type as $key => $option)

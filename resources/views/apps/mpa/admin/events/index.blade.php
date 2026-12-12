@@ -22,7 +22,7 @@
                         <tr class="h-11 border-b border-bord-tr">
                             <td class="px-3">{{ $record->title }} <span class="text-lab-sc">{{ $record->event?->title }}</span></td>
                             <td class="px-3">@include('admin::events.status', ['status' => $record->status])</td>
-                            <td class="px-3 tabular-nums">{{ $record->starts_at->format('Y-m-d H:i') }}</td>
+                            <td class="px-3 tabular-nums">{{ $record->starts_at->copy()->setTimezone(config('app.timezone', 'UTC'))->format('Y-m-d H:i') }}</td>
                             <td class="px-3"><a class="text-brand-900 hover:underline" href="{{ route($section['route'].'edit', $record) }}">{{ __('events.edit') }}</a></td>
                         </tr>
                     @empty

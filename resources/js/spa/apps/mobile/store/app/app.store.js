@@ -1,3 +1,4 @@
+import { AxiosAuth } from '@/kernel/services/axios/index.js';
 import { defineStore } from 'pinia';
 import { useRouter } from 'vue-router';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
@@ -28,7 +29,7 @@ const useAppStore = defineStore('mobile_app_store', {
 
             const router = useRouter();
 
-            await fetch('sanctum/csrf-cookie', {
+            await fetch('/sanctum/csrf-cookie', {
                 method: 'GET',
                 credentials: 'include'
             });
@@ -36,7 +37,10 @@ const useAppStore = defineStore('mobile_app_store', {
             // 统一走访客 bootstrap（公开只读，不产生 401）：
             // - 未登录：auth.user=null + 访客能力矩阵（访客模式由开关决定）；
             // - 已登录（session）：返回当前用户，直接进入完整模式。
-            await colibriAPI().guest().getFrom('bootstrap').then(function(response) {
+            const bootstrap = window.BackendEmbeds?.public_events_only
+                ? AxiosAuth.get('v1/events/bootstrap')
+                : colibriAPI().guest().getFrom('bootstrap');
+            await bootstrap.then(function(response) {
                 const payload = response.data.data;
 
                 state.appData = payload;

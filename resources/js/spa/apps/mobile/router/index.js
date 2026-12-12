@@ -1,3 +1,4 @@
+import { eventRoutes } from '@/kernel/vue/components/events/eventRoutes';
 import { createRouter, createWebHistory, START_LOCATION } from 'vue-router';
 
 import { Layouts } from '@M/core/constants/layouts.js';
@@ -13,6 +14,7 @@ const Router = createRouter({
         }
     },
 	routes: [
+        ...eventRoutes(Layouts.MAIN),
         {
             path: '/creator/analytics',
             component: () => import('@/kernel/vue/components/creator/CreatorAnalyticsDashboard.vue'),
@@ -427,6 +429,11 @@ Router.beforeEach(async (to) => {
 	}
 
 	const authStore = useAuthStore();
+
+    if (window.BackendEmbeds?.public_events_only && authStore.isGuest && !to.meta.publicEvent) {
+        window.location.assign(to.fullPath);
+        return false;
+    }
 
 	if (! to.meta?.auth || ! authStore.isGuest) {
 		return true;

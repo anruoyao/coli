@@ -41,17 +41,21 @@ class EventController
     public function calendar(Request $request): JsonResponse
     {
         $data = $request->validate(['month' => ['required', 'date_format:Y-m', 'regex:/^20\d\d-\d\d$/']]);
-        $from = Carbon::createFromFormat('!Y-m', $data['month']);
-        $to = $from->copy()->addMonth();
-        $events = Event::published()->where('starts_at', '<', $to)->where('ends_at', '>=', $from)
+        $zone = config('app.timezone', 'UTC');
+        $monthStart = Carbon::createFromFormat('!Y-m', $data['month'], $zone);
+        $from = $monthStart->copy()->setTimezone(date_default_timezone_get());
+        $to = $monthStart->addMonth()->setTimezone(date_default_timezone_get());
+        $events = Event::published()->where('starts_at', '<', $to)
+            ->where('ends_at', '>=', $from)
             ->orderBy('starts_at')->orderBy('id')->get(['slug', 'title', 'starts_at', 'ends_at']);
-        $contests = Contest::published()->where('starts_at', '<', $to)->where('ends_at', '>=', $from)
+        $contests = Contest::published()->where('starts_at', '<', $to)
+            ->where('ends_at', '>=', $from)
             ->orderBy('starts_at')->orderBy('id')->get(['slug', 'title', 'starts_at', 'ends_at', 'entry_deadline']);
 
         $items = $events->toBase()->concat($contests)->sortBy('starts_at')->values()->map(fn (Event|Contest $item) => [
             'kind' => $item instanceof Event ? 'event' : 'contest', 'slug' => $item->slug, 'title' => $item->title,
-            'starts_on' => $item->starts_at->toDateString(), 'ends_on' => $item->ends_at->toDateString(),
-            'entry_deadline' => $item->entry_deadline?->toDateString(),
+            'starts_on' => $item->starts_at->copy()->setTimezone($zone)->toDateString(), 'ends_on' => $item->ends_at->copy()->setTimezone($zone)->toDateString(),
+            'entry_deadline' => $item->entry_deadline?->copy()->setTimezone($zone)->toDateString(),
         ]);
 
         return $this->responseSuccess(['data' => $items, 'month' => $data['month']]);
