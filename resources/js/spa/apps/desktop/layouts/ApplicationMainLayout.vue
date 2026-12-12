@@ -1,9 +1,13 @@
 <template>
     <ApplicationSidebar></ApplicationSidebar>
 
-    <div class="flex ml-page-offset">
-        <div class="flex-1 max-w-full">
-            <RouterView></RouterView>
+    <div class="ios-desktop-app ml-page-offset">
+        <DesktopGlobalBar />
+        <div class="ios-desktop-app__body">
+            <main class="ios-desktop-page">
+                <RouterView></RouterView>
+            </main>
+            <DesktopContextRail />
         </div>
     </div>
 
@@ -36,6 +40,8 @@
     import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
 
     import ApplicationSidebar from '@D/components/layout/ApplicationSidebar.vue';
+    import DesktopGlobalBar from '@D/components/layout/DesktopGlobalBar.vue';
+    import DesktopContextRail from '@D/components/layout/DesktopContextRail.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
     import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
@@ -63,6 +69,8 @@
         components: {
             CheatSheetsPanel: CheatSheetsPanel,
             ApplicationSidebar: ApplicationSidebar,
+            DesktopGlobalBar: DesktopGlobalBar,
+            DesktopContextRail: DesktopContextRail,
             ToastNotification: ToastNotification,
             ConfirmationModal: ConfirmationModal,
             NotificationsModal: NotificationsModal,

@@ -1,9 +1,9 @@
 <template>
-    <aside class="fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50">
+    <aside class="ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50">
         <div class="flex w-page-offset h-full">
             <ApplicationActionBar></ApplicationActionBar>
             <div class="flex-1 h-full shrink-0">
-                <div class="flex flex-col h-full pt-6">
+                <div class="ios-desktop-sidebar__inner flex flex-col h-full pt-6">
                     <div class="mb-4 mx-6">
                         <div class="flex items-center gap-2">
                             <div class="block">
@@ -16,7 +16,8 @@
                     <div class="pl-6">
                         <ApplicationNavbar></ApplicationNavbar>
                     </div>
-                    <div class="pl-6 mt-auto mb-4">
+                    <div class="ios-desktop-sidebar__bottom pl-6 mt-auto mb-4">
+                        <SidebarUserCard />
                         <ApplicationFooter></ApplicationFooter>
                     </div>
                 </div>
@@ -26,17 +27,19 @@
 </template>
 
 <script>
-    import { defineComponent, computed, defineAsyncComponent } from 'vue';
+    import { defineComponent } from 'vue';
 
     import ApplicationNavbar from '@D/components/layout/ApplicationNavbar.vue';
     import ApplicationActionBar from '@D/components/layout/parts/navbar/ApplicationActionBar.vue';
     import ApplicationFooter from '@D/components/layout/ApplicationFooter.vue';
+    import SidebarUserCard from '@D/components/layout/SidebarUserCard.vue';
 
     export default defineComponent({
         components: {
             ApplicationNavbar: ApplicationNavbar,
             ApplicationActionBar: ApplicationActionBar,
-            ApplicationFooter: ApplicationFooter
+            ApplicationFooter: ApplicationFooter,
+            SidebarUserCard: SidebarUserCard
         }
     });
 </script>

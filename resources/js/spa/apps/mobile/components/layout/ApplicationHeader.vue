@@ -1,82 +1,66 @@
 <template>
-	<header class="sticky top-0 z-50 bg-bg-pr transition-all duration-300"
-	v-bind:class="[state.hideHeader ? '-translate-y-full' : '']">
-		
-		<div class="relative h-14">
-			<div class="flex items-center justify-between px-4 h-full cursor-pointer">
-				<div v-on:click="state.mainMenu.open" class="shrink-0 inline-flex items-center gap-0.5">
-					<h4 class="text-title-3 font-medium text-lab-pr text-center truncate">
-						{{ $t('labels.home') }}
-					</h4>
-					<div class="size-icon-small shrink-0 text-lab-pr3">
-						<SvgIcon name="chevron-down"></SvgIcon>
-					</div>
-				</div>
-				<div class="ml-auto flex gap-2">
-					<NotificationsButton></NotificationsButton>
-				</div>
-			</div>
-		</div>
-		<Soundbar></Soundbar>
-	</header>
+    <header class="ios-mobile-header sticky top-0 z-50" :class="{ 'ios-mobile-header--hidden': state.hideHeader }">
+        <div class="ios-mobile-header__row">
+            <button
+                v-if="route.name !== 'home_index'"
+                class="ios-icon-button ios-mobile-header__back"
+                type="button"
+                :aria-label="$t('pages.back')"
+                @click="goBack"
+            >
+                <SvgIcon name="chevron-left" type="line" classes="size-icon-normal" />
+            </button>
+            <button v-else class="ios-mobile-header__home" type="button" @click="state.mainMenu.open">
+                <span>{{ $t(titleKey) }}</span>
+                <SvgIcon name="chevron-down" type="line" classes="size-icon-small" />
+            </button>
+            <h1 v-if="route.name !== 'home_index'" class="ios-mobile-header__title">{{ $t(titleKey) }}</h1>
+            <div class="ios-mobile-header__actions">
+                <NotificationsButton />
+            </div>
+        </div>
+        <Soundbar />
+    </header>
 
-	<Teleport to="body">
-		<HeaderMenu v-if="state.mainMenu.status" v-on:close="state.mainMenu.close"></HeaderMenu>
-	</Teleport>
+    <Teleport to="body">
+        <HeaderMenu v-if="state.mainMenu.status" @close="state.mainMenu.close" />
+    </Teleport>
 </template>
 
-<script>
-	import { defineComponent, onMounted, onUnmounted, reactive, computed } from 'vue';
-	import { useAudioStore } from '@M/store/audio/audio.store.js';
+<script setup>
+import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useMenu } from '@/kernel/vue/composables/menu/index.js';
+import NotificationsButton from '@M/components/layout/parts/NotificationsButton.vue';
+import Soundbar from '@M/components/soundbar/Soundbar.vue';
+import HeaderMenu from '@M/components/layout/parts/HeaderMenu.vue';
 
-	import { useMenu } from '@/kernel/vue/composables/menu/index.js';
+const route = useRoute();
+const router = useRouter();
+const state = reactive({ hideHeader: false, scrollPosition: 0, mainMenu: useMenu() });
+const titleKeys = {
+    explore_index: 'labels.explore',
+    explore_posts: 'labels.explore',
+    explore_people: 'labels.explore',
+    messenger_index: 'labels.messages',
+    messenger_inbox: 'labels.messages',
+    creator_analytics: 'pages.creator_studio',
+    creator_calendar: 'pages.creator_studio',
+    creator_earnings: 'pages.creator_studio'
+};
+const titleKey = computed(() => titleKeys[route.name] || 'labels.home');
 
-	import NotificationsButton from '@M/components/layout/parts/NotificationsButton.vue';
-	import Soundbar from '@M/components/soundbar/Soundbar.vue';
-	import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
-	import HeaderMenu from '@M/components/layout/parts/HeaderMenu.vue';
-	
-	export default defineComponent({
-		setup: function () {
-			const audioStore = useAudioStore();
-			const state = reactive({
-				hideHeader: false,
-				scrollPosition: 0,
-				mainMenu: useMenu()
-			});
+function goBack() {
+    if (window.history.length > 1) router.back();
+    else router.push({ name: 'home_index' });
+}
 
-			const fixed = computed(() => {
-				return audioStore.audioData !== null;
-			});
+function handleScroll() {
+    const current = window.scrollY;
+    state.hideHeader = current > state.scrollPosition && current > 50;
+    state.scrollPosition = current;
+}
 
-			const handleScroll = () => {
-				if(! fixed.value) {
-					const current = window.scrollY
-					state.hideHeader = current > state.scrollPosition && current > 50;
-					state.scrollPosition = current;
-				}
-				else {
-					state.hideHeader = false;
-				}
-			}
-
-			onMounted(() => {
-				window.addEventListener('scroll', handleScroll);
-			});
-
-			onUnmounted(() => {
-				window.removeEventListener('scroll', handleScroll);
-			});
-
-			return {
-				state: state
-			};
-		},
-		components: {
-			NotificationsButton: NotificationsButton,
-			Soundbar: Soundbar,
-			PrimaryIconButton: PrimaryIconButton,
-			HeaderMenu: HeaderMenu
-		}
-	});
+onMounted(() => window.addEventListener('scroll', handleScroll, { passive: true }));
+onUnmounted(() => window.removeEventListener('scroll', handleScroll));
 </script>
