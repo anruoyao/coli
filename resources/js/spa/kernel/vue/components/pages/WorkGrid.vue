@@ -4,7 +4,8 @@ import { postImage, postText } from './post-preview.js';
 
 defineProps({
     posts: { type: Array, default: () => [] },
-    query: { type: String, default: '' }
+    query: { type: String, default: '' },
+    view: { type: String, default: 'grid' }
 });
 
 function fragments(text, query) {
@@ -33,7 +34,7 @@ function authorLabel(post) {
 </script>
 
 <template>
-    <div class="night-work-grid">
+    <div class="night-work-grid" :class="`night-work-grid--${view}`">
         <article v-for="post in posts" :key="post.id" class="night-work">
             <RouterLink
                 :to="{ name: 'publication_index', params: { hash_id: post.hash_id } }"
