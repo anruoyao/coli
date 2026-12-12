@@ -349,6 +349,7 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
 :is(.night-home, .night-explore) .night-feedback { justify-content: space-between; margin: 16px; background: var(--ds-surface); }
 
 .feed-count { display: none; }
+.ios-post-actions .feed-comments { width: auto; gap: 4px; }
 .night-page.night-home {
     --ios-feed-inset: 16px;
     border: none;
@@ -382,18 +383,26 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .ios-post-author .flex-1 { min-width: 0; }
     .ios-post-author :is(h3, .text-par-m, .text-lab-sc) { font-size: 15px; line-height: 20px; }
     .ios-post-author .text-lab-sc { font-weight: 400; color: var(--ds-text-secondary); }
-    .ios-post-author svg { width: 16px; height: 16px; }
-    .ios-post-author a { align-items: center; }
-    .ios-post-author h3 { max-width: 58%; }
+    .ios-post-author :is(svg, span:has(> svg)) { flex: none; width: 16px; height: 16px; }
+    .ios-post-author a { align-items: center; min-height: 44px; }
+    .ios-post-author h3 { max-width: 50%; font-weight: 600; color: var(--ds-text-primary); }
     &.night-page--mobile .ios-post-author h3 { max-width: 100%; }
     @media (max-width: 639px) {
         &.night-page--desktop .ios-post-author { min-height: 44px; padding-left: 48px; }
     }
     .night-publication button { min-height: 44px; min-width: 44px; }
-    .ios-post-caption, .ios-post-caption :is(.text-par-m, p) { font: 400 15px/20px var(--ds-font-sans); color: var(--ds-text-primary); }
-    .ios-post-caption a { color: var(--ds-accent); font-weight: 400; }
+    .feed-more .popup-background-sc { max-width: calc(100vw - 32px); max-height: calc(100dvh - 144px); overflow-y: auto; }
+    .feed-share > .absolute { left: 50%; translate: -50% 0; width: min(320px, 100vw - 32px); }
+    .feed-share .popup-card .w-80 { width: 100%; }
+    .ios-post-caption, .ios-post-caption :is(.text-par-m, .markdown-text, p) {
+        font: 400 15px/20px var(--ds-font-sans);
+        color: var(--ds-text-primary);
+        overflow-wrap: anywhere;
+    }
+    .ios-post-caption a { color: var(--ds-accent); font-weight: 400; border: 0; background: none; padding: 0; }
+    .feed-translation, .feed-translation button { font-size: 13px; line-height: 18px; color: var(--ds-accent); }
     .ios-post-caption, .ios-post-badges, .night-publication-media { margin-bottom: 8px; }
-    &.night-page--mobile .night-publication-media { margin-inline: 16px; }
+    &.night-page--mobile :is(.night-publication-media, .feed-metadata) { margin-inline: 16px; }
     .night-publication-media > [role="button"] { border: 1px solid var(--ds-border); border-radius: 16px; }
     .night-publication-media .grid { gap: 2px; }
     &.night-page--mobile .ios-post-action-wrap { margin: 0 16px; padding: 0; }
@@ -410,16 +419,29 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         backdrop-filter: none;
         overflow: visible;
     }
-    .ios-post-actions > :nth-child(4) { grid-area: 1 / 2; gap: 4px; }
+    .ios-post-actions > :not(.feed-reaction-picker), .ios-post-actions > div > button {
+        min-width: 0;
+        width: 100%;
+        height: 44px;
+        gap: 4px;
+    }
     .ios-post-actions > .flex-1, .ios-post-actions .feed-reaction-trigger { display: none; }
     .feed-reaction-picker { position: absolute; bottom: 0; left: 0; }
     .feed-count { display: inline; }
-    .ios-post-views { margin: 0; }
+    .ios-post-views { margin: 0; display: grid; place-items: center; }
+    .ios-post-views > div { max-width: 100%; min-width: 0; }
+    .ios-post-views :is(svg, span) { color: var(--ds-text-secondary); }
     .ios-post-actions :is(.ios-icon-button, button) { background: transparent; border: none; color: var(--ds-text-secondary); }
     .ios-post-actions :is(button, a):is(:hover, [aria-pressed="true"]) { color: var(--ds-accent); }
     .ios-post-actions :is(button, a):active { transform: scale(.98); }
-    .ios-post-actions svg { width: 18px; height: 18px; }
-    .ios-post-actions :is(.feed-count, .text-sm, .font-mono) { font: 400 13px/18px var(--ds-font-sans); }
+    .ios-post-actions svg { flex: none; width: 18px; height: 18px; }
+    .ios-post-actions :is(.feed-count, .text-sm, .font-mono) {
+        font: 400 13px/18px var(--ds-font-sans);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 .feed-publish {

@@ -6,6 +6,7 @@
             v-bind:name="iconName"
             v-bind:type="iconType"
         v-bind:classes="`size-${iconSize}`"></SvgIcon>
+        <slot />
     </button>
 </template>
 

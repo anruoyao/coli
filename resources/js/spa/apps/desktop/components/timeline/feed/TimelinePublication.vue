@@ -11,16 +11,15 @@
                             <RouterLink v-bind:to="{ name: 'profile_index', params: { id: postData.relations.user.username } }" class="flex cursor-pointer gap-1">
                                 <h3 class="text-par-m text-lab-pr2 truncate">
                                     <span class="flex items-center gap-1">
-                                        <span class="shrink-0 font-semibold">
+                                        <span class="truncate font-semibold">
                                             {{ postData.relations.user.name }}
                                         </span>
                                         <VerificationBadge v-if="postData.relations.user.verified"></VerificationBadge>
                                         <span v-if="postData.is_ad" class="shrink-0 leading-none bg-fill-tr text-lab-sc text-cap-s px-1.5 py-1 rounded">{{ $t('labels.ad') }}</span>
                                     </span>
                                 </h3>
-                                <span class="text-par-n text-lab-sc truncate">
-                                    @{{ postData.relations.user.username }} · {{ postData.date.time_ago }}
-                                </span>
+                                <span class="text-par-n text-lab-sc truncate">@{{ postData.relations.user.username }}</span>
+                                <span class="text-par-n text-lab-sc shrink-0">· {{ postData.date.time_ago }}</span>
                                 <span v-if="isPinned || postData.meta.profile_pinned" class="size-icon-x-small inline-block text-brand-900 ml-1">
                                     <SvgIcon name="pin-02"></SvgIcon>
                                 </span>
@@ -63,10 +62,11 @@
                     </div>
                     <PostComplianceBadges class="ios-post-badges mb-3" :rating="postData.content_rating"
                         :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
-                    <PostMetadataPanel :post-data="postData" />
+                    <PostMetadataPanel class="feed-metadata" :post-data="postData" />
                     <template v-if="postHasContent">
                         <div class="ios-post-caption overflow-hidden mb-4">
-                            <div v-if="postData.meta.is_translatable" class="leading-none mb-1">
+                            <PublicationText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
+                            <div v-if="postData.meta.is_translatable" class="feed-translation leading-none">
                                 <TextTranslateButton
                                     v-if="state.isTranslated"
                                     v-on:click="cancelTranslation"
@@ -77,7 +77,6 @@
                                     v-on:click="translate"
                                 v-bind:buttonText="state.isTranslating ? $t('labels.translating') : $t('labels.translate_to', { language_name: userLocaleName })"></TextTranslateButton>
                             </div>
-                            <PublicationText v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
 
                             <div v-if="state.isTranslated" class="mt-2">
 								<TranslationService></TranslationService>
@@ -95,14 +94,16 @@
                         <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                     </div>
                     <div class="ios-post-action-wrap block mb-3 -ml-1">
-                        <div class="ios-post-actions flex items-center">
+                        <div class="ios-post-actions flex items-center" role="group" :aria-label="$t('pages.post_actions')" @keydown.esc="cancelSharePost(); closeReactionsPicker()">
                             <div class="shrink-0 relative leading-zero">
                                 <PrimaryIconButton
                                     iconSize="icon-normal"
                                     :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
                                     v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr'"
                                     iconName="heart-rounded"
-                                    v-bind:iconType="postLiked ? 'solid' : 'line'"></PrimaryIconButton>
+                                    v-bind:iconType="postLiked ? 'solid' : 'line'">
+                                    <span v-if="likeTotal" class="feed-count">{{ likeTotal }}</span>
+                                </PrimaryIconButton>
                             </div>
                             <div class="feed-reaction-picker shrink-0 relative leading-zero">
                                 <PrimaryIconButton class="feed-reaction-trigger" iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
@@ -115,7 +116,13 @@
                                 </PrimaryTransition>
                             </div>
 
-                            <div class="shrink-0 leading-zero relative">
+                            <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
+                                :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
+                                <SvgIcon name="message-circle-02" type="line" classes="size-5" />
+                                <span class="feed-count" v-if="postData.comments_count.raw">{{ postData.comments_count.formatted }}</span>
+                            </RouterLink>
+                            <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
+                            <div class="feed-share shrink-0 leading-zero relative">
                                 <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
 								<PrimaryTransition v-if="state.isSharePostOpen">
 									<div class="absolute left-0 bottom-8 origin-top-left z-20">
@@ -123,13 +130,6 @@
 									</div>
 								</PrimaryTransition>
 							</div>
-                            <RouterLink v-if="!isOnPostPage" class="ios-icon-button shrink-0" :aria-label="$t('labels.comments')"
-                                :to="{ name: 'publication_index', params: { hash_id: postData.hash_id } }">
-                                <SvgIcon name="message-circle-02" type="line" classes="size-5" />
-                                <span class="feed-count" v-if="postData.comments_count.raw">{{ postData.comments_count.formatted }}</span>
-                            </RouterLink>
-                            <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
-
                             <div class="flex-1 overflow-hidden">
                                 <div v-if="! isOnPostPage" class="flex items-center h-x-small-avatar">
                                     <div v-if="postData.relations.comments.length" class="flex ml-1">
@@ -162,10 +162,10 @@
             </div>
         </div>
 
-        <div class="absolute top-2 right-2.5">
+        <div class="feed-more absolute top-2 right-2.5" @keydown.esc="state.isMenuOpen && toggleMenu()">
             <div class="relative leading-none">
-                <div class="opacity-30 hover:opacity-100">
-                    <DropdownButton :aria-label="$t('pages.post_actions')" v-on:click.stop="toggleMenu"></DropdownButton>
+                <div>
+                    <DropdownButton :aria-label="$t('pages.post_actions')" :aria-expanded="state.isMenuOpen" v-on:click.stop="toggleMenu"></DropdownButton>
                 </div>
 
                 <div class="absolute top-full right-0 z-50" v-if="state.isMenuOpen">
@@ -206,7 +206,7 @@
                         v-bind:textLabel="postData.meta?.activity?.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></DropdownMenuItem>
 
                         <DropdownMenuItem v-if="postData.meta.permissions.can_pin" v-on:click="toggleProfilePin"
-                            v-bind:disabled="pinPending[postData.id]" iconName="pin-02"
+                            v-bind:disabled="pinPending[postData.id]" iconName="pin-02" iconType="solid"
                             v-bind:textLabel="postData.meta.profile_pinned ? $t('dd.post.profile_unpin') : $t('dd.post.profile_pin')"></DropdownMenuItem>
                         <DropdownMenuItem v-on:click="sharePost" iconName="share-06" v-bind:textLabel="$t('dd.post.share')"></DropdownMenuItem>
                         <DropdownMenuItem v-on:click="copyLink" iconName="copy-06" v-bind:textLabel="$t('dd.post.copy_link')"></DropdownMenuItem>
@@ -390,6 +390,7 @@
                 postReactions: computed(() => {
                     return postData.value.relations.reactions;
                 }),
+                likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
                 postLiked: computed(() => {
                     return postData.value.relations.reactions.some((reaction) => {
                         return reaction.unified_id === likeUnifiedId && reaction.has_reacted;

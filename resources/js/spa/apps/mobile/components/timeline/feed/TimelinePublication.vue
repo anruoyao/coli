@@ -7,7 +7,7 @@
                 </div>
                 <div class="shrink-0">
                     <div class="relative leading-none">
-                        <div class="opacity-30 hover:opacity-100">
+                        <div class="feed-more">
                             <DropdownButton :aria-label="$t('pages.post_actions')" v-on:click.stop="state.mainMenu.open"></DropdownButton>
                         </div>
                     </div>
@@ -48,12 +48,12 @@
                 </div>
                 <PostComplianceBadges class="ios-post-badges mb-3 px-4" :rating="postData.content_rating"
                     :ai="postData.ai_generated && postData.meta.ai_badge_visible" />
-                <PostMetadataPanel :post-data="postData" />
+                <PostMetadataPanel class="feed-metadata" :post-data="postData" />
                 <template v-if="postHasContent">
                     <div class="ios-post-caption overflow-hidden mb-4 px-4">
                         <PublicationText v-bind:key="postContent" v-bind:postContent="postContent" :tags="postData.relations.tags || []"></PublicationText>
                         <button v-if="postData.meta.is_translatable" type="button"
-                            class="mt-2 min-h-8 text-par-s text-brand-900 disabled:opacity-50"
+                            class="feed-translation min-h-8 text-par-s text-brand-900 disabled:opacity-50"
                             v-bind:disabled="state.isTranslating"
                             v-bind:aria-busy="state.isTranslating"
                             v-on:click.stop="translate">
@@ -72,7 +72,7 @@
                     <ReactionsViewer v-on:add="addReaction" v-bind:reactions="postReactions"></ReactionsViewer>
                 </div>
                 <div class="ios-post-action-wrap pr-4 pl-3 mb-3">
-                    <div class="ios-post-actions flex items-center">
+                    <div class="ios-post-actions flex items-center" role="group" :aria-label="$t('pages.post_actions')">
                         <div class="shrink-0 relative leading-zero">
                             <PrimaryIconButton
                                 :aria-pressed="postLiked" :aria-label="$t('pages.like')" v-on:click.stop="toggleLike"
@@ -80,28 +80,18 @@
                                 iconName="heart-rounded"
                                 v-bind:iconType="postLiked ? 'solid' : 'line'"
                                 iconSize="6"
-                            ></PrimaryIconButton>
+                            >
+                                <span v-if="likeTotal" class="feed-count">{{ likeTotal }}</span>
+                            </PrimaryIconButton>
                         </div>
                         <div class="feed-reaction-trigger shrink-0 relative leading-zero">
                             <PrimaryIconButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="face-smile" iconType="line"></PrimaryIconButton>
                         </div>
-                        <div class="shrink-0 leading-zero relative">
-                            <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
-                        </div>
-                        <div class="shrink-0 leading-zero relative">
-                            <div class="inline-flex items-center">
-                                <PrimaryIconButton
-                                    :aria-label="$t('labels.comments')" v-on:click.stop="detail ? scrollToComments() : openCommentsMenu()"
-                                    buttonColor="text-lab-pr2"
-                                    iconSize="6"
-                                    iconName="message-circle-02"
-                                iconType="line"></PrimaryIconButton>
-
-                                <span v-if="postData.comments_count.raw" class="text-lab-pr2 text-sm font-medium">
-                                    {{ postData.comments_count.formatted }}
-                                </span>
-                            </div>
-                        </div>
+                        <PrimaryIconButton :aria-label="$t('labels.comments')" @click.stop="detail ? scrollToComments() : openCommentsMenu()"
+                            class="feed-comments" iconSize="6" iconName="message-circle-02" iconType="line">
+                            <span v-if="postData.comments_count.raw" class="text-sm">{{ postData.comments_count.formatted }}</span>
+                        </PrimaryIconButton>
+                        <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
                         <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
                             :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                             @click.stop="bookmarkPost" />
@@ -163,7 +153,7 @@
                 <ActionSheetGroup>
                     <ActionSheetItem v-if="postData.meta.permissions.can_pin" v-on:click="toggleProfilePin"
                         v-bind:loading="pinPending[postData.id]" v-bind:disabled="pinPending[postData.id]"
-                        iconName="pin-02" v-bind:textLabel="postData.meta.profile_pinned ? $t('dd.post.profile_unpin') : $t('dd.post.profile_pin')"></ActionSheetItem>
+                        iconName="pin-02" iconType="solid" v-bind:textLabel="postData.meta.profile_pinned ? $t('dd.post.profile_unpin') : $t('dd.post.profile_pin')"></ActionSheetItem>
                     <ActionSheetItem v-on:click="openShareMenu" iconName="share-06" v-bind:textLabel="$t('dd.post.share')"></ActionSheetItem>
                     <ActionSheetItem v-on:click="copyLink" iconName="copy-06" v-bind:textLabel="$t('dd.post.copy_link')"></ActionSheetItem>
                     <ActionSheetItem
@@ -365,6 +355,7 @@
                 postReactions: computed(() => {
                     return postData.value.relations.reactions;
                 }),
+                likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
                 postLiked: computed(() => {
                     return postData.value.relations.reactions.some((reaction) => {
                         return reaction.unified_id === likeUnifiedId && reaction.has_reacted;
