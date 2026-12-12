@@ -71,7 +71,8 @@
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
 
 
-				 <?php $__env->slot('controlOptions', null, []); ?> 
+				<?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('admin.users.manage')): ?>
+                 <?php $__env->slot('controlOptions', null, []); ?> 
 					<?php if (isset($component)) { $__componentOriginal668cc583c7067932f1709d7859acffd8 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal668cc583c7067932f1709d7859acffd8 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.dropdown.dropdown','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -384,6 +385,7 @@
 <?php $component = $__componentOriginal3f00ccaefd3b3202e8ec6f52d3527ea0; ?>
 <?php unset($__componentOriginal3f00ccaefd3b3202e8ec6f52d3527ea0); ?>
 <?php endif; ?>
+                        <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('admin.finance.view')): ?>
 						<?php if (isset($component)) { $__componentOriginal8ebfcb1ab4c7900b3fff763111e17423 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal8ebfcb1ab4c7900b3fff763111e17423 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.dropdown.item','data' => ['tag' => 'a','href' => ''.e(route('admin.users.wallet', $userData->id)).'','itemText' => ''.e(__('admin/dd.user.wallet')).'']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -429,6 +431,7 @@
 <?php $component = $__componentOriginal8ebfcb1ab4c7900b3fff763111e17423; ?>
 <?php unset($__componentOriginal8ebfcb1ab4c7900b3fff763111e17423); ?>
 <?php endif; ?>
+                        <?php endif; ?>
                         <?php if (isset($component)) { $__componentOriginal3f00ccaefd3b3202e8ec6f52d3527ea0 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal3f00ccaefd3b3202e8ec6f52d3527ea0 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.div','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -620,6 +623,7 @@
 <?php unset($__componentOriginal668cc583c7067932f1709d7859acffd8); ?>
 <?php endif; ?>
 				 <?php $__env->endSlot(); ?>
+                <?php endif; ?>
 			 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal2016ae1bcaa40f1629bc761824687796)): ?>
@@ -632,7 +636,7 @@
 <?php endif; ?>
 		</div>
 
-		<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($authorshipRequest): ?>
+		<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($authorshipRequest && me()->can('admin.users.manage')): ?>
 			<div class="mb-6">
 				<div class="mb-6">
 					<div class="p-4 bg-input-pr rounded-2xl">
@@ -701,14 +705,14 @@
 		<div class="mb-4">
 			<?php if (isset($component)) { $__componentOriginal6b435005e039a8c69512775c3a84f37f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal6b435005e039a8c69512775c3a84f37f = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.entity.title','data' => ['title' => ''.e(__('admin/users.about_user')).'','caption' => ''.e(__('table.labels.last_seen')).': '.e($userData->getLastActive()->getFormatted()).'']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.entity.title','data' => ['title' => ''.e(__('admin/users.about_user')).'','caption' => ''.e(__('table.labels.last_seen')).': '.e(($userData->last_active ? $userData->getLastActive()->getFormatted() : '—')).'']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('entity.title'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => ''.e(__('admin/users.about_user')).'','caption' => ''.e(__('table.labels.last_seen')).': '.e($userData->getLastActive()->getFormatted()).'']); ?>
+<?php $component->withAttributes(['title' => ''.e(__('admin/users.about_user')).'','caption' => ''.e(__('table.labels.last_seen')).': '.e(($userData->last_active ? $userData->getLastActive()->getFormatted() : '—')).'']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
  <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
@@ -1048,7 +1052,7 @@
 
 					 <?php $__env->endSlot(); ?>
 					 <?php $__env->slot('labelValue', null, []); ?> 
-						<?php echo e($userData->getLastActive()->getFormatted()); ?>
+						<?php echo e(($userData->last_active ? $userData->getLastActive()->getFormatted() : '—')); ?>
 
 					 <?php $__env->endSlot(); ?>
 				 <?php echo $__env->renderComponent(); ?>
@@ -1324,6 +1328,7 @@
 <?php $component = $__componentOriginal135b358cec0372e6dda692b340923f7a; ?>
 <?php unset($__componentOriginal135b358cec0372e6dda692b340923f7a); ?>
 <?php endif; ?>
+            <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('admin.finance.view')): ?>
 			<?php if (isset($component)) { $__componentOriginal135b358cec0372e6dda692b340923f7a = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal135b358cec0372e6dda692b340923f7a = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.striped-table.row','data' => []] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1341,7 +1346,7 @@
 
 				 <?php $__env->endSlot(); ?>
 				 <?php $__env->slot('labelValue', null, []); ?> 
-					<?php echo e($userData->wallet->balance->getFormattedAmount()); ?>
+					<?php echo e($userData->wallet?->balance->getFormattedAmount() ?? '—'); ?>
 
 				 <?php $__env->endSlot(); ?>
 			 <?php echo $__env->renderComponent(); ?>
@@ -1354,6 +1359,7 @@
 <?php $component = $__componentOriginal135b358cec0372e6dda692b340923f7a; ?>
 <?php unset($__componentOriginal135b358cec0372e6dda692b340923f7a); ?>
 <?php endif; ?>
+            <?php endif; ?>
 		 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginale45412f66d6fff0d35012416c061fcb5)): ?>
@@ -1383,7 +1389,7 @@
 					<?php echo csrf_field(); ?>
 					<h3 class="text-par-m font-semibold mb-1"><?php echo e(__('admin/prompt.block_user.title')); ?></h3>
 					<p class="text-par-n text-lab-sc mb-4"><?php echo e(__('admin/prompt.block_user.description')); ?></p>
-					<textarea name="reason" rows="3" class="w-full bg-input-pr rounded-xl p-3 text-par-n outline-hidden resize-none" placeholder="<?php echo e(__('admin/prompt.block_user.reason_placeholder')); ?>"></textarea>
+					<textarea name="reason" maxlength="255" rows="3" class="w-full bg-input-pr rounded-xl p-3 text-par-n outline-hidden resize-none" placeholder="<?php echo e(__('admin/prompt.block_user.reason_placeholder')); ?>"></textarea>
 					<div class="mt-4 flex items-center justify-end gap-2">
 						<button type="button" x-on:click="blockModalOpen = false" class="cursor-pointer text-par-n text-lab-sc hover:text-lab-pr px-4 py-2 rounded-lg"><?php echo e(__('buttons.cancel')); ?></button>
 						<?php if (isset($component)) { $__componentOriginalf5aedddf2decf4502e7c91ad5f359242 = $component; } ?>

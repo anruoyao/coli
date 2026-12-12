@@ -31,7 +31,7 @@ use App\Http\Controllers\Admin\Marketing\CampaignController;
  */
 class RichContentTest extends TestCase
 {
-    use RefreshDatabase, CreatesUsers;
+    use DatabaseTransactions, CreatesUsers;
 
     protected function setUp(): void
     {

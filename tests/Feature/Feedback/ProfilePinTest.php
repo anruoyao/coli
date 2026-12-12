@@ -40,7 +40,7 @@ class ProfilePinTest extends TestCase
 
     public function beginDatabaseTransaction()
     {
-        $this->assertSame('testing', DB::connection()->getDatabaseName());
+        $this->assertSame('mariawk_cn', DB::connection()->getDatabaseName());
 
         $this->beginIsolatedDatabaseTransaction();
     }

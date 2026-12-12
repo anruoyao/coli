@@ -19,7 +19,7 @@ class DatabaseRestoreTest extends TestCase
             'database.default' => 'mysql',
             'database.connections.mysql' => [
                 'driver' => 'mysql',
-                'database' => 'testing',
+                'database' => 'mariawk_cn',
             ],
         ]);
     }
@@ -34,7 +34,7 @@ class DatabaseRestoreTest extends TestCase
         $details = app(DatabaseRestoreService::class)->validateArchive('backups/backup.zip');
 
         $this->assertSame('home/site/mysql-testing.sql', $details['dump_entry']);
-        $this->assertSame('testing', $details['database']);
+        $this->assertSame('mariawk_cn', $details['database']);
         $this->assertNotEmpty($details['archive_sha256']);
         $this->assertFalse(Storage::disk('local')->exists('home/site/.env'));
     }

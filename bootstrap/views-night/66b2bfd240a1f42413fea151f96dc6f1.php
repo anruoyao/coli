@@ -6,6 +6,9 @@
     <title><?php echo e($seo->title); ?> · <?php echo e(config('app.name')); ?></title>
 
     <meta name="description" content="<?php echo e($seo->description); ?>">
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(!empty($seo->data['keywords'])): ?>
+        <meta name="keywords" content="<?php echo e($seo->data['keywords']); ?>">
+    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
     <link rel="canonical" href="<?php echo e($seo->canonical); ?>">
     <meta name="robots" content="index, follow, max-image-preview:large">
 
@@ -73,6 +76,7 @@
 
             · <a href="<?php echo e(route('document.terms.index')); ?>"><?php echo e(__('links.terms_of_use')); ?></a>
             · <a href="<?php echo e(route('document.privacy.index')); ?>"><?php echo e(__('links.privacy_policy')); ?></a>
+            · <a href="<?php echo e(route('dmca.show')); ?>"><?php echo e(__('compliance.dmca_title')); ?></a>
         </footer>
     </div>
 </body>

@@ -17,7 +17,7 @@ use App\Services\Marketing\CampaignService;
 
 class CampaignServiceTest extends TestCase
 {
-    use RefreshDatabase, CreatesUsers;
+    use DatabaseTransactions, CreatesUsers;
 
     protected function setUp(): void
     {

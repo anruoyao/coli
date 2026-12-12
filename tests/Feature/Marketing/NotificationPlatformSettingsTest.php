@@ -9,7 +9,7 @@ use Tests\Feature\Marketing\Concerns\CreatesUsers;
 
 class NotificationPlatformSettingsTest extends TestCase
 {
-    use RefreshDatabase, CreatesUsers;
+    use DatabaseTransactions, CreatesUsers;
 
     protected function setUp(): void
     {

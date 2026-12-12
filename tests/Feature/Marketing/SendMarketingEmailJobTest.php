@@ -15,7 +15,7 @@ use App\Jobs\Marketing\SendMarketingEmailJob;
 
 class SendMarketingEmailJobTest extends TestCase
 {
-    use RefreshDatabase, CreatesUsers;
+    use DatabaseTransactions, CreatesUsers;
 
     protected function setUp(): void
     {

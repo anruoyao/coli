@@ -43,7 +43,7 @@ class StoryReplyAndPostDeletionTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        $this->assertSame('testing', DB::connection()->getDatabaseName());
+        $this->assertSame('mariawk_cn', DB::connection()->getDatabaseName());
         $this->beginIsolatedDatabaseTransaction();
     }
 

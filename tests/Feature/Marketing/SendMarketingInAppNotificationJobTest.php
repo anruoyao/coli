@@ -12,7 +12,7 @@ use App\Jobs\Marketing\SendMarketingInAppNotificationJob;
 
 class SendMarketingInAppNotificationJobTest extends TestCase
 {
-    use RefreshDatabase, CreatesUsers;
+    use DatabaseTransactions, CreatesUsers;
 
     protected function setUp(): void
     {
