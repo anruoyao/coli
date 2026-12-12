@@ -10,6 +10,7 @@ return [
         App\Settings\AppSettings::class,
         App\Settings\MailSettings::class,
         App\Settings\FFMPegSettings::class,
+        App\Settings\Acquiring\GatewaySettings::class,
         App\Settings\Acquiring\StripeSettings::class,
         App\Settings\Acquiring\PaypalSettings::class,
         App\Settings\Acquiring\YooKassaSettings::class,

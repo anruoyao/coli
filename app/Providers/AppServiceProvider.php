@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(\App\Services\Payment\GatewayManager::class);
         $this->app->singleton(RoundRobinService::class, function () {
             return new RoundRobinService();
         });

@@ -11,9 +11,10 @@ class PaymentProcessService
 {
 	private Payment $paymentData;
 
-	public function fetchPaymentData(string $referenceId): void
+	public function fetchPaymentData(string $referenceId, ?string $method = null): void
 	{
-		$paymentData = Payment::where('reference_id', $referenceId)->first();
+		$paymentData = Payment::where('reference_id', $referenceId)
+			->when($method !== null, fn ($query) => $query->where('payment_method', $method))->first();
 
 		if (! $paymentData) {
 			throw new Exception("Payment with reference ID {$referenceId} not found in the database.");
@@ -22,9 +23,9 @@ class PaymentProcessService
 		$this->paymentData = $paymentData;
 	}
 
-	public function getHandler(string $referenceId): PaymentHandlerInterface
+	public function getHandler(string $referenceId, ?string $method = null): PaymentHandlerInterface
 	{
-		$this->fetchPaymentData($referenceId);
+		$this->fetchPaymentData($referenceId, $method);
 
 		return PaymentHandlerFactory::make($this->paymentData);
 	}

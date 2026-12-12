@@ -2,6 +2,7 @@
 
 @section('pageContent')
     <x-page-title titleText=" {{ __('admin/payments.index_title') }}"></x-page-title>
+    @include('admin::payments.intents.navigation')
 
 	<x-table.table>
 		<x-table.thead>
