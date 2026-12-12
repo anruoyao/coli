@@ -158,3 +158,11 @@ Route::prefix('ai')->middleware(['auth:sanctum', 'throttle:api.ai', 'abuse.guard
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
 
 Route::prefix('v1')->middleware(['throttle:api.cosplay', 'abuse.guard'])->group(base_path('routes/api/cosplay.php'));
+
+Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet', 'abuse.guard'])
+    ->controller(App\Http\Controllers\Api\User\Payments\PaymentIntentController::class)->group(function () {
+        Route::post('/intents', 'store');
+        Route::get('/intents/{uuid}', 'show')->whereUuid('uuid');
+        Route::post('/intents/{uuid}/cancel', 'cancel')->whereUuid('uuid');
+        Route::get('/methods', 'methods');
+    });

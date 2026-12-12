@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Payment\Callback;
 
+use App\Enums\Payment\IntentStatus;
+use App\Models\PaymentIntent;
+use App\Services\Payment\Drivers\PayPalDriver;
+use App\Services\Payment\GatewayManager;
 use Throwable;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -13,7 +17,23 @@ class PaypalCallbackController extends Controller
     public function handleSuccess(Request $request)
     {
         try {
-            $referenceId = $request->get('token');
+            $referenceId = $request->query('token');
+            if (! is_string($referenceId) || $referenceId === '') {
+                return redirect()->route('user.desktop.index');
+            }
+
+            $intent = PaymentIntent::where('gateway', 'paypal')->where('reference', $referenceId)->first();
+            if ($intent !== null) {
+                if ($intent->status === IntentStatus::Pending && $intent->expires_at->isFuture()) {
+                    $driver = app(GatewayManager::class)->driver('paypal');
+                    if ($driver instanceof PayPalDriver) {
+                        $driver->captureIntent($referenceId);
+                    }
+                }
+
+                return redirect()->route('user.desktop.index');
+            }
+
             $paymentCaptureService = new PaymentCaptureService('paypal');
             $isCaptured = $paymentCaptureService->capturePayment($referenceId);
 
@@ -24,7 +44,9 @@ class PaypalCallbackController extends Controller
                 
             return redirect()->route('user.desktop.index');
         } catch (Throwable $th) {
-            dd($th);
+            payment_log($th->getMessage());
+
+            return redirect()->route('user.desktop.index');
         }
     }
 
