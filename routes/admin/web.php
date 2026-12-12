@@ -40,6 +40,18 @@ Route::prefix('dmca')->group(base_path('routes/admin/dmca.php'));
 
 Route::prefix('reports')->middleware('can:admin.moderation.view')->group(base_path('routes/admin/reports/web.php'));
 
+Route::prefix('appeals')->name('admin.appeals.')->controller(App\Http\Controllers\Admin\Appeals\AppealTicketController::class)->group(function () {
+    Route::middleware('can:admin.moderation.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{uuid}', 'show')->whereUuid('uuid')->name('show');
+    });
+    Route::middleware('can:admin.moderation.decide')->group(function () {
+        Route::post('/{uuid}/assign', 'assign')->whereUuid('uuid')->name('assign');
+        Route::post('/{uuid}/messages', 'reply')->whereUuid('uuid')->name('reply');
+        Route::post('/{uuid}/close', 'close')->whereUuid('uuid')->name('close');
+    });
+});
+
 Route::prefix('lang')->group(base_path('routes/admin/lang/web.php'));
 
 Route::prefix('currency')->group(base_path('routes/admin/currency/web.php'));
