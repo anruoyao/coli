@@ -1,12 +1,8 @@
 <template>
-    <div class="mb-8">
-        <PageTitle v-bind:hasBack="true" v-bind:titleText="$t('settings.your_account')"></PageTitle>
-    </div>
-    <div v-if="! state.isLoading" class="block">
-        <div class="mb-8">
-            <h6 class="text-par-m text-lab-sc" v-html="$t('settings.forms.account_settings.page_desc')"></h6>
-        </div>
-        <form v-on:submit.prevent="submitForm">
+    <SettingsHeading :title="$t('settings.your_account')" back="home_index" />
+    <div v-if="!state.isLoading">
+        <p class="settings-intro" v-html="$t('settings.forms.account_settings.page_desc')"></p>
+        <form class="settings-account-form" @submit.prevent="submitForm">
             <div class="mb-6">
                 <TextInput
                     v-model.trim="formData.username"
@@ -63,7 +59,7 @@
                     </template>
                 </TextInput>
             </div>
-            <div class="mb-6">
+            <div class="settings-account-wide">
                 <TextInput
                     v-model.trim="formData.bio"
                     v-bind:textLength="validationRules.bio.max"
@@ -76,7 +72,7 @@
                     </template>
                 </TextInput>
             </div>
-            <div class="mb-6">
+            <div class="settings-account-wide">
                 <TextInput
                     v-model.trim="formData.website"
                     v-bind:textLength="validationRules.website.max"
@@ -90,7 +86,7 @@
                     </template>
                 </TextInput>
             </div>
-            <div class="mb-10">
+            <div class="settings-account-wide">
                 <RadioInput
                     v-model="formData.gender"
                     v-bind:options="userGenderOptions"
@@ -102,7 +98,7 @@
                 </RadioInput>
             </div>
     
-            <div class="block mb-16">
+            <div class="settings-account-wide">
                 <PrimaryPillButton
                     v-bind:loading="state.isSubmitting"
                 buttonType="submit" v-bind:buttonText="$t('labels.save_changes')"></PrimaryPillButton>
@@ -117,11 +113,12 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, ref, reactive, onMounted } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
 
-    import PageTitle from '@D/components/layout/PageTitle.vue';
+    import SettingsHeading from '@/kernel/vue/components/settings/SettingsHeading.vue';
     import TextInput from '@D/components/forms/TextInput.vue';
     import RadioInput from '@D/components/forms/RadioInput.vue';
     import PrimaryPillButton from '@D/components/inter-ui/buttons/PrimaryPillButton.vue';
@@ -181,10 +178,10 @@
                             authStore.setProperty('last_name', formData.value.last_name);
                             authStore.setProperty('username', formData.value.username);
 
-                            toastSuccess(__t('toast.forms.changes_saved'));
+                            settingsFeedback.success(__t('toast.forms.changes_saved'));
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
 
                                 if(error.response.data.errors) {
                                     Object.keys(error.response.data.errors).forEach((key) => {
@@ -203,7 +200,7 @@
             RadioInput: RadioInput,
             PrimaryPillButton: PrimaryPillButton,
             TextInput: TextInput,
-            PageTitle: PageTitle
+            SettingsHeading
         }
     });
 </script>

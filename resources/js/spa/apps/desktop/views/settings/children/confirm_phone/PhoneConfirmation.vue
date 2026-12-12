@@ -35,6 +35,7 @@
 
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, onMounted, reactive } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { useRouter } from 'vue-router';
@@ -107,7 +108,7 @@
 
                         await colibriAPI().userSettings().sendTo('phone/update/resend').then((response) => {
 
-                            toastSuccess(__t('toast.confirmation_code_resent'));
+                            settingsFeedback.success(__t('toast.confirmation_code_resent'));
 
                             state.timeExpired = false;
                             state.expireSeconds = response.data.data.time_left;
@@ -115,7 +116,7 @@
 
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
                             }
                         });
 
@@ -127,7 +128,7 @@
                         state.isSubmitting = true;
                         
                         await colibriAPI().userSettings().with(formData).sendTo('phone/update/confirm').then((response) => {
-                            toastSuccess(__t('toast.phone_updated'));
+                            settingsFeedback.success(__t('toast.phone_updated'));
                             
                             authStore.setProperty('phone', response.data.data.phone);
 
@@ -136,7 +137,7 @@
                             });
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
 
                                 state.isSubmitting = false;
                             }

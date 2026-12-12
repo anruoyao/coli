@@ -131,6 +131,13 @@ const Router = createRouter({
             ]
 		},
         {
+            path: '/notifications',
+            component: () => import('@M/components/notifications/native/NotificationsModal.vue'),
+            props: { standalone: true },
+            meta: { layout: Layouts.MAIN, auth: true, hideHeader: true, hideNavbar: true },
+            name: 'notifications_index',
+        },
+        {
 			path: '/settings',
 			component: function() {
                 return import('@M/views/settings/SettingsIndex.vue');
@@ -188,6 +195,16 @@ const Router = createRouter({
                         return import('@M/views/settings/children/email_notifications/EmailNotifications.vue');
                     },
                     name: 'settings_email_notifications'
+                },
+                {
+                    path: 'privacy',
+                    component: () => import('@D/views/settings/children/account_privacy/AccountPrivacy.vue'),
+                    name: 'settings_privacy'
+                },
+                {
+                    path: 'sessions',
+                    component: () => import('@D/views/settings/children/sessions/SessionsSettings.vue'),
+                    name: 'settings_sessions'
                 },
                 {
                     path: 'content',

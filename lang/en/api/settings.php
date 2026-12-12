@@ -1,6 +1,8 @@
 <?php
 
 return [
+	'confirm_delete_account' => 'Your account deletion request will be submitted with the password and message you entered.',
+	'hide_sensitive' => 'Hide sensitive content',
 	'settings_and_privacy' => 'Settings and privacy',
 	'your_account' => 'Your account',
 	'account_credentials' => 'Account credentials',

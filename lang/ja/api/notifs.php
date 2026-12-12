@@ -1,6 +1,14 @@
 <?php
 
 return [
+	'following' => 'フォロー',
+	'system' => 'システム',
+	'unread' => '未読',
+	'unread_count' => '未読 {count} 件',
+	'delete' => '削除',
+	'show_actions' => '操作を表示',
+	'hide_actions' => '操作を隠す',
+	'open_center' => '通知センターを開く',
 	'push_enable' => 'ブラウザー通知を有効にする',
 	'push_disable' => 'ブラウザー通知を無効にする',
 	'push_unsupported' => 'このブラウザーではプッシュ通知を利用できません。',

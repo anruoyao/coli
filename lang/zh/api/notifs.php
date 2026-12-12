@@ -1,6 +1,14 @@
 <?php
 
 return [
+	'following' => '关注',
+	'system' => '系统',
+	'unread' => '未读',
+	'unread_count' => '{count} 条未读',
+	'delete' => '删除',
+	'show_actions' => '显示操作',
+	'hide_actions' => '收起操作',
+	'open_center' => '打开通知中心',
 	'push_enable' => '开启浏览器通知',
 	'push_disable' => '关闭浏览器通知',
 	'push_unsupported' => '此浏览器不支持推送通知。',

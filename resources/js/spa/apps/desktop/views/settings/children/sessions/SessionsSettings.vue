@@ -1,7 +1,5 @@
 <template>
-    <div class="mb-8">
-        <PageTitle v-bind:hasBack="true" v-bind:titleText="$t('settings.active_sessions')"></PageTitle>
-    </div>
+    <SettingsHeading :title="$t('settings.active_sessions')" />
     <div v-if="! state.isLoading" class="block">
         <div class="mb-8">
             <h6 class="text-par-m text-lab-sc">
@@ -30,7 +28,7 @@
                 </div>
 
                 <div class="mb-4" v-if="sessionsList.length > 1">
-                    <button v-on:click="terminateOtherSessions" type="button" class="flex w-full items-center border-b border-b-fill-pr pb-4 overflow-hidden">
+                    <button @click="confirmOpen = true" type="button" class="flex w-full items-center border-b border-b-fill-pr pb-4 overflow-hidden">
                         <div class="size-normal-avatar shrink-0 rounded-full overflow-hidden flex justify-center items-center bg-fill-tr">
                             <SvgIcon type="solid" name="log-out-01" classes="size-icon-small text-red-900"></SvgIcon>
                         </div>
@@ -55,13 +53,17 @@
             <PrimarySpinAnimation></PrimarySpinAnimation>
         </div>
     </div>
+    <SettingsDangerDialog v-model="confirmOpen" :title="$t('settings.forms.active_sessions.terminate_other_sessions')"
+        :description="$t('settings.forms.active_sessions.terminate_other_sessions_helper')" @confirm="terminateOtherSessions" />
 </template>
 
 <script>
     import { defineComponent, reactive, onMounted, ref, computed } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
-    import PageTitle from '@D/components/layout/PageTitle.vue';
+    import SettingsHeading from '@/kernel/vue/components/settings/SettingsHeading.vue';
+    import SettingsDangerDialog from '@/kernel/vue/components/settings/SettingsDangerDialog.vue';
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import SessionItem from '@D/views/settings/children/sessions/parts/SessionItem.vue';
 
     export default defineComponent({
@@ -71,6 +73,7 @@
             });
 
             const sessionsList = ref([]);
+            const confirmOpen = ref(false);
 
             const fetchUserSessions = async () => {
                 state.isLoading = true;
@@ -87,7 +90,8 @@
             });
 
             return {
-                state: state,
+                state,
+                confirmOpen,
                 sessionsList: sessionsList,
                 currentSession: computed(() => {
                     return sessionsList.value.find((session) => {
@@ -97,19 +101,21 @@
                 terminateOtherSessions: async () => {
                     state.isLoading = true;
 
-                    await colibriAPI().userSettings().delete('sessions/terminate/other').then((response) => {
-                        fetchUserSessions();
-                    }).catch((error) => {
-                        if (error.response) {
-                        }
-                    });
-
-                    state.isLoading = false;
+                    try {
+                        await colibriAPI().userSettings().delete('sessions/terminate/other');
+                        settingsFeedback.success();
+                        await fetchUserSessions();
+                    } catch (error) {
+                        settingsFeedback.error(error.response?.data?.message);
+                    } finally {
+                        state.isLoading = false;
+                    }
                 }
             }
         },
         components: {
-            PageTitle: PageTitle,
+            SettingsHeading,
+            SettingsDangerDialog,
             SessionItem: SessionItem
         }
     });

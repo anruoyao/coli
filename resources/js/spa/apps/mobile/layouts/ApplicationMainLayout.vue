@@ -17,7 +17,7 @@
 </template>
 
 <script>
-	import { defineComponent, computed, onMounted, onUnmounted } from 'vue';
+	import { defineComponent, computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
 	import { useRouter, useRoute } from 'vue-router';
 	import { useNotificationsStore } from '@M/store/notifications/notifications.store.js';
 	import BRD from '@/kernel/websockets/brd/index.js';
@@ -31,7 +31,6 @@
 	import LightboxPlayer from '@M/components/lightbox/LightboxPlayer.vue';
 	import ConfirmationModal from '@M/components/general/modals/prompt/ConfirmationModal.vue';
 	import ReportModal from '@M/components/reports/ReportModal.vue';
-	import NotificationsModal from '@M/components/notifications/native/NotificationsModal.vue';
 
 
 	export default defineComponent({
@@ -111,7 +110,7 @@
 			LightboxPlayer: LightboxPlayer,
 			ConfirmationModal: ConfirmationModal,
 			ReportModal: ReportModal,
-			NotificationsModal: NotificationsModal
+			NotificationsModal: defineAsyncComponent(() => import('@M/components/notifications/native/NotificationsModal.vue'))
 		}
 	});
 </script>

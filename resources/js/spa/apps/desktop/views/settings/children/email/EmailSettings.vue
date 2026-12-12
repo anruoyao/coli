@@ -42,6 +42,7 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, reactive, ref, onMounted, computed, watch } from 'vue';
 
     import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -103,11 +104,11 @@
                                 });
                             }
                             else{
-                                toastSuccess(__t('toast.forms.changes_saved'));
+                                settingsFeedback.success(__t('toast.forms.changes_saved'));
                             }
                         }).catch((error) => {
                             if (error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
     
                                 if(error.response.data.errors) {
                                     Object.keys(error.response.data.errors).forEach((key) => {

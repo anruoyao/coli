@@ -1,19 +1,20 @@
 <template>
-    <div class="hover:bg-fill-fv smoothing px-4 py-4 overflow-hidden">
+    <div class="notification-item">
         <div class="flex">
-            <div v-if="isMarketing" class="shrink-0">
+            <div v-if="isMarketing && notificationData.actor?.avatar_url" class="shrink-0">
                 <div class="size-small-avatar rounded-xl bg-filled overflow-hidden flex-center">
-                    <img class="size-full object-cover" v-bind:src="notificationData.actor.avatar_url" alt="Platform">
+                    <img class="size-full object-cover" v-bind:src="notificationData.actor?.avatar_url" alt="">
                 </div>
             </div>
             <div v-else class="shrink-0 size-small-avatar relative">
-                <AvatarSmall v-bind:avatarSrc="notificationData.actor.avatar_url"></AvatarSmall>
-                <span v-if="! notificationData.is_read" class="absolute border-2 border-bg-pr bottom-0 right-0 size-3 rounded-full bg-red-900 inline-block"></span>
+                <AvatarSmall v-if="notificationData.actor?.avatar_url" :avatar-src="notificationData.actor.avatar_url" />
+                <span v-else class="notification-avatar-fallback" aria-hidden="true"></span>
+                <span v-if="! notificationData.is_read" class="absolute border-2 border-bg-pr bottom-0 right-0 size-3 rounded-full bg-brand-900 inline-block" role="img" :aria-label="$t('notifs.unread')"></span>
             </div>
             <div class="flex-1 ml-2 leading-none">
                 <template v-if="isMarketing">
                     <div v-if="marketingBannerUrl" class="block mb-2 overflow-hidden rounded-xl">
-                        <img v-bind:src="marketingBannerUrl" alt="Banner" class="w-full max-h-48 object-cover smoothing">
+                        <img v-bind:src="marketingBannerUrl" alt="" class="w-full max-h-48 object-cover smoothing">
                     </div>
                     <div class="block">
                         <span v-bind:class="[marketingTitleSize, marketingTitleWeight]" class="text-lab-pr mr-1 leading-tight inline-block">
@@ -27,8 +28,8 @@
                         {{ notificationData.entity.content }}
                     </p>
                     <div v-if="marketingPosts.length" class="mt-2 space-y-1.5">
-                        <div v-for="post in marketingPosts" v-bind:key="post.hash_id" v-on:click="handlePostRouting(post)"
-                             class="flex items-center gap-2 bg-filled rounded-xl p-2 cursor-pointer active:bg-fill-fv smoothing">
+                        <button type="button" v-for="post in marketingPosts" v-bind:key="post.hash_id" v-on:click="handlePostRouting(post)"
+                             class="flex w-full text-start items-center gap-2 bg-filled rounded-xl p-2 cursor-pointer active:bg-fill-fv smoothing">
                             <div v-if="post.cover_url" class="shrink-0 size-11 rounded-lg overflow-hidden">
                                 <img v-bind:src="post.cover_url" alt="" class="size-full object-cover">
                             </div>
@@ -38,28 +39,29 @@
                                     {{ post.author_name }} · {{ post.reactions_count }} {{ $t('notifs.marketing_reactions') }} · {{ post.comments_count }} {{ $t('notifs.marketing_comments') }}
                                 </p>
                             </div>
-                        </div>
+                        </button>
                     </div>
-                    <a v-if="notificationData.metadata.destination_url" v-bind:href="notificationData.metadata.destination_url"
+                    <a v-if="metadata.destination_url" v-bind:href="metadata.destination_url"
                        target="_blank" rel="noopener"
-                       class="text-par-s font-medium text-brand-900 block mt-2">
+                       class="notification-item-link text-par-s font-medium text-brand-900 mt-2">
                         {{ $t('notifs.view_details') }}
                     </a>
                 </template>
                 <template v-else>
                     <div class="block">
                         <span class="font-semibold text-par-m text-lab-pr mr-1">
-                            {{ notificationData.actor.name }}<template v-if="notificationData.actor.verified">&nbsp;<VerificationBadge size="xs"></VerificationBadge></template>
+                            {{ notificationData.actor?.name }}<template v-if="notificationData.actor?.verified">&nbsp;<VerificationBadge size="xs"></VerificationBadge></template>
                         </span>
-                        <span v-on:click="handleRouting" class="text-par-m text-lab-sc leading-5 cursor-pointer hover:text-lab-pr">
+                        <component :is="notificationRoute ? 'button' : 'span'" :type="notificationRoute ? 'button' : undefined"
+                            @click="handleRouting" class="notification-item-link text-par-m text-lab-sc leading-5">
                             {{ notificationData.message }}<template v-if="notificationData.entity.content">
                                 - <span class="font-normal">&quot;{{ notificationData.entity.content }}&quot;</span>
 
-                                <span v-if="isReaction" v-on:click="handleRouting" class="ml-2 align-middle cursor-pointer overflow-hidden inline-block">
-                                    <img class="size-4" v-bind:src="notificationData.metadata.reaction_image_url" alt="Emoji">
+                                <span v-if="isReaction && metadata.reaction_image_url" class="ml-2 align-middle overflow-hidden inline-block">
+                                    <img class="size-4" v-bind:src="metadata.reaction_image_url" alt="">
                                 </span>
                             </template>
-                        </span>
+                        </component>
                     </div>
                 </template>
                 <div class="block">
@@ -67,9 +69,9 @@
                 </div>
             </div>
             <div v-if="! isMarketing && hasPreviewImage" class="shrink-0 ml-4">
-                <div v-on:click="handleRouting" class="size-11 overflow-hidden rounded-md cursor-pointer">
-                    <img class="size-full object-cover smoothing hover:scale-110" v-bind:src="notificationData.entity.preview_lqip_base64" alt="Image">
-                </div>
+                <button v-if="notificationRoute" type="button" @click="handleRouting" :aria-label="$t('labels.view')" class="size-11 overflow-hidden rounded-md cursor-pointer">
+                    <img class="size-full object-cover smoothing hover:scale-110" v-bind:src="notificationData.entity.preview_lqip_base64" alt="">
+                </button>
             </div>
             <div v-else-if="! isMarketing && isViewable" class="shrink-0 ml-4">
                 <PrimaryPillButton v-on:click="handleRouting" v-bind:buttonText="$t('labels.view')" buttonSize="md"></PrimaryPillButton>
@@ -137,7 +139,7 @@
                         }
                     }
                 }
-                else if(['user.followed-requested', 'account-linked', 'user.followed', 'user.follow-accepted'].includes(props.notificationData.type)) {
+                else if(['user.followed-requested', 'account-linked', 'important.account-linked', 'user.followed', 'user.follow-accepted'].includes(props.notificationData.type)) {
                     return {
                         name: 'profile_index',
                         params: {
@@ -151,7 +153,7 @@
                     }
                 }
 
-                return '#';
+                return null;
             });
 
             const metadata = computed(() => {
@@ -163,8 +165,9 @@
             });
             
             return {
+                notificationRoute,
                 handleRouting: () => {
-                    context.emit('route', notificationRoute.value);
+                    if (notificationRoute.value) context.emit('route', notificationRoute.value);
                 },
                 metadata: metadata,
                 isMarketing: computed(() => {

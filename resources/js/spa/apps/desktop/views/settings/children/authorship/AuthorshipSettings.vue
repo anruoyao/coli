@@ -62,6 +62,7 @@
 </template>
 
 <script>
+    import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
     import { defineComponent, computed, ref, reactive, onMounted } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -105,10 +106,10 @@
                         await colibriAPI().userSettings().sendTo('authorship/request').then((response) => {
                             requestData.value.status = 'pending';
 
-                            toastSuccess(__t('toast.authorship.request_sent'));
+                            settingsFeedback.success(__t('toast.authorship.request_sent'));
                         }).catch((error) => {
                             if(error.response) {
-                                toastError(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
                             }
                         });
 

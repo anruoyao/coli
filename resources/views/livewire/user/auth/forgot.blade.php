@@ -1,31 +1,16 @@
 <div>
-    <form method="POST" wire:submit.prevent="submitForm">
-        <div class="mb-6">
-            <x-auth.parts.form-header title="{{ __('auth.restore_access')}}">
-                <x-slot:icon>
-                    <x-ui-icon name="lock-unlocked-02" type="line"></x-ui-icon>
-                </x-slot:icon>
-                <x-slot:caption>
-                    {{ __('auth.restore_access_helper', ['app_name' => config('app.name')]) }}
-                </x-slot:caption>
-            </x-auth.parts.form-header>
-        </div>
+    <x-account.heading :title="__('auth.restore_access')"
+        :description="__('auth.restore_access_helper', ['app_name' => config('app.name')])" />
 
-        <div class="block">
-            <div class="mb-3">
-                <x-form.text-input
-                    name="emailAddress"
-                    type="email"
-                    wire:model.trim="emailAddress"
-                placeholder="{{ __('auth.enter_email') }}"></x-form.text-input>
-            </div>
-            <div class="mb-6">
-                <x-ui.buttons.pill width="w-full" wire:loading.attr="disabled" type="submit" btnText="{{ __('labels.continue') }}"></x-ui.buttons.pill>
-                <a href="{{ route('user.auth.index') }}" class="block">
-                    <x-ui.buttons.pill width="w-full" variant="link" btnText="{{ __('auth.back_to_login') }}"></x-ui.buttons.pill>
-                </a>
-            </div>
-            @include('livewire.user.auth.parts.agreement')
-        </div>
+    <form class="account-form" method="POST" wire:submit.prevent="submitForm" data-account-live-form>
+        <x-account.field id="recovery-email" name="emailAddress" type="email" wire:model.trim="emailAddress"
+            :label="__('auth.email')" :value="$emailAddress ?? ''" autocomplete="email" />
+        <x-account.submit wire:loading.attr="disabled" wire:target="submitForm">{{ __('labels.continue') }}</x-account.submit>
     </form>
+
+    <div class="account-auth-links">
+        <a href="{{ route('user.auth.index') }}">{{ __('auth.back_to_login') }}</a>
+    </div>
+
+    @include('livewire.user.auth.parts.agreement', ['accountRedesign' => true])
 </div>
