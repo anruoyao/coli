@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'events' => [
+        'approved' => 'Your entry “:entry” was accepted for :contest.',
+        'rejected' => 'Your entry “:entry” was rejected for :contest.',
+        'awarded' => 'Your entry “:entry” placed #:rank in :contest.',
+    ],
+
 	'subjects' => [
 		'post_reacted' => 'New reaction on your post.',
 		'comment_reacted' => 'New reaction on your comment.',

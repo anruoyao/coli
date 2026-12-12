@@ -20,6 +20,8 @@ Route::prefix('posts')->middleware('can:admin.posts.manage')->group(base_path('r
 
 Route::prefix('tags')->middleware('can:admin.tags.manage')->group(base_path('routes/admin/tags/web.php'));
 
+Route::prefix('events')->middleware('can:admin.events.manage')->group(base_path('routes/admin/events.php'));
+
 Route::prefix('collections')->middleware('can:admin.collections.manage')->group(base_path('routes/admin/collections/web.php'));
 
 Route::prefix('ads')->group(base_path('routes/admin/ads/web.php'));

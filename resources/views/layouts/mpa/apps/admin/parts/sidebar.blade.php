@@ -101,6 +101,11 @@
             text="{{ __('admin/sidebar.collections') }}"/>
             @endcan
 
+            @can('admin.events.manage')
+            <x-sidebar.navlist-item :href="route('admin.events.index')" iconName="library" iconType="solar"
+                :current="route_is('admin.events.*')" :text="__('events.heading')" />
+            @endcan
+
             @can('admin.tags.manage')
             <x-sidebar.navlist-item :href="route('admin.tags.index')" iconName="library" iconType="solar"
                 :current="route_is('admin.tags.*')" :text="__('admin/tags.title')" />

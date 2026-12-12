@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'events' => [
+        'approved' => '「:entry」が「:contest」の審査を通過しました。',
+        'rejected' => '「:entry」は「:contest」の審査を通過しませんでした。',
+        'awarded' => '「:entry」は「:contest」で第 :rank 位を獲得しました。',
+    ],
+
 	'subjects' => [
 		'post_reacted' => 'あなたの投稿に新しいリアクションがあります。',
 		'comment_reacted' => 'あなたのコメントに新しいリアクションがあります。',
