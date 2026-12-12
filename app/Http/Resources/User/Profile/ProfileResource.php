@@ -52,6 +52,7 @@ class ProfileResource extends JsonResource
             'gender' => ($hideContent) ? null : $this->gender,
             'website' => ($hideContent) ? null : $this->website,
             'verified' => $this->verified,
+            'membership_badge' => auth_check() && \App\Models\Membership::where('user_id', $this->id)->whereIn('status', ['active', 'canceled'])->where('current_period_end', '>', now())->exists(),
             'publications_count' => ($hideContent) ? null : [
                 'raw' => $this->publications_count,
                 'formatted' => Num::abbreviate($this->publications_count)

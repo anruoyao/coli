@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Database\Configs\Table;
 use App\Enums\Collection\CollectionStatus;
 use App\Enums\Collection\CollectionVisibility;
+use App\Enums\Creator\MembershipStatus;
 use App\Enums\Media\MediaStatus;
 use App\Enums\Media\MediaType;
 use App\Enums\Media\MediaVisibility;
@@ -140,6 +141,16 @@ class Collection extends Model
                                 ->orWhere(function (Builder $query) use ($viewer) {
                                     $query->where('visibility', CollectionVisibility::PAID)
                                         ->followedBy($viewer);
+                                })
+                                ->orWhere(function (Builder $query) use ($viewer) {
+                                    $query->where('visibility', CollectionVisibility::MEMBERS_ONLY)
+                                        ->whereExists(function ($membership) use ($viewer) {
+                                            $membership->selectRaw('1')->from('memberships')
+                                                ->whereColumn('memberships.creator_id', 'collections.user_id')
+                                                ->where('memberships.user_id', $viewer->id)
+                                                ->whereIn('memberships.status', [MembershipStatus::ACTIVE->value, MembershipStatus::CANCELED->value])
+                                                ->where('memberships.current_period_end', '>', now());
+                                        });
                                 });
                         });
                 });

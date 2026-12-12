@@ -132,6 +132,21 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->hasMany(Collection::class, 'user_id', 'id');
     }
 
+    public function membershipPlans()
+    {
+        return $this->hasMany(MembershipPlan::class, 'user_id', 'id');
+    }
+
+    public function memberships()
+    {
+        return $this->hasMany(Membership::class, 'user_id', 'id');
+    }
+
+    public function creatorMemberships()
+    {
+        return $this->hasMany(Membership::class, 'creator_id', 'id');
+    }
+
     public function followedTags()
     {
         return $this->belongsToMany(Tag::class, Table::TAG_FOLLOWS)->using(TagFollow::class)->withTimestamps();
