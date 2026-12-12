@@ -108,7 +108,7 @@
                             <div class="feed-reaction-picker shrink-0 relative leading-zero">
                                 <PrimaryIconButton class="feed-reaction-trigger" iconSize="icon-normal" :aria-label="$t('dd.add_reaction')" v-on:click.stop="openReactionsPicker" iconName="face-smile" iconType="line"></PrimaryIconButton>
                                 <PrimaryTransition v-if="state.isReactionPickerOpen">
-                                    <div class="absolute left-0 bottom-8 origin-top-left z-20">
+                                    <div class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
                                         <ReactionsPicker
                                             v-on:add="addReaction"
                                         v-outside-click="closeReactionsPicker"></ReactionsPicker>
@@ -123,9 +123,9 @@
                             </RouterLink>
                             <PrimaryIconButton v-else disabled :aria-label="$t('labels.comments')" iconSize="icon-normal" iconName="message-circle-02" iconType="line" />
                             <div class="feed-share shrink-0 leading-zero relative">
-                                <PrimaryIconButton :aria-label="$t('dd.post.share')" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
+                                <PrimaryIconButton :aria-label="$t('dd.post.share')" :aria-expanded="state.isSharePostOpen" v-on:click.stop="sharePost" iconSize="icon-normal" iconName="share-06" iconType="line"></PrimaryIconButton>
 								<PrimaryTransition v-if="state.isSharePostOpen">
-									<div class="absolute left-0 bottom-8 origin-top-left z-20">
+									<div class="post-popover absolute left-0 bottom-8 origin-top-left z-20">
 										<PublicationShare v-outside-click="cancelSharePost" v-on:click.stop="cancelSharePost" v-bind:postLink="postLink"></PublicationShare>
 									</div>
 								</PrimaryTransition>
@@ -168,7 +168,7 @@
                     <DropdownButton :aria-label="$t('pages.post_actions')" :aria-expanded="state.isMenuOpen" v-on:click.stop="toggleMenu"></DropdownButton>
                 </div>
 
-                <div class="absolute top-full right-0 z-50" v-if="state.isMenuOpen">
+                <div class="post-popover absolute top-full right-0 z-50" v-if="state.isMenuOpen">
                     <DropdownMenu v-outside-click="toggleMenu" v-on:click="toggleMenu">
                         <DropdownReactions v-on:add="addReaction"></DropdownReactions>
                         <DropdownMenuItem v-on:click="openReactionsPicker" iconName="heart-rounded" v-bind:textLabel="$t('dd.add_reaction')"></DropdownMenuItem>

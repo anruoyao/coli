@@ -446,9 +446,27 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         &.night-page--desktop .ios-post-author { min-height: 44px; padding-left: 48px; }
     }
     .night-publication button { min-height: 44px; min-width: 44px; }
-    .feed-more .popup-background-sc { max-width: calc(100vw - 32px); max-height: calc(100dvh - 144px); overflow-y: auto; }
-    .feed-share > .absolute { left: 50%; translate: -50% 0; width: min(320px, 100vw - 32px); }
-    .feed-share .popup-card .w-80 { width: 100%; }
+    .post-popover {
+        width: min(320px, 100vw - 32px);
+        max-height: calc(100dvh - 144px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--ds-border);
+        border-radius: 8px;
+        background: var(--ds-surface);
+    }
+    .post-popover :is(.w-80, .popup-card, .popup-background-sc) { width: 100%; box-shadow: none; border: 0; border-radius: 0; }
+    @media (min-width: 640px) {
+        .feed-share > .post-popover { left: 50%; translate: -50% 0; }
+    }
+    @media (max-width: 639px) {
+        .post-popover {
+            position: fixed;
+            inset: auto 16px calc(72px + env(safe-area-inset-bottom));
+            margin-inline: auto;
+            z-index: 60;
+        }
+    }
     .ios-post-caption, .ios-post-caption :is(.text-par-m, .markdown-text, p) {
         font: 400 15px/20px var(--ds-font-sans);
         color: var(--ds-text-primary);
@@ -488,10 +506,14 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .ios-post-views { margin: 0; display: grid; place-items: center; }
     .ios-post-views > div { max-width: 100%; min-width: 0; }
     .ios-post-views :is(svg, span) { color: var(--ds-text-secondary); }
-    .ios-post-actions :is(.ios-icon-button, button) { background: transparent; border: none; color: var(--ds-text-secondary); }
-    .ios-post-actions :is(button, a):is(:hover, [aria-pressed="true"]) { color: var(--ds-accent); }
-    .ios-post-actions :is(button, a):active { transform: scale(.98); }
-    .ios-post-actions svg { flex: none; width: 18px; height: 18px; }
+    .ios-post-actions > :is(a, button), .ios-post-actions > div > button {
+        background: transparent;
+        border: none;
+        color: var(--ds-text-secondary);
+        &:is(:hover, [aria-pressed="true"]) { color: var(--ds-accent); }
+        &:active { transform: scale(.98); }
+    }
+    .ios-post-actions svg:not(.post-popover svg) { flex: none; width: 18px; height: 18px; }
     .ios-post-actions :is(.feed-count, .text-sm, .font-mono) {
         font: 400 13px/18px var(--ds-font-sans);
         font-variant-numeric: tabular-nums;
