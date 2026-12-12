@@ -8,7 +8,7 @@ function editor() {
         draftPost: { content: '' },
         preservedPostData: {},
         cosplay: undefined,
-        marks: { isSensitive: false, isAiGenerated: false },
+        marks: { contentRating: 'general', isAiGenerated: false },
         mentionName: null,
         quotePostId: null
     });
@@ -29,7 +29,7 @@ test('saved text, cosplay and marks restore for the same account and clear after
     const original = editor();
     original.draftPost.content = 'Work in progress';
     original.cosplay = { character_id: 12, credits: [{ role: 'photographer', name: 'Creator' }] };
-    original.marks.isSensitive = true;
+    original.marks.contentRating = 'nsfw';
     const draft = useEditorDraft(original, author);
     draft.saveDraft();
     assert.equal(draft.draftStatus.value, 'pages.draft_saved');
@@ -40,7 +40,7 @@ test('saved text, cosplay and marks restore for the same account and clear after
     assert.equal(restored.draftPost.content, 'Work in progress');
     assert.equal(restored.preservedPostData.content, 'Work in progress');
     assert.equal(restored.cosplay.character_id, 12);
-    assert.equal(restored.marks.isSensitive, true);
+    assert.equal(restored.marks.contentRating, 'nsfw');
     assert.equal(restoredDraft.draftStatus.value, 'pages.draft_restored');
     restoredDraft.clearDraft();
     assert.equal(localStorage.getItem('mariawk:post-draft:1'), null);
