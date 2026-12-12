@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Related reports" />
+    <x-admin.title titleText="Related reports" />
     <x-content width="w-full">
         <p class="mb-4 text-lab-sc">{{ ucfirst($kind) }} #{{ $id }} · <a class="text-brand-900 underline" href="{{ route('admin.moderation.index') }}">Back to moderation</a></p>
         <div class="overflow-x-auto"><table class="admin-ops-table">
@@ -12,6 +12,6 @@
                 @empty<tr><td colspan="5">No related reports.</td></tr>@endforelse
             </tbody>
         </table></div>
-        <div class="mt-4">{{ $reports->links('pagination.index') }}</div>
+        <div class="mt-4">{{ $reports->links('components.admin.pagination') }}</div>
     </x-content>
 @endsection

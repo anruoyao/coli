@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/page.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/page.index_title') }}"></x-admin.title>
 
 	<div class="grid grid-cols-4 gap-4">
 		@foreach (config('pages.static') as $page)

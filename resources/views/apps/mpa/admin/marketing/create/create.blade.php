@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="{{ __('admin/marketing.create_title') }}"></x-page-title>
+    <x-admin.title titleText="{{ __('admin/marketing.create_title') }}"></x-admin.title>
 
     <form action="{{ route('admin.marketing.store') }}" method="POST">
         @csrf

@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ $collection->title }}"></x-page-title>
+    <x-admin.title titleText=" {{ $collection->title }}"></x-admin.title>
     @include('admin::operations.enqueue', ['kind' => 'collection', 'entry' => $collection])
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">

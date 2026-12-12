@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-	<x-page-title titleText=" {{ __('admin/page.edit_title') }} ({{ __('admin/page.static_pages.' . $pageName . '.title') }})"></x-page-title>
+	<x-admin.title titleText=" {{ __('admin/page.edit_title') }} ({{ __('admin/page.static_pages.' . $pageName . '.title') }})"></x-admin.title>
 
 	<div class="mb-4">
 		<x-tabs.tabs>

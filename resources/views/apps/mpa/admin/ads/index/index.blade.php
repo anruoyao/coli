@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/ads.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/ads.index_title') }}"></x-admin.title>
 
 	<div class="mb-4">
 		<x-tabs.tabs>
@@ -12,7 +12,7 @@
 		</x-tabs.tabs>
 	</div>
 
-	<x-table.table>
+	<x-admin.table>
 		<x-slot:filter>
 			<div class="mb-4">
 				<form action="{{ route('admin.ads.index') }}" method="GET">
@@ -44,11 +44,11 @@
 				<x-table.empty colspan="8"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($ads->isEmpty())
 		<div class="mt-4">
-			{{ $ads->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $ads->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection

@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/config.backup_settings') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/config.backup_settings') }}"></x-admin.title>
 
     @livewire('admin.config.backups')
 @endsection

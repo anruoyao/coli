@@ -26,4 +26,4 @@
         @endcan
     </article>
 @empty<p class="text-lab-sc">No appeals recorded.</p>@endforelse
-<div class="mt-3">{{ $rows->links('pagination.index') }}</div>
+<div class="mt-3">{{ $rows->links('components.admin.pagination') }}</div>

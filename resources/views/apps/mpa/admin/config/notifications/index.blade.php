@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-	<x-page-title titleText=" {{ __('admin/config.notifications_settings') }}"></x-page-title>
+	<x-admin.title titleText=" {{ __('admin/config.notifications_settings') }}"></x-admin.title>
 
 	<x-sided-content>
 		<x-slot:sideContent>

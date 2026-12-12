@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/lang.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/lang.index_title') }}"></x-admin.title>
 
 	<div class="mb-6">
 		<x-tabs.tabs>
@@ -10,7 +10,7 @@
 		</x-tabs.tabs>
 	</div>
 
-	<x-table.table>
+	<x-admin.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.name') }}</x-table.th>
 			<x-table.th>Alpha 2</x-table.th>
@@ -32,11 +32,11 @@
 				<x-table.empty colspan="9"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($languages->isEmpty())
 		<div class="mt-4">
-			{{ $languages->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $languages->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection

@@ -10,6 +10,6 @@
                 @empty<tr><td colspan="5">No records found.</td></tr>@endforelse
             </tbody>
         </table></div>
-        <div class="mt-3">{{ $entries?->links('pagination.index') }}</div>
+        <div class="mt-3">{{ $entries?->links('components.admin.pagination') }}</div>
     </section>
 @endforeach

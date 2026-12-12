@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText=" {{ __('admin/acquiring.index_title') }}"></x-page-title>
+    <x-admin.title titleText=" {{ __('admin/acquiring.index_title') }}"></x-admin.title>
 
     <div class="grid grid-cols-1 gap-8">
         <div class="col-span-1">

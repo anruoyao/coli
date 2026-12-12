@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Creator economy"></x-page-title>
+    <x-admin.title titleText="Creator economy"></x-admin.title>
     @if (session('creator_economy_status'))
         <div class="mb-4 rounded bg-green-100 p-3">{{ session('creator_economy_status') }}</div>
     @endif
@@ -33,7 +33,7 @@
                 </tr>@empty<tr><td colspan="8" class="py-5">No subscription transactions.</td></tr>@endforelse</tbody>
             </table>
         </div>
-        {{ $subscriptions->appends(['tab' => $tab])->links('pagination.index') }}
+        {{ $subscriptions->appends(['tab' => $tab])->links('components.admin.pagination') }}
     @else
         <div class="overflow-x-auto">
             <table class="w-full text-left"><thead><tr><th>UUID</th><th>Sender</th><th>Creator</th><th>Gift</th><th>Amount</th><th>Status</th><th>Review</th><th>Actions</th></tr></thead>
@@ -53,6 +53,6 @@
                 </tr>@empty<tr><td colspan="8" class="py-5">No gift transactions.</td></tr>@endforelse</tbody>
             </table>
         </div>
-        {{ $gifts->appends(['tab' => $tab])->links('pagination.index') }}
+        {{ $gifts->appends(['tab' => $tab])->links('components.admin.pagination') }}
     @endif
 @endsection

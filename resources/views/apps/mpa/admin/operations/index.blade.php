@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Admin operations" />
+    <x-admin.title titleText="Admin operations" />
     <x-content width="w-full">
         <ul class="grid gap-3">
             @foreach([

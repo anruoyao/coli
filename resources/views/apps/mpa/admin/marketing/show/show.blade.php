@@ -2,7 +2,7 @@
 
 @section('pageContent')
     <div class="flex items-start justify-between mb-6">
-        <x-page-title titleText="{{ $campaign->title }}"></x-page-title>
+        <x-admin.title titleText="{{ $campaign->title }}"></x-admin.title>
         <div class="flex items-center gap-3">
             @if($campaign->status === \App\Models\MarketingCampaign::STATUS_DRAFT || $campaign->status === \App\Models\MarketingCampaign::STATUS_CANCELLED)
                 <form action="{{ route('admin.marketing.send', $campaign->id) }}" method="POST">

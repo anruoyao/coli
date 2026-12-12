@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-	<x-page-title titleText=" {{ __('admin/jobs.index_title') }}"></x-page-title>
+	<x-admin.title titleText=" {{ __('admin/jobs.index_title') }}"></x-admin.title>
 	<div class="mb-4">
 		<x-tabs.tabs>
 			<x-tabs.tab-item :active="$filters['approval'] == 'all'" href="{{ route('admin.jobs.index') }}" textLabel="{{ __('admin/filter.filters.jobs.tabs.all') }}"></x-tabs.tab-item>
@@ -11,7 +11,7 @@
 		</x-tabs.tabs>
 	</div>
 
-	<x-table.table>
+	<x-admin.table>
 		<x-slot:filter>
 			<div class="mb-4">
 				<form action="{{ route('admin.jobs.index') }}" method="GET">
@@ -44,11 +44,11 @@
 				<x-table.empty colspan="9"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($jobs->isEmpty())
 		<div class="mt-4">
-			{{ $jobs->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $jobs->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection

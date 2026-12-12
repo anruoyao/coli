@@ -1,36 +1,25 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="支付意图" />
+    <x-admin.title titleText="支付意图" />
     @include('admin::payments.intents.navigation')
     @include('admin::payments.intents.feedback')
 
-    <form method="GET" action="{{ route('admin.payments.intents') }}" class="mb-4 flex flex-wrap items-end gap-3">
-        <label>网关
-            <select name="gateway">
-                <option value="">全部</option>
-                @foreach (array_unique([...array_keys($definitions), ...array_filter([$filters['gateway'] ?? null])]) as $name)
-                    <option value="{{ $name }}" @selected(($filters['gateway'] ?? '') === $name)>{{ $name }}</option>
-                @endforeach
-            </select>
-        </label>
-        <label>状态
-            <select name="status">
-                <option value="">全部</option>
-                @foreach (\App\Enums\Payment\IntentStatus::cases() as $status)
-                    <option value="{{ $status->value }}" @selected(($filters['status'] ?? '') === $status->value)>{{ $status->value }}</option>
-                @endforeach
-            </select>
-        </label>
-        <label>开始日期 <input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
-        <label>结束日期 <input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
-        <label>最小金额（最小货币单位） <input type="number" min="0" name="min_amount" value="{{ $filters['min_amount'] ?? '' }}"></label>
-        <label>最大金额（最小货币单位） <input type="number" min="0" name="max_amount" value="{{ $filters['max_amount'] ?? '' }}"></label>
-        <button type="submit" class="btn btn-primary">筛选</button>
-        <a href="{{ route('admin.payments.intents') }}">清除</a>
-    </form>
+    <div class="admin-toolbar admin-glass">
+        <form method="GET" action="{{ route('admin.payments.intents') }}" aria-label="筛选支付意图">
+            @php($gatewayNames = array_unique([...array_keys($definitions), ...array_filter([$filters['gateway'] ?? null])]))
+            <x-admin.filter-field label="网关" name="gateway" :value="$filters['gateway'] ?? ''" :options="['' => '全部'] + collect($gatewayNames)->mapWithKeys(fn ($name) => [$name => $name])->all()" />
+            <x-admin.filter-field label="状态" name="status" :value="$filters['status'] ?? ''" :options="['' => '全部'] + collect(\App\Enums\Payment\IntentStatus::cases())->mapWithKeys(fn ($status) => [$status->value => $status->value])->all()" />
+            <x-admin.filter-field label="开始日期" type="date" name="from" :value="$filters['from'] ?? ''" />
+            <x-admin.filter-field label="结束日期" type="date" name="to" :value="$filters['to'] ?? ''" />
+            <x-admin.filter-field label="最小金额（最小货币单位）" type="number" min="0" name="min_amount" :value="$filters['min_amount'] ?? ''" />
+            <x-admin.filter-field label="最大金额（最小货币单位）" type="number" min="0" name="max_amount" :value="$filters['max_amount'] ?? ''" />
+            <x-admin.button type="submit" variant="primary">筛选</x-admin.button>
+            <a class="admin-ops-button" href="{{ route('admin.payments.intents') }}">清除</a>
+        </form>
+    </div>
 
-    <x-table.table>
+    <x-admin.table>
         <x-table.thead>
             <x-table.th>意图</x-table.th><x-table.th>用户</x-table.th><x-table.th>网关</x-table.th>
             <x-table.th>金额</x-table.th><x-table.th>状态</x-table.th><x-table.th>创建时间</x-table.th>
@@ -49,6 +38,6 @@
                 <x-table.empty colspan="6" />
             @endforelse
         </x-table.tbody>
-    </x-table.table>
-    {{ $intents->links('pagination.index') }}
+    </x-admin.table>
+    {{ $intents->links('components.admin.pagination') }}
 @endsection

@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title titleText="Appeal #{{ $ticket->id }} · {{ $ticket->subject }}" />
+    <x-admin.title titleText="Appeal #{{ $ticket->id }} · {{ $ticket->subject }}" />
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
         <x-content width="w-full">
             <div class="mb-4 flex flex-wrap justify-between gap-2 text-par-s text-lab-sc">

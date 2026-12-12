@@ -1,7 +1,7 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-    <x-page-title :titleText="__('compliance.dmca_title')" />
+    <x-admin.title :titleText="__('compliance.dmca_title')" />
     <form method="GET" action="{{ route('admin.dmca.index') }}" class="flex items-end gap-3 mb-4">
         <label class="grid gap-1">
             {{ __('table.labels.status') }}
@@ -14,7 +14,7 @@
         </label>
         <button class="admin-ops-button">{{ __('compliance.filter') }}</button>
     </form>
-    <x-table.table>
+    <x-admin.table>
         <x-table.thead>
             <x-table.th>#ID</x-table.th>
             <x-table.th>{{ __('compliance.reporter_name') }}</x-table.th>
@@ -33,6 +33,6 @@
                 <x-table.empty colspan="4" />
             @endforelse
         </x-table.tbody>
-    </x-table.table>
-    {{ $complaints->links('pagination.index') }}
+    </x-admin.table>
+    {{ $complaints->links('components.admin.pagination') }}
 @endsection

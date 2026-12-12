@@ -1,9 +1,9 @@
 @extends('adminLayout::index')
 
 @section('pageContent')
-	<x-page-title titleText=" {{ __('admin/currencies.index_title') }}"></x-page-title>
+	<x-admin.title titleText=" {{ __('admin/currencies.index_title') }}"></x-admin.title>
 
-	<x-table.table>
+	<x-admin.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.name') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.code') }} Alpha 3</x-table.th>
@@ -23,11 +23,11 @@
 				<x-table.empty colspan="7"></x-table.empty>
 			@endif
 		</x-table.tbody>
-	</x-table.table>
+	</x-admin.table>
 
 	@unless($currencies->isEmpty())
 		<div class="mt-4">
-			{{ $currencies->onEachSide(1)->withQueryString()->links('pagination.index') }}
+			{{ $currencies->onEachSide(1)->withQueryString()->links('components.admin.pagination') }}
 		</div>
 	@endunless
 @endsection
