@@ -48,3 +48,10 @@
 - Server drafts use a separate `post_drafts` record keyed per user and editor. The existing localStorage draft remains a fallback while a successful server payload takes priority during restore.
 - `Post.media()` orders by the existing `order` column and image uploads assign the next order value. No media grouping table was added because media is already polymorphically owned by a post.
 - Image watermark processing is best effort. The existing `ImageUploadService` applies the new `config/media.php` settings and returns to the original upload path when the variant cannot be generated.
+
+## F11 · 2026-12-12
+
+- Search uses per-table FULLTEXT indexes for posts, users, collections, tags, and tag aliases. The posts index uses MySQL's ngram parser only when `SHOW PLUGINS` reports it active and the table accepts it. Other engines and MySQL installations without a usable ngram parser use `normalize_nls()` on the query and case-insensitive `LIKE` matching, which keeps Chinese substring matches available without an external search dependency.
+- Search API results share a compact typed resource. Relevance combines text score, interaction counts, and exponential age decay. Page numbers are merged across result types and return `has_more` metadata.
+- The public search endpoints retain the existing explore throttle. Public results require active authors and public posts, exclude blocked accounts for signed-in viewers, respect profile search privacy, and only expose published collections visible to the viewer. NSFW posts use the existing age-verification and sensitive-content preference rules.
+- The shared `/search` page serves desktop and mobile routes. Mobile uses the flat layout for a full-screen search surface, while the previous Explore route remains available from the search tabs and existing Explore entry points. `DESIGN_BRIEF.md` was absent from the checkout, so the page follows the existing Explore presentation and design tokens.

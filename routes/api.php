@@ -159,6 +159,11 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api.timeline', 'abuse
 
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
 
+Route::prefix('v1')->middleware(['throttle:api.explore', 'abuse.guard'])->group(function () {
+    Route::get('/search', [App\Http\Controllers\Api\Search\SearchController::class, 'index']);
+    Route::get('/search/suggest', [App\Http\Controllers\Api\Search\SearchController::class, 'suggest']);
+});
+
 Route::prefix('commissions')->middleware(['throttle:api.collections'])->group(base_path('routes/api/commissions.php'));
 Route::prefix('v1/payments')->middleware(['auth:sanctum', 'throttle:api.wallet', 'abuse.guard'])
     ->controller(App\Http\Controllers\Api\User\Payments\PaymentIntentController::class)->group(function () {

@@ -10,10 +10,9 @@
 				</RouterLink>
 			</div>
 			<div class="flex items-center justify-center">
-				<RouterLink v-if="! authStore.isGuest" v-bind:to="{ name: 'explore_index' }">
+				<RouterLink v-bind:to="{ name: 'search_index' }">
 					<PrimaryIconButton buttonColor="text-lab-pr" iconName="search-lg" iconType="solid"></PrimaryIconButton>
 				</RouterLink>
-				<PrimaryIconButton v-else v-on:click="requestGate" buttonColor="text-lab-pr" iconName="search-lg" iconType="solid"></PrimaryIconButton>
 			</div>
 			<div class="flex items-center justify-center">
 				<PrimaryIconButton v-if="! authStore.isGuest" v-on:click="state.mainMenu.open" buttonColor="text-lab-pr" iconName="plus-square-dashed" iconType="line"></PrimaryIconButton>

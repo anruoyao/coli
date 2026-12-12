@@ -95,6 +95,11 @@ export default {
 
         return this;
     },
+    search: function() {
+        this.namespace = 'v1/search';
+
+        return this;
+    },
     notifications: function() {
         this.namespace = 'notifications';
 
