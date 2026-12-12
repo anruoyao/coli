@@ -135,7 +135,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
         backdrop-filter: none;
     }
     .ios-desktop-rail-section:not(:has(> *)) { display: none; }
-    :is(.ios-desktop-rail-section, .explore-people, .night-trending-tags) button { min-width: 44px; min-height: 44px; }
+    :is(.ios-desktop-rail-section, .explore-people-layout, .explore-people, .night-trending-tags) button { min-width: 44px; min-height: 44px; }
     .ios-desktop-rail-section a.text-par-m { display: inline-flex; align-items: center; min-height: 44px; }
     .ios-desktop-rail-section .night-trending-tags { padding: 0; border: none; }
     .ios-desktop-rail-section .night-trending-tags > h2 { font: 600 18px/24px var(--ds-font-sans); }
@@ -166,7 +166,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
         overflow-x: auto;
         scrollbar-width: none;
     }
-    .night-page--mobile .night-tag-chip, .night-tag-source .night-tag-chip { flex: none; max-width: none; white-space: nowrap; }
+    .night-page--mobile .night-tag-cloud .night-tag-chip, .night-tag-source .night-tag-chip { flex: none; max-width: none; white-space: nowrap; }
     .night-explore-nav { top: calc(var(--bar-height) + env(safe-area-inset-top)); padding: 0 16px; background: var(--ds-bg-0); backdrop-filter: none; }
     .night-explore-nav a { min-width: 44px; height: 48px; padding: 0 12px; border-radius: 0; font-size: 15px; justify-content: center; }
     .night-explore-nav a:is(.active, .router-link-active, [aria-current="page"]) { color: var(--ds-text-primary); font-weight: 600; background: transparent; border-bottom-color: var(--ds-accent); }
@@ -477,10 +477,14 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
         color: var(--ds-text-primary);
         overflow-wrap: anywhere;
     }
-    .ios-post-caption a { color: var(--ds-accent); font-weight: 400; border: 0; background: none; padding: 0; }
+    .ios-post-caption a { display: inline; color: var(--ds-accent); font: inherit; font-weight: 400; border: 0; background: none; padding: 0; white-space: normal; overflow-wrap: anywhere; }
     .feed-translation, .feed-translation button { font-size: 13px; line-height: 18px; color: var(--ds-accent); }
     .ios-post-caption, .ios-post-badges, .night-publication-media { margin-bottom: 8px; }
     &.night-page--mobile :is(.night-publication-media, .feed-metadata) { margin-inline: 16px; }
+    .feed-metadata { margin-block: 0 8px; overflow-wrap: anywhere; }
+    .feed-metadata details { padding-block: 0; }
+    .feed-metadata summary { min-height: 44px; padding-block: 12px; line-height: 20px; }
+    .feed-metadata dl { margin: 0 0 12px; }
     .night-publication-media :is([role="button"], .rounded-2xl.border) { border: 1px solid var(--ds-border); border-radius: 16px; }
     .night-publication-media .grid { gap: 2px; }
     .night-publication-media .grid [aria-busy] { height: 100%; }
