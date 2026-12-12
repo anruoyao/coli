@@ -1,6 +1,6 @@
 <template>
     <template v-if="appLoading || !$route.matched.length">
-        <SocialStart v-if="socialEntry" />
+        <SocialStart v-if="socialEntry" :label="$t('pages.loading')" />
         <div v-else class="flex-center w-screen h-screen relative">
             <span class="absolute top-6 left-6 text-par-m text-lab-pr">{{ $t('labels.hi_there') }}</span>
             <span class="absolute top-6 right-6 text-par-m text-lab-pr">{{ $t('labels.one_moment') }}...</span>
@@ -33,7 +33,7 @@
 
 <script>
     import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
-    import SocialStart from '@/kernel/vue/components/timeline/SocialStart.vue';
+    import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
     import { defineComponent, computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { useAppStore } from '@D/store/app/app.store.js';
@@ -48,6 +48,8 @@
     import GuestAuthModal from '@D/components/auth/GuestAuthModal.vue';
     import { setAppBootPromise } from '@D/bootstrap/boot-state.js';
     import BRD from '@/kernel/websockets/brd/index.js';
+
+    previewSocialStart(document.getElementById('colibriplus-desktop-app'));
 
     // 公共命令频道：维护模式等全局指令广播（与 App 端一致）
     const PUBLIC_COMMAND_CHANNEL = 'App.Commands';
@@ -152,7 +154,7 @@
             });
 
             return {
-                socialEntry: /^\/(?:home\/?|explore(?:\/.*)?)?$/.test(window.location.pathname),
+                socialEntry,
                 appLoading: appLoading,
                 appStore: appStore,
                 isMainLayout: computed(() => {

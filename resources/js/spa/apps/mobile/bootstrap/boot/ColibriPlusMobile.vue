@@ -1,6 +1,6 @@
 <template>
 	<template v-if="appLoading || !$route.matched.length">
-		<SocialStart v-if="socialEntry" />
+		<SocialStart v-if="socialEntry" :label="$t('pages.loading')" />
 		<div v-else class="fixed inset-0 z-100 bg-bg-pr flex-center">
             <div class="inline-block w-10">
                 <img v-bind:src="$embedder('assets.logos.url')" alt="Logo" class="w-full">
@@ -25,7 +25,7 @@
 
 <script>
 	import { defineComponent, computed, ref, onMounted } from 'vue';
-	import SocialStart from '@/kernel/vue/components/timeline/SocialStart.vue';
+	import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
 	import { useAppStore } from '@M/store/app/app.store.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
 	import { useRoute } from 'vue-router';
@@ -41,6 +41,8 @@
 	import GuestAuthSheet from '@M/components/auth/GuestAuthSheet.vue';
 	import { setAppBootPromise } from '@M/bootstrap/boot-state.js';
 	import BRD from '@/kernel/websockets/brd/index.js';
+
+	previewSocialStart(document.getElementById('colibriplus-mobile-app'));
 
 	// 公共命令频道：维护模式等全局指令广播（与 App 端一致）
 	const PUBLIC_COMMAND_CHANNEL = 'App.Commands';
@@ -128,7 +130,7 @@
 		});
 
 		return {
-				socialEntry: /^\/(?:home\/?|explore(?:\/.*)?)?$/.test(window.location.pathname),
+				socialEntry,
 				appLoading: appLoading,
 				appStore: appStore,
 				isMainLayout: computed(() => {

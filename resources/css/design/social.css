@@ -216,6 +216,7 @@ body:has(.social-start, .night-home, .night-explore-nav, .night-search-page) {
     }
     @media (max-width: 639px) {
         --nav-width: 0px;
+        --feed-width: 100%;
         .ios-desktop-sidebar {
             width: 100%;
             inset: auto 0 0;
@@ -271,7 +272,6 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
 }
 
 #colibriplus-desktop-app:not([data-v-app])::before,
-#colibriplus-desktop-app:not([data-v-app])::after,
 #colibriplus-desktop-app .social-start {
     margin-inline-start: calc(var(--gutter) + var(--nav-width));
     width: min(var(--feed-width), 100% - var(--nav-width));
@@ -285,61 +285,105 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     overflow: clip;
     height: 100dvh;
 }
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::before,
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::after {
+/* Only bridge the time before the entry module can render the route skeleton. */
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app], :has(.social-start))::before {
     content: '';
     display: block;
-    --top: 0px;
-    --inset: 76px;
-    --picture: 285px;
-    @media (max-width: 639px) {
-        --inset: 16px;
-        --picture: calc((100vw - 32px) * .5625);
-    }
-    height: calc(var(--top) + 173px + var(--picture));
-    border-bottom: 1px solid var(--ds-border);
+    height: 100%;
     --placeholder: linear-gradient(var(--ds-border) 0 0);
     background:
-        var(--placeholder) 16px calc(var(--top) - 35px) / 76px 16px,
-        var(--placeholder) 0 calc(var(--top) - 1px) / 100% 1px,
-        radial-gradient(circle closest-side, var(--ds-border) 96%, transparent) 16px calc(var(--top) + 12px) / 44px 44px,
-        var(--placeholder) 76px calc(var(--top) + 28px) / 36% 14px,
-        var(--placeholder) var(--inset) calc(var(--top) + 72px) / calc(100% - var(--inset) - 16px) 12px,
-        var(--placeholder) var(--inset) calc(var(--top) + 92px) / 52% 12px,
-        linear-gradient(var(--ds-bg-1) 0 0) var(--inset) calc(var(--top) + 112px) / calc(100% - var(--inset) - 16px) var(--picture),
+        var(--placeholder) 16px calc(var(--header-offset) - 35px) / 60px 16px,
+        var(--placeholder) 0 calc(var(--header-offset) - 1px) / 100% 1px,
+        var(--placeholder) 16px calc(var(--header-offset) + 24px) / 36% 12px,
+        var(--placeholder) 16px calc(var(--header-offset) + 60px) / 72% 12px,
+        var(--placeholder) 16px calc(var(--header-offset) + 80px) / 52% 12px,
+        linear-gradient(var(--ds-bg-1) 0 0) 16px calc(var(--header-offset) + 104px) / calc(100% - 32px) min(32dvh, 285px),
         var(--ds-bg-0);
     background-repeat: no-repeat;
 }
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app])::before { --top: var(--bar-height); }
 
 .social-start {
     height: 100dvh;
     overflow: hidden;
     background: var(--ds-bg-0);
+    .ds-skeleton--circle { width: 24px; height: 24px; }
 }
-.social-start__bar {
+.social-start__nav, .social-start__rail, .social-start__tabs, .social-start__tags { display: none; }
+.social-start__bar, .social-start__item, .social-start__links {
     display: flex;
     align-items: center;
-    gap: 12px;
-    height: var(--bar-height);
-    padding: 0 16px;
-    border-bottom: 1px solid var(--ds-border);
-    color: var(--ds-text-secondary);
+    gap: 16px;
+    padding-inline: 16px;
 }
-.social-start__bar img { object-fit: contain; }
-.social-start .night-explore { padding-top: 49px; }
-.social-start .ios-explore-filters .ds-skeleton { height: 44px; }
+.social-start__bar {
+    height: var(--header-offset);
+    padding-top: env(safe-area-inset-top);
+    border-bottom: 1px solid var(--ds-border);
+}
+.social-start__bar > :first-child { width: 60px; margin-right: auto; }
+.social-start__item { height: 64px; }
+.social-start__item > :last-child { width: 40%; }
+@media (min-width: 640px) {
+    #colibriplus-desktop-app .social-start__nav {
+        position: fixed;
+        display: block;
+        inset: 0 auto 0 var(--gutter);
+        width: calc(var(--nav-width) - 1px);
+        background: var(--ds-bg-0);
+        .social-start__bar { border: none; justify-content: center; }
+        img { width: 28px; margin: 0; object-fit: contain; }
+        .social-start__item { height: 48px; justify-content: center; }
+        .social-start__item > :last-child { display: none; }
+        @media (min-width: 768px) {
+            .social-start__bar, .social-start__item { justify-content: start; padding-left: 30px; }
+            .social-start__item > :last-child { display: block; }
+            .social-start__item:nth-child(odd) > :last-child { width: 25%; }
+        }
+    }
+}
+@media (min-width: 1200px) {
+    #colibriplus-desktop-app .social-start__rail {
+        position: fixed;
+        display: block;
+        inset: 0 var(--gutter) 0 auto;
+        width: min(var(--rail-width), 100% - var(--nav-width) - var(--feed-width));
+        background: var(--ds-bg-0);
+        .social-start__bar span { width: 100%; height: 44px; border-radius: 22px; background: var(--ds-bg-2); }
+        & > span { margin: 16px 16px 0; width: 30%; }
+        & > span + span { height: 32px; width: 68%; background: var(--ds-bg-1); }
+    }
+}
+@media (max-width: 639px) {
+    .social-start__tabs {
+        position: fixed;
+        inset: auto 0 0;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        place-items: center;
+        height: calc(56px + env(safe-area-inset-bottom));
+        padding: 0 8px env(safe-area-inset-bottom);
+        border-top: 1px solid var(--ds-border);
+        background: var(--ds-bg-1);
+    }
+}
+.social-start__links { height: 49px; border-bottom: 1px solid var(--ds-border); }
+.social-start__links span { width: 52px; }
+#colibriplus-mobile-app .social-start__tags { display: block; padding: 4px 16px; border-bottom: 1px solid var(--ds-border); }
+.social-start__tags span, .social-start .ios-explore-filters > span { height: 44px; background: var(--ds-bg-1); }
+.social-start .ios-explore-filters .social-start__links { height: 44px; padding: 0; border: none; }
 .social-start .night-results-heading .ds-skeleton { height: 24px; width: 24%; }
 
 .social-start, .night-page.night-home {
     --avatar: 48px;
-    --post-inset: 76px;
+    --avatar-gap: 12px;
+    --post-inset: calc(16px + var(--avatar) + var(--avatar-gap));
     @media (max-width: 639px) {
         --avatar: 40px;
+        --avatar-gap: 8px;
         --post-inset: 16px;
     }
 }
-#colibriplus-mobile-app :is(.social-start, .night-home) { --avatar: 40px; --post-inset: 16px; }
+#colibriplus-mobile-app :is(.social-start, .night-home) { --avatar: 40px; --avatar-gap: 8px; --post-inset: 16px; }
 .feed-placeholder {
     padding: 12px 16px 4px var(--post-inset);
     border-bottom: 1px solid var(--ds-border);
@@ -347,13 +391,16 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .feed-placeholder__author {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: var(--avatar-gap);
+        min-height: 44px;
         margin-inline-start: calc(16px - var(--post-inset));
-        margin-bottom: 12px;
+        margin-bottom: 8px;
     }
     .ds-skeleton--circle { width: var(--avatar); height: var(--avatar); }
+    .feed-placeholder__name { width: 20%; height: 14px; }
+    .feed-placeholder__handle { width: 25%; background: var(--ds-bg-2); }
     .feed-placeholder__text { margin-block: 8px; width: 72%; }
-    .feed-placeholder__media { height: auto; aspect-ratio: 16 / 9; border-radius: 16px; background: var(--ds-bg-2); }
+    .feed-placeholder__media { height: auto; aspect-ratio: 16 / 9; border-radius: 16px; background: var(--ds-bg-1); margin-bottom: 4px; }
     .feed-placeholder__actions { display: grid; grid-template-columns: repeat(5, 1fr); place-items: center; height: 44px; }
     .feed-placeholder__actions span { width: 28px; }
 }
