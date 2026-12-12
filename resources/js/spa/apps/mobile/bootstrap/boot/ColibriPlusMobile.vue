@@ -5,7 +5,8 @@
                 <img v-bind:src="$embedder('assets.logos.url')" alt="Logo" class="w-full">
             </div>
         </div>
-	</template>
+	    <InstallPrompt></InstallPrompt>
+</template>
 	<template v-else>
 		<ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
 

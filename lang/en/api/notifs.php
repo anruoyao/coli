@@ -1,6 +1,19 @@
 <?php
 
 return [
+	'push_enable' => 'Enable browser notifications',
+	'push_disable' => 'Disable browser notifications',
+	'push_unsupported' => 'Push notifications are unavailable in this browser.',
+	'push_failed' => 'Could not update push notifications.',
+	'install_app' => 'Install Colibri',
+	'install' => 'Install',
+	'dismiss_install' => 'Dismiss install prompt',
+
+	'mark_read' => 'Mark as read',
+	'mark_all_read' => 'Mark all as read',
+	'reacted_group' => '{count} people reacted to your post',
+	'activity_group' => '{message} ({count})',
+
 	'notifications_title' => 'Notifications',
 	'all_notifications' => 'All notifications',
 	'mentions' => 'Mentions',

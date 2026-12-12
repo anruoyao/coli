@@ -52,7 +52,7 @@ class DeduplicatedDatabaseChannel extends DatabaseChannel
         $query = $notifiable->notifications()
             ->where('type', $payload['type'])
             ->whereNull('read_at')
-            ->where('created_at', '>=', now()->subMinutes($windowMinutes));
+            ->where('created_at', '>=', now()->subMinutes($windowMinutes)->max(today()));
 
         $existing = $query->latest('created_at')->limit(50)->get();
 

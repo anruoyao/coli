@@ -1,61 +1,67 @@
-// ColibriPlus PWA Service Worker
-//
-// 版本化缓存桶：每次发布新前端时递增 BUILD_VERSION，activate 阶段自动删除
-// 所有旧 colibri-static-* 桶。避免旧 JS bundle 被持续命中——例如未携带
-// X-App-Key 的历史版本导致 /api 一律 404、页面进入 bootstrap-error。
-//
-// 注意：浏览器需拉取到本文件（nginx 已对 /pwa/service-worker.js 设 no-cache）
-// 才会安装新 SW；存量用户首次仍由旧 SW 控制，属正常，下一次导航即切换。
-
-const BUILD_VERSION = '2026-11-08';
-const CACHE_NAME = 'colibri-static-' + BUILD_VERSION;
+const BUILD_VERSION = '2026-12-12';
+const CACHE_NAME = `colibri-static-${BUILD_VERSION}`;
+const OFFLINE_URL = '/pwa/offline.html';
 
 self.addEventListener('install', (event) => {
-	console.log('Service worker installed', CACHE_NAME);
-	self.skipWaiting();
+    event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll([
+        OFFLINE_URL,
+        '/pwa/manifest.webmanifest',
+        '/pwa/icons/192x192.png',
+        '/pwa/icons/512x512.png',
+    ])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
-	event.waitUntil(
-		caches.keys().then((keys) =>
-			Promise.all(
-				keys
-					.filter((key) => key.startsWith('colibri-static-') && key !== CACHE_NAME)
-					.map((key) => caches.delete(key))
-			)
-		)
-	);
-	self.clients.claim();
-	console.log('Service worker activated', CACHE_NAME);
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys
+        .filter((key) => key.startsWith('colibri-static-') && key !== CACHE_NAME)
+        .map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
-	const request = event.request;
+    const request = event.request;
+    if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
-	// 1) 页面导航（HTML）：network-first。
-	//    维护模式下服务端返回 503 维护页，必须透传给浏览器；
-	//    只有离线时才回退到缓存（保证断网仍可见上次页面）。
-	if (request.mode === 'navigate' && request.method === 'GET') {
-		event.respondWith(
-			fetch(request).catch(() => caches.match(request))
-		);
-		return;
-	}
+    if (request.mode === 'navigate') {
+        event.respondWith(fetch(request).then((response) => {
+            if (response.ok && new URL(request.url).pathname === '/') {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
+            }
+            return response;
+        }).catch(async () => (await caches.match(request)) || (await caches.match('/')) || caches.match(OFFLINE_URL)));
+        return;
+    }
 
-	// 2) 同源静态资源（JS/CSS/图片等）：cache-first + 后台填充。
-	if (request.method === 'GET' && request.url.startsWith(self.location.origin)) {
-		event.respondWith(
-			caches.match(request).then((cached) => {
-				if (cached) return cached;
-				return fetch(request).then((response) => {
-					if (response && response.status === 200 && response.type === 'basic') {
-						const clone = response.clone();
-						caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-					}
-					return response;
-				});
-			}).catch(() => fetch(request))
-		);
-		return;
-	}
+    if (/^\/(?:build|assets|pwa)\//.test(new URL(request.url).pathname)
+        && /\.(?:js|css|png|jpe?g|gif|svg|webp|ico|woff2?|eot|ttf|otf|webmanifest)$/.test(new URL(request.url).pathname)) {
+        event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+            const cached = await cache.match(request);
+            const refresh = fetch(request).then((response) => {
+                if (response.ok && response.type === 'basic') cache.put(request, response.clone());
+                return response;
+            }).catch(() => cached || new Response('', { status: 503 }));
+            return cached || refresh;
+        }));
+    }
+});
+
+self.addEventListener('push', (event) => {
+    let payload = {};
+    try { payload = event.data ? event.data.json() : {}; } catch {}
+    event.waitUntil(self.registration.showNotification(payload.title || 'Colibri', {
+        body: payload.body || '',
+        icon: '/pwa/icons/192x192.png',
+        badge: '/pwa/icons/192x192.png',
+        data: { url: payload.url || '/' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const destination = new URL(event.notification.data?.url || '/', self.location.origin).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        const existing = clients.find((client) => client.url.startsWith(self.location.origin));
+        if (existing) return existing.navigate(destination).then(() => existing.focus());
+        return self.clients.openWindow(destination);
+    }));
 });

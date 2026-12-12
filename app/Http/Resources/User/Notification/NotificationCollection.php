@@ -17,19 +17,30 @@ namespace App\Http\Resources\User\Notification;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
-use App\Http\Resources\User\Notification\NotificationResource;
 
 class NotificationCollection extends ResourceCollection
 {
-    /**
-     * Transform the resource collection into an array.
-     *
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
-        return $this->collection->map(function($notificationItem) {
-            return NotificationResource::make($notificationItem->resource);
-        })->all();
+        return $this->collection->groupBy(function ($notification) {
+            $entity = $notification->data['entity'] ?? [];
+            $object = $entity['uuid'] ?? $entity['id'] ?? $entity['hash_id'] ?? $entity['slug'] ?? null;
+
+            return $object === null
+                ? $notification->id
+                : json_encode([$notification->type, $object, $notification->created_at->getGeneric()], JSON_THROW_ON_ERROR);
+        })->map(function ($group) use ($request) {
+            $latest = NotificationResource::make($group->first())->resolve($request);
+            $actorCount = $group->pluck('data.actor.id')->filter()->unique()->count();
+            $unread = $group->whereNull('read_at')->count();
+
+            return array_replace($latest, [
+                'is_read' => $unread === 0,
+                'unread_count' => $unread,
+                'actor_count' => $actorCount,
+                'count' => $group->count(),
+                'items' => NotificationResource::collection($group->values())->resolve($request),
+            ]);
+        })->values()->all();
     }
 }

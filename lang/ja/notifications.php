@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'chat' => ['message_received' => '新しいメッセージが届きました。'],
+    'digest' => [
+        'subject_daily' => '毎日の通知ダイジェスト',
+        'subject_weekly' => '毎週の通知ダイジェスト',
+        'intro_daily' => ':name さん、昨日のアクティビティをお知らせします。',
+        'intro_weekly' => ':name さん、先週のアクティビティをお知らせします。',
+        'follow_requests' => 'フォローリクエスト',
+    ],
     'events' => [
         'approved' => '「:entry」が「:contest」の審査を通過しました。',
         'rejected' => '「:entry」は「:contest」の審査を通過しませんでした。',

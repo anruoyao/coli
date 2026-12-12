@@ -92,6 +92,7 @@
 
 <script>
     import { defineComponent, reactive, ref, onMounted, watch } from 'vue';
+    import PushSubscriptionButton from '@/kernel/vue/components/notifications/PushSubscriptionButton.vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
     import Toolbar from '@M/components/layout/Toolbar.vue';
@@ -141,6 +142,7 @@
             }
         },
         components: {
+            PushSubscriptionButton,
             Toolbar: Toolbar,
             SettingsDesc: SettingsDesc,
             SectionToggle: SectionToggle

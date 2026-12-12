@@ -3,6 +3,9 @@
 		<div class="h-full flex flex-col">
 			<div class="border-b border-b-bord-pr">
 				<Toolbar v-bind:title="$t('notifs.notifications_title')" v-on:close="closeModal"></Toolbar>
+                    <button v-if="notificationsStore.unreadCount.raw" type="button" class="px-4 py-2 text-par-s text-brand-900" @click="markRead()">
+                        {{ $t('notifs.mark_all_read') }}
+                    </button>
 				<div class="grid grid-cols-3">
 					<button v-on:click="handleTabChange('all')" class="border-b-2 font-medium truncate text-par-m text-center px-4 py-3" v-bind:class="[state.tab == 'all' ? 'border-b-lab-pr text-lab-pr' : 'border-b-transparent text-lab-sc']">
 						{{ $t('notifs.all_notifications') }}
@@ -34,7 +37,11 @@
 									{{ notificationsGroup.title }}
 								</p>
 							</div>
-							<NotificationItem v-for="notificationItem in notificationsGroup.notifications" v-on:route="handleRouting" v-bind:notificationData="notificationItem"></NotificationItem>
+							<NotificationGroup v-for="group in notificationsGroup.notifications" :key="group.id" :group="group" @read="markRead">
+							    <template #default="{ item }">
+							        <NotificationItem :notificationData="item" @route="handleRouting($event, item)" />
+							    </template>
+							</NotificationGroup>
 							<Border height="h-2" opacity="opacity-70"></Border>
 						</div>
 					</template>
@@ -48,6 +55,7 @@
 	import { defineComponent, computed, onMounted, reactive, onUnmounted } from 'vue';
 	import { useNotificationsStore } from '@M/store/notifications/notifications.store.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
+	import NotificationGroup from '@/kernel/vue/components/notifications/NotificationGroup.vue';
 	import { useRouter } from 'vue-router';
 
 	import Toolbar from '@M/components/layout/Toolbar.vue';
@@ -153,10 +161,13 @@
 			});
 
 			return {
+				notificationsStore,
+				markRead: (ids) => notificationsStore.markRead(ids),
 				state: state,
 				groupedNotifications: groupedNotifications,
 				handleTabChange: handleTabChange,
-				handleRouting: (routeData) => {
+				handleRouting: (routeData, item) => {
+					if (!item.is_read) notificationsStore.markRead([item.id]);
 					closeModal();
 					router.push(routeData);
 				},
@@ -170,6 +181,7 @@
 		},
 		components: {
 			Toolbar: Toolbar,
+			NotificationGroup,
 			NotificationItem: NotificationItem,
 			NotificationItemSkeleton: NotificationItemSkeleton
 		}

@@ -73,6 +73,7 @@ return [
     'upload_caption' => '选择图片，或使用下方媒体工具。',
     'save_draft' => '保存草稿',
     'draft_saved' => '草稿已保存在当前设备',
+    'draft_conflict' => '检测到其他设备或标签页中的草稿更新，已恢复时间较新的版本。',
     'draft_restored' => '已恢复保存的草稿',
     'draft_failed' => '当前设备暂时无法存取草稿，请重试。',
     'upload_failed' => '上传失败，请重试。',

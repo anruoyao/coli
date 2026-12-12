@@ -27,49 +27,43 @@ class NotificationController extends Controller
 
     public function getAll(Request $request)
     {
-        $notifications = me()->notifications()->all()->get();
-        
-        $responseData = NotificationCollection::make($notifications);
-
-        defer(function() use ($notifications) {
-            $notifications->markAsRead();
-        });
-
-        return $this->responseSuccess([
-            'data' => $responseData
-        ]);
+        return $this->listing(me()->notifications()->all()->get());
     }
 
     public function getMentions(Request $request)
     {
-        $mentionNotifications = me()->notifications()->mentionable()->get();
-
-        $responseData = NotificationCollection::make($mentionNotifications);
-
-        defer(function() use ($mentionNotifications) {
-            $mentionNotifications->markAsRead();
-        });
-
-        return $this->responseSuccess([
-            'data' => $responseData
-        ]);
+        return $this->listing(me()->notifications()->mentionable()->get());
     }
 
     public function getImportant(Request $request)
     {
-        $importantNotifications = me()->notifications()->important()->get();
-
-        $responseData = NotificationCollection::make($importantNotifications);
-
-        defer(function() use ($importantNotifications) {
-            $importantNotifications->markAsRead();
-        });
-
-        return $this->responseSuccess([
-            'data' => $responseData
-        ]);
+        return $this->listing(me()->notifications()->important()->get());
     }
-    
+
+    private function listing($notifications)
+    {
+        return $this->responseSuccess(['data' => NotificationCollection::make($notifications)]);
+    }
+
+    public function markRead(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:300'],
+            'ids.*' => ['required', 'uuid'],
+        ]);
+
+        me()->unreadNotifications()->whereIn('id', $data['ids'])->update(['read_at' => now()]);
+
+        return $this->getUnreadCount();
+    }
+
+    public function markAllRead()
+    {
+        me()->unreadNotifications()->update(['read_at' => now()]);
+
+        return $this->getUnreadCount();
+    }
+
     public function getUnreadCount()
     {
         $unreadCount = me()->getUnreadNotificationsCount();

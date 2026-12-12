@@ -26,8 +26,8 @@ class NotificationResource extends JsonResource
             'id' => $this->id,
             'message' => $this->message,
             'type' => $this->type,
-            'actor' => $this->data['actor'],
-            'entity' => $this->data['entity'],
+            'actor' => $this->data['actor'] ?? [],
+            'entity' => $this->data['entity'] ?? [],
             'is_read' => $this->read_at ? true : false,
             'metadata' => $this->getMetadata(),
             'date' => [
