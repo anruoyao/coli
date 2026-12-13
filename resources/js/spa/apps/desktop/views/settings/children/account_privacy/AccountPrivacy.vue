@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassButton, GlassSelect } from '@thegw/liquidglass-vue';
+import SolidSelect from "@/kernel/vue/components/design/SolidSelect.vue";
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import SettingsHeading from '@/kernel/vue/components/settings/SettingsHeading.vue';
 import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
@@ -50,7 +50,7 @@ onMounted(load);
     <SettingsHeading :title="t('settings.account_privacy')" :description="t('settings.forms.account_privacy.page_desc')" />
     <div v-if="state" class="settings-form-section" :aria-busy="pending">
         <div v-for="key in fields" :key="key" class="settings-select-row settings-select">
-            <GlassSelect :label="t(`settings.forms.account_privacy.${key === 'payment_transfers' ? 'payments' : key}`)"
+            <SolidSelect :label="t(`settings.forms.account_privacy.${key === 'payment_transfers' ? 'payments' : key}`)"
                 :model-value="state[key]" :options="[options.all, key === 'followers' ? options.approved : options.nobody]"
                 :disabled="pending" @update:model-value="save(key, $event)" />
             <p>{{ t(`settings.forms.account_privacy.${key === 'payment_transfers' ? 'payments' : key}_helper`) }}</p>
@@ -58,7 +58,7 @@ onMounted(load);
     </div>
     <div v-else-if="failed" class="settings-stack">
         <p role="alert">{{ t('pages.error') }}</p>
-        <GlassButton class="settings-button" :pull="false" :swell="false" @click="load">{{ t('pages.retry') }}</GlassButton>
+        <button class="settings-button" @click="load">{{ t('pages.retry') }}</button>
     </div>
     <p v-else role="status">{{ t('labels.loading') }}</p>
 </template>

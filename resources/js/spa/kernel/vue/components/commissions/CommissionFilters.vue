@@ -1,11 +1,11 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from 'vue';
-import { GlassDialog, GlassSelect, GlassSlider, GlassTabs } from '@thegw/liquidglass-vue';
-import { useTheme } from '@/kernel/services/theme/index.js';
+import { GlassDialog } from '@thegw/liquidglass-vue';
+import SolidSelect from '../design/SolidSelect.vue';
+import SolidTabs from '../design/SolidTabs.vue';
 import { budgetOptions, categoryOptions, currencyOptions, deadlineOptions, defaultFilters, queryFilters, sortOptions } from './presentation.js';
 
 const filters = defineModel({ type: Object, required: true });
-const { theme } = useTheme();
 const open = ref(false);
 const trigger = ref(null);
 const draft = reactive({ ...defaultFilters });
@@ -64,31 +64,31 @@ function apply() {
                 <SvgIcon name="filter-lines" classes="size-4 shrink-0" />
                 高级筛选<span v-if="count" class="commission-filter-count">{{ count }}</span>
             </button>
-            <GlassTabs :model-value="filters.category" :options="categoryOptions" label="委托类型"
-                class="ios-tabs commission-category-tabs" highlight-class-name="ios-tab-selection"
+            <SolidTabs :model-value="filters.category" :options="categoryOptions" label="委托类型"
+                class="ios-tabs commission-category-tabs"
                 @update:model-value="filters = { ...filters, category: $event ?? '' }" />
         </div>
         <p v-if="summary" class="commission-caption" aria-live="polite">{{ summary }}</p>
     </section>
 
-    <GlassDialog :model-value="open" title="高级筛选" :dim=".5" :blur="0"
+    <GlassDialog v-if="open" :model-value="open" title="高级筛选" :dim=".5" :blur="0"
         :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
         @update:model-value="$event ? openDrawer() : closeDrawer()">
         <form class="ios-filter-drawer commission-form" @submit.prevent="apply">
             <div class="commission-two-columns commission-selects">
-                <GlassSelect v-model="draft.deadline" label="交付期限" :options="deadlineOptions" />
-                <GlassSelect v-model="draft.sort" label="排序" :options="sortOptions" />
+                <SolidSelect v-model="draft.deadline" label="交付期限" :options="deadlineOptions" />
+                <SolidSelect v-model="draft.sort" label="排序" :options="sortOptions" />
             </div>
             <div class="commission-budget-slider">
-                <GlassSlider v-model="budgetStep" :label="`预算 · ${budgetText}`" :theme="theme" size="xl"
-                    :min="0" :max="budgetOptions.length - 1" :step="1" :show-value="false" :motion-stretch="0"
-                    :refraction="0" :dispersion="0" :press-bounce="0" />
+                <label>预算 · {{ budgetText }}
+                    <input v-model.number="budgetStep" type="range" min="0" :max="budgetOptions.length - 1" :aria-valuetext="budgetText">
+                </label>
                 <div class="commission-caption flex justify-between" aria-hidden="true">
                     <span>{{ budgetOptions[0].label }}</span><span>{{ budgetOptions.at(-1).label }}</span>
                 </div>
             </div>
             <div class="commission-selects">
-                <GlassSelect v-model="draft.currency" label="币种" :options="currencyOptions" />
+                <SolidSelect v-model="draft.currency" label="币种" :options="currencyOptions" />
             </div>
             <p class="commission-caption">按预算筛选或排序时，默认使用人民币。可在上方切换币种。</p>
             <fieldset class="grid min-w-0 gap-2">

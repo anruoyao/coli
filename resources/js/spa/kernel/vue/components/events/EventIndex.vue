@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { GlassSelect, GlassTabs } from '@thegw/liquidglass-vue';
+import SolidSelect from "@/kernel/vue/components/design/SolidSelect.vue";
+import SolidTabs from '../design/SolidTabs.vue';
 import { DsCard } from '@/kernel/vue/components/design';
 import EventCalendar from './EventCalendar.vue';
 import EventImage from './EventImage.vue';
@@ -36,8 +37,8 @@ watch(view, value => {
     <main class="events-page">
         <h1>{{ labels.heading }}</h1>
         <div class="events-filters">
-            <GlassTabs v-model="view" :options="tabs" :label="labels.heading" class="ios-tabs" highlight-class-name="ios-tab-selection" />
-            <GlassSelect v-if="view === 'list'" v-model="type" :label="labels.type" :options="types" compact />
+            <SolidTabs v-model="view" :options="tabs" :label="labels.heading" class="ios-tabs" />
+            <SolidSelect v-if="view === 'list'" v-model="type" :label="labels.type" :options="types" compact />
         </div>
         <EventPageList v-if="view === 'list'" :state="filtered" :empty="labels.empty_events" @load="events.load()">
             <div class="events-grid">

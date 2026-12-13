@@ -100,7 +100,7 @@
 .settings-select { min-width: 0; color: var(--ds-text-primary); }
 .settings-select button { min-height: 44px; min-width: 44px; border: 1px solid var(--ds-border-strong); border-radius: 12px; background: var(--ds-bg-2); color: var(--ds-text-primary); }
 .settings-select :is(label, [id]):has(+ button) { color: var(--ds-text-primary); }
-.settings-switch[data-theme] { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; cursor: default; }
+.settings-switch { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; cursor: default; }
 .settings-switch label { display: grid; align-content: center; min-height: 44px; cursor: pointer; }
 .settings-switch label > :first-child { color: var(--ds-text-primary); font-size: .9375rem; font-weight: 600; }
 .settings-switch label > :nth-child(2) { color: var(--ds-text-secondary); font-size: .8125rem; }
@@ -110,7 +110,7 @@
 .settings-form-section:has(.settings-slider) { overflow-x: clip; padding-inline: 8px; }
 .settings-slider-labels { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; color: var(--ds-text-secondary); font-size: .875rem; }
 .settings-slider-selected { color: var(--ds-accent); font-weight: 650; }
-.settings-choices[data-glass-host] { max-width: 100%; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--ds-border); background: var(--ds-bg-2); color: var(--ds-text-primary); }
+.settings-choices { max-width: 100%; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--ds-border); background: var(--ds-bg-2); color: var(--ds-text-primary); }
 .settings-choices button { min-width: 44px; min-height: 44px; padding-inline: 12px; border-radius: 9px; color: var(--ds-text-primary); }
 .settings-choices button[aria-pressed="true"] { background: var(--ds-accent-subtle); color: var(--ds-accent); font-weight: 650; }
 .settings-choice-current { margin-inline-end: 5px; font-size: .8125rem; }

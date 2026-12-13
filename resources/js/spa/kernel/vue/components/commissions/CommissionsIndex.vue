@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { GlassActionButton, GlassBadge, GlassSearch, GlassTabs } from '@thegw/liquidglass-vue';
+import FocusSearch from '../search/FocusSearch.vue';
+import SolidTabs from '../design/SolidTabs.vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { DsEmptyState } from '@/kernel/vue/components/design/index.js';
@@ -216,8 +217,8 @@ function localizeValidation(event) {
                 <RouterLink v-if="!isDashboard && authStore.authCheck" to="/commissions/dashboard" class="commission-button">我的工作台</RouterLink>
                 <button v-if="openRequestForm && !isDashboard" type="button" class="commission-button commission-publish"
                     aria-controls="commission-request" aria-expanded="true" @click="toggleRequestForm">收起表单</button>
-                <GlassActionButton v-else class="commission-button commission-primary commission-publish" :aria-expanded="isDashboard ? undefined : false"
-                    label="发布需求" :action="toggleRequestForm" :reset-after="200" />
+                <button v-else type="button" class="commission-button commission-primary commission-publish" :aria-expanded="isDashboard ? undefined : false"
+                    @click="toggleRequestForm">发布需求</button>
             </div>
         </header>
 
@@ -240,13 +241,14 @@ function localizeValidation(event) {
                 <label>最高预算（选填）<input v-model="requestForm.budget_max" type="number" min=".01" step=".01"></label>
             </div>
             <label>参考链接（每行一个，最多 8 个）<textarea v-model="requestForm.reference_media" rows="2"></textarea></label>
-            <GlassActionButton type="submit" class="commission-button commission-primary" :disabled="state.saving" :aria-busy="state.saving"
-                :label="state.saving ? '发布中…' : '发布需求'" />
+            <button type="submit" class="commission-button commission-primary" :disabled="state.saving" :aria-busy="state.saving">
+                {{ state.saving ? '发布中…' : '发布需求' }}
+            </button>
         </form>
 
         <template v-if="!isDashboard && !isDetail">
-            <GlassSearch v-model="search" class="commission-search" label="搜索已加载的委托" placeholder="搜索委托、类型或委托人"
-                :layers="searchLayers" empty="已加载的委托中暂无匹配结果" :limit="8" tempo="quick"
+            <FocusSearch v-model="search" class="commission-search" label="搜索已加载的委托" placeholder="搜索委托、类型或委托人"
+                :layers="searchLayers" empty="已加载的委托中暂无匹配结果" :limit="8"
                 @select="router.push(`/commissions/${$event}`)" />
             <CommissionFilters v-model="filters" />
         </template>
@@ -256,9 +258,9 @@ function localizeValidation(event) {
         </div>
         <section v-else-if="isDashboard && (!state.loadError || dashboard.requests.length || dashboard.orders.length || dashboard.offers.length)" class="commission-stack" aria-label="工作台">
             <div class="commission-drawer-segments">
-                <GlassTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs" highlight-class-name="ios-tab-selection">
-                    <template #icon="{ option }"><GlassBadge :text="String(option.count)" :speed="0" class="ios-badge commission-count" /></template>
-                </GlassTabs>
+                <SolidTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs">
+                    <template #icon="{ option }"><span class="ios-badge commission-count">{{ option.count }}</span></template>
+                </SolidTabs>
             </div>
             <template v-if="dashboardTab === 'requests'">
                 <article v-for="item in dashboard.requests" :key="item.uuid" class="commission-card">

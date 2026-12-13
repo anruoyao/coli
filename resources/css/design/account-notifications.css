@@ -40,7 +40,7 @@
 .notification-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .notification-heading h1 { font-size: clamp(1.75rem, 4vw, 2.125rem); font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
 .notification-heading .notification-icon-button { margin-inline-start: auto; }
-.notification-icon-button[data-glass-host] {
+.notification-icon-button {
     display: inline-grid;
     place-items: center;
     width: 44px;
@@ -51,7 +51,7 @@
     background: var(--ds-bg-2);
     color: var(--ds-text-primary);
 }
-.notification-icon-button[data-glass-host] > :is(canvas, [data-glass-fallback]) { display: none; }
+.notification-icon-button > :is(canvas, [data-glass-fallback]) { display: none; }
 .notification-icon-button:hover { background: var(--ds-surface-hover); }
 .notification-toolbar, .notification-group-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .notification-toolbar :is(a, button), .notification-group-actions button {
@@ -69,8 +69,8 @@
 .notification-center-v2 button:disabled { opacity: .65; cursor: default; }
 .notification-group-actions { padding-inline: 12px; }
 .notification-group-actions .notification-delete { color: var(--ds-danger); }
-.notification-tabs[data-glass-host] { display: flex; max-width: 100%; margin-top: 8px; }
-.notification-tabs[data-glass-host] > button { flex: 1; min-width: 44px; padding-inline: 8px; white-space: nowrap; }
+.notification-tabs { display: flex; max-width: 100%; margin-top: 8px; }
+.notification-tabs > button { flex: 1; min-width: 44px; padding-inline: 8px; white-space: nowrap; }
 .notification-list { flex: 1; min-height: 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); }
 .notification-dialog .notification-list { overflow-y: auto; overscroll-behavior: contain; }
 .notification-page .notification-list { padding-inline: 0; }
@@ -114,7 +114,7 @@
 .notification-center-v2 .notification-tabs button:focus-visible { outline-offset: -3px; }
 @media (max-width: 420px) {
     .notification-header, .notification-list { padding-inline: 12px; }
-    .notification-tabs[data-glass-host] > button { font-size: .8125rem; padding-inline: 5px; }
+    .notification-tabs > button { font-size: .8125rem; padding-inline: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .notification-center-v2 *, .notification-center-v2 *::before, .notification-center-v2 *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

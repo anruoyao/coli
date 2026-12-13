@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { GlassSearch } from '@thegw/liquidglass-vue';
+import FocusSearch from './FocusSearch.vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 
 const route = useRoute();
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
             <button type="button" class="search-close" :aria-label="$t('pages.search_close')" @click="closeSearch"><SvgIcon name="chevron-left" classes="size-5" /></button>
             <form class="search-form" role="search" @submit.prevent="submitSearch()"
                 @focusout="!$event.currentTarget.contains($event.relatedTarget) && (suggesting = false)">
-                <GlassSearch
+                <FocusSearch
                     :model-value="draftQuery"
                     :layers="[{ value: 'suggestions', label: $t('pages.search_suggestion'), items: searchItems }]"
                     :label="$t('pages.search')"

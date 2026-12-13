@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { GlassButton } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import PushSubscriptionButton from '@/kernel/vue/components/notifications/PushSubscriptionButton.vue';
 import SettingsHeading from './SettingsHeading.vue';
@@ -61,7 +60,7 @@ onMounted(load);
     </div>
     <div v-else-if="failed" class="settings-stack">
         <p role="alert">{{ $t('pages.error') }}</p>
-        <GlassButton class="settings-button" :pull="false" :swell="false" @click="load">{{ $t('pages.retry') }}</GlassButton>
+        <button class="settings-button" @click="load">{{ $t('pages.retry') }}</button>
     </div>
     <p v-else role="status">{{ $t('labels.loading') }}</p>
 </template>

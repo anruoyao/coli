@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassBadge, GlassButton, GlassTabs } from '@thegw/liquidglass-vue';
+import SolidTabs from '../design/SolidTabs.vue';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import NotificationGroup from './NotificationGroup.vue';
 import '../../../../../../css/design/account-notifications.css';
@@ -94,12 +94,12 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
         <header class="notification-header">
             <div class="notification-heading">
                 <h1 :id="headingId">{{ t('notifs.notifications_title') }}</h1>
-                <GlassBadge v-if="store.unreadCount.raw" class="ios-badge ios-badge--accent notification-count" :speed="0"
-                    :text="t('notifs.unread_count', { count: store.unreadCount.formatted })" />
-                <GlassButton class="notification-icon-button" :aria-label="t(standalone ? 'pages.back' : 'pages.close')"
-                    :pull="false" :swell="false" :live="false" @click="emit('close')">
+                <span v-if="store.unreadCount.raw" class="ios-badge ios-badge--accent notification-count">
+                    {{ t('notifs.unread_count', { count: store.unreadCount.formatted }) }}
+                </span>
+                <button type="button" class="notification-icon-button" :aria-label="t(standalone ? 'pages.back' : 'pages.close')" @click="emit('close')">
                     <SvgIcon :name="standalone ? 'arrow-left' : 'x-close'" classes="size-5" aria-hidden="true" />
-                </GlassButton>
+                </button>
             </div>
             <div v-if="store.unreadCount.raw || !standalone" class="notification-toolbar">
                 <button v-if="store.unreadCount.raw" type="button" :disabled="working || loading" @click="act(() => store.markRead())">
@@ -107,8 +107,8 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
                 </button>
                 <RouterLink v-if="!standalone" :to="{ name: 'notifications_index' }" @click="emit('close')">{{ t('notifs.open_center') }}</RouterLink>
             </div>
-            <GlassTabs class="ios-tabs notification-tabs" :label="t('notifs.notifications_title')" size="lg" :model-value="tab" :options="tabOptions"
-                highlight-class-name="ios-tab-selection" @update:model-value="select" />
+            <SolidTabs class="ios-tabs notification-tabs" :label="t('notifs.notifications_title')" :model-value="tab" :options="tabOptions"
+                @update:model-value="select" />
         </header>
         <div ref="list" class="notification-list" :aria-busy="loading">
             <p v-if="actionFailed" class="notification-action-error" role="alert">{{ t('pages.error') }}</p>

@@ -1,18 +1,17 @@
 <template>
     <div :class="{ 'night-post-content': detail }" class="night-publication relative border-b border-b-bord-tr last:border-none">
-        <div class="absolute top-4 left-4 feed-profile" @pointerenter="previewAuthor" @pointerleave="hideAuthor">
-            <GlassPopover v-model="state.authorOpen" :label="postData.relations.user.name" align="start" over="edge" :side-offset="6">
-                <template #trigger>
+        <div class="absolute top-4 left-4 feed-profile" @pointerenter="previewAuthor" @pointerleave="hideAuthor"
+            @focusout="hideAuthor" @keydown.esc="cancelHide(); state.authorOpen = false; $refs.avatarButton.focus()">
+                <button ref="avatarButton" type="button" :aria-expanded="state.authorOpen" @click="cancelHide(); state.authorOpen = !state.authorOpen">
                     <AvatarSmall :avatar-src="postData.relations.user.avatar_url" />
                     <span class="sr-only">{{ postData.relations.user.name }}</span>
-                </template>
-                <RouterLink class="feed-profile-link" :to="{ name: 'profile_index', params: { id: postData.relations.user.username } }"
+                </button>
+                <RouterLink v-if="state.authorOpen" class="feed-profile-link" :to="{ name: 'profile_index', params: { id: postData.relations.user.username } }"
                     @pointerenter="cancelHide" @pointerleave="hideAuthor" @focus="cancelHide">
                     <strong>{{ postData.relations.user.name }}</strong>
                     <span>@{{ postData.relations.user.username }}</span>
                     <span v-if="postUserCaption">{{ postUserCaption }}</span>
                 </RouterLink>
-            </GlassPopover>
         </div>
         <div class="px-4 pt-4 max-w-full">
             <div class="ml-small-avatar pl-2">
@@ -192,7 +191,7 @@
 <script>
     import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
     import { defineComponent, defineAsyncComponent, reactive, computed, ref, onUnmounted } from 'vue';
-    import { GlassPopover, toast } from '@thegw/liquidglass-vue';
+    import { toast } from '@thegw/liquidglass-vue';
     import PostMenu from '@/kernel/vue/components/timeline/PostMenu.vue';
     import { usePostActions } from '@/kernel/vue/components/timeline/usePostActions.js';
     import { useRoute } from 'vue-router';
@@ -470,7 +469,7 @@
         },
         components: {
             AvatarSmall: AvatarSmall,
-            PostMenu, GlassPopover,
+            PostMenu,
             PostComplianceBadges,
             PostMetadataPanel,
             AgeLockedPost,

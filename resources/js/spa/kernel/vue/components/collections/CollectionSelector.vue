@@ -56,7 +56,7 @@
             {{ state.search ? $t('collection.no_search_results') : $t('collection.no_collections') }}
         </div>
         <div v-else class="space-y-2">
-            <GlassSelect v-model="choice" :disabled="disabled || state.isSaving || selectedIds.length >= 10" :label="$t('collection.add_to_collection')"
+            <SolidSelect v-model="choice" :disabled="disabled || state.isSaving || selectedIds.length >= 10" :label="$t('collection.add_to_collection')"
                 :placeholder="$t('collection.add_to_collection')" :options="options" />
         </div>
         <div v-if="selectedIds.length" class="space-y-2">
@@ -88,12 +88,12 @@
 </template>
 
 <script>
-    import { GlassSelect } from '@thegw/liquidglass-vue';
+    import SolidSelect from "@/kernel/vue/components/design/SolidSelect.vue";
     import { computed, defineComponent, onMounted, reactive, watch } from 'vue';
     import { useCollectionsApi } from '@/kernel/vue/composables/collections/index.js';
 
     export default defineComponent({
-        components: { GlassSelect },
+        components: { SolidSelect },
         emits: ['update:modelValue'],
         props: {
             modelValue: {

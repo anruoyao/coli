@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassSwipeList } from '@thegw/liquidglass-vue';
 
 const props = defineProps({ group: { type: Object, required: true }, mobile: Boolean, pending: Boolean });
 const emit = defineEmits(['read', 'delete']);
@@ -12,20 +11,14 @@ const summary = computed(() => props.group.type === 'post.reacted' && props.grou
     : t('notifs.activity_group', { message: props.group.message, count: props.group.count }));
 const showGroupRead = computed(() => !props.group.is_read && (!props.mobile || (props.group.count > 1 && !expanded.value)));
 const hasDesktopDelete = computed(() => !props.mobile && props.group.count === 1);
-const swipeItems = computed(() => props.group.items.map(notification => ({
-    id: notification.id,
-    title: [notification.actor?.name, notification.message].filter(Boolean).join(' '),
-    description: '',
-    notification,
-    actions: [
-        ...(!notification.is_read ? [{ id: 'read', label: t('notifs.mark_read'), color: 'var(--ds-accent-solid)', disabled: props.pending }] : []),
-        { id: 'delete', label: t('notifs.delete'), color: 'var(--ds-danger-solid)', disabled: props.pending },
-    ],
-})));
-
-function handleAction(action, item) {
-    if (action.id === 'read') emit('read', [item.id]);
-    else emit('delete', item.id);
+const actionsFor = ref(null);
+let start;
+function swipe(event, id) {
+    if (!start) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    const dx = clientX - start.clientX;
+    if (Math.abs(dx) > Math.max(42, Math.abs(clientY - start.clientY))) actionsFor.value = dx < 0 ? id : null;
+    start = null;
 }
 </script>
 
@@ -38,10 +31,23 @@ function handleAction(action, item) {
             <SvgIcon name="chevron-down" classes="notification-group-chevron" aria-hidden="true" />
         </button>
         <template v-if="group.count === 1 || expanded">
-            <GlassSwipeList v-if="mobile" class="notification-swipe" :items="swipeItems" :live="false" :blur="0" :gap="0"
-                :radius="12" :action-radius="12" :open-label="t('notifs.show_actions')" :close-label="t('notifs.hide_actions')" @action="handleAction">
-                <template #leading="{ item }"><slot :item="item.notification" /></template>
-            </GlassSwipeList>
+            <template v-if="mobile">
+                <div v-for="item in group.items" :key="item.id" @touchstart.passive="start = $event.touches[0]" @touchend="swipe($event, item.id)"
+                    @keydown.esc="actionsFor === item.id && ($event.stopPropagation(), actionsFor = null)">
+                    <div class="flex items-center">
+                        <div class="min-w-0 flex-1"><slot :item="item" /></div>
+                        <button type="button" class="ios-icon-button" :aria-expanded="actionsFor === item.id"
+                            :aria-label="t(actionsFor === item.id ? 'notifs.hide_actions' : 'notifs.show_actions')"
+                            @click="actionsFor = actionsFor === item.id ? null : item.id">
+                            <SvgIcon name="dots-horizontal" classes="size-5" />
+                        </button>
+                    </div>
+                    <div v-if="actionsFor === item.id" class="notification-group-actions">
+                        <button v-if="!item.is_read" type="button" :disabled="pending" @click="emit('read', [item.id])">{{ t('notifs.mark_read') }}</button>
+                        <button type="button" :disabled="pending" class="notification-delete" @click="emit('delete', item.id)">{{ t('notifs.delete') }}</button>
+                    </div>
+                </div>
+            </template>
             <div v-else v-for="item in group.items" :key="item.id" class="notification-desktop-item">
                 <slot :item="item" />
                 <div v-if="group.count > 1" class="notification-group-actions">

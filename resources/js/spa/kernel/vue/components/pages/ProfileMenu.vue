@@ -2,7 +2,7 @@
 import { computed, inject, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { GlassDropdownMenu } from '@thegw/liquidglass-vue';
+import ActionMenu from '../timeline/ActionMenu.vue';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
 const props = defineProps({ relations: { type: Object, required: true }, mobile: Boolean, guest: Boolean, sending: Boolean });
@@ -66,18 +66,13 @@ async function select(action) {
 
 <template>
     <div class="profile-menu" :title="t('pages.profile_actions')">
-        <GlassDropdownMenu :label="t('pages.profile_actions')" :items="items" tempo="quick" @select="select">
-            <template #trigger>
-                <SvgIcon name="circle-dots" classes="size-5" aria-hidden="true" />
-                <span class="sr-only">{{ t('pages.profile_actions') }}</span>
-            </template>
-        </GlassDropdownMenu>
+        <ActionMenu icon="circle-dots" :label="t('pages.profile_actions')" :items="items" @select="select" />
     </div>
 </template>
 
 <style scoped>
 .profile-menu { flex: none; }
-.profile-menu :deep(button[data-glass-host]) {
+.profile-menu :deep(button) {
     width: 44px;
     height: 44px;
     padding: 0;

@@ -8,15 +8,10 @@
             <button v-if="titleKey" type="submit" class="compact-search" :aria-label="$t('labels.search')">
                 <SvgIcon name="search-lg" classes="size-5" />
             </button>
-            <GlassSearch
-                v-model="query"
-                :blur="24" :tint="0.45" :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
-                :items="searchItems"
-                :label="$t('labels.search')"
-                :placeholder="$t('pages.search_placeholder')"
-                :empty="$t('pages.search_empty')"
-                @select="openSearch"
-            />
+            <label class="bar-query">
+                <SvgIcon name="search-lg" classes="size-5 shrink-0" />
+                <input v-model="query" type="search" :aria-label="$t('labels.search')" :placeholder="$t('pages.search_placeholder')">
+            </label>
         </form>
         <div class="ios-desktop-global-bar__actions">
             <button class="ios-icon-button" type="button" :aria-label="$t('labels.notifications')" @click="openNotifications">
@@ -36,7 +31,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { GlassSearch } from '@thegw/liquidglass-vue';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
 import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -55,10 +49,6 @@ const notificationsStore = useNotificationsStore();
 const query = ref('');
 const userData = computed(() => authStore.userData);
 const unreadCount = computed(() => notificationsStore.unreadCount);
-const searchItems = computed(() => {
-    const value = query.value.trim();
-    return value ? [{ value, label: value }] : [];
-});
 
 function openSearch(value = query.value) {
     const q = String(value || query.value).trim();

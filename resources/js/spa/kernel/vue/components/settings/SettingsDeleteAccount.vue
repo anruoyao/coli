@@ -1,6 +1,5 @@
 <script setup>
 import { reactive, ref } from 'vue';
-import { GlassButton } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import SettingsHeading from './SettingsHeading.vue';
 import SettingsDangerDialog from './SettingsDangerDialog.vue';
@@ -51,9 +50,9 @@ async function deleteAccount() {
                 <p v-for="error in errors.message" :key="error" class="settings-danger-copy" role="alert">{{ error }}</p>
             </div>
         </div>
-        <GlassButton class="settings-button settings-danger" type="submit" :pull="false" :swell="false" :disabled="pending">
+        <button class="settings-button settings-danger" type="submit" :disabled="pending">
             {{ $t('settings.forms.actions.delete_account') }}
-        </GlassButton>
+        </button>
     </form>
     <SettingsDangerDialog v-model="confirmOpen" :title="$t('settings.forms.actions.delete_account')"
         :description="$t('settings.confirm_delete_account')" @confirm="deleteAccount" />

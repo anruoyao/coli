@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassMenu } from '@thegw/liquidglass-vue';
+import ActionMenu from './ActionMenu.vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
@@ -31,10 +31,5 @@ const items = computed(() => {
 </script>
 
 <template>
-    <GlassMenu mode="dropdown" align="end" tempo="quick" :label="t('pages.post_actions')" :items="items" @select="emit('select', $event)">
-        <template #trigger>
-            <SvgIcon name="dots-horizontal" classes="size-5" />
-            <span class="sr-only">{{ t('pages.post_actions') }}</span>
-        </template>
-    </GlassMenu>
+    <ActionMenu icon="dots-horizontal" :label="t('pages.post_actions')" :items="items" @select="emit('select', $event)" />
 </template>

@@ -2,12 +2,10 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { GlassAccordion } from '@thegw/liquidglass-vue';
 
 const props = defineProps({ mobile: Boolean, showTheme: Boolean });
 const { t } = useI18n();
 const route = useRoute();
-const optics = { refraction: 0, dispersion: 0, cursorLight: false };
 const groups = computed(() => [
     { label: 'settings.personal_info_and_verification', links: [
         ['settings_account', 'settings.your_account'],
@@ -46,13 +44,17 @@ watch(() => route.name, name => {
             <nav :aria-label="t('labels.account_settings')">
                 <RouterLink v-if="showTheme" :to="{ name: 'settings_theme' }" class="settings-nav-link" active-class="settings-nav-active">{{ t('settings.theme_settings') }}</RouterLink>
                 <RouterLink :to="{ name: 'settings_language' }" class="settings-nav-link" active-class="settings-nav-active">{{ t('settings.language_settings') }}</RouterLink>
-                <GlassAccordion v-model="expanded" :items="groups" multiple variant="tiles" :bounce="false" :blur="0" :optics="optics" tempo="quick">
-                    <template v-for="group in groups" :key="group.value" #[group.value]>
+                <div v-for="group in groups" :key="group.value">
+                    <button type="button" class="settings-nav-link w-full font-semibold" :aria-expanded="expanded.includes(group.value)"
+                        @click="expanded = expanded.includes(group.value) ? expanded.filter(key => key !== group.value) : [...expanded, group.value]">
+                        {{ group.title }}<SvgIcon :name="expanded.includes(group.value) ? 'chevron-up' : 'chevron-down'" classes="size-4" />
+                    </button>
+                    <template v-if="expanded.includes(group.value)">
                         <RouterLink v-for="[name, label] in group.links" :key="name" :to="{ name }" class="settings-nav-link" active-class="settings-nav-active">
                             {{ t(label) }}
                         </RouterLink>
                     </template>
-                </GlassAccordion>
+                </div>
             </nav>
             <slot />
         </div>

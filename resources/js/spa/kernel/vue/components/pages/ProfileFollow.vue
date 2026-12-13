@@ -1,6 +1,5 @@
 <script setup>
 import { computed, inject, ref } from 'vue';
-import { GlassButton } from '@thegw/liquidglass-vue';
 import { colibriFollow } from '@/kernel/services/follows/index.js';
 
 const emit = defineEmits(['changed']);
@@ -25,11 +24,11 @@ async function follow() {
 </script>
 
 <template>
-    <GlassButton class="profile-follow" :class="{ 'is-following': relationship.following }" :disabled="pending"
-        :aria-busy="pending" :pull="false" :swell="false" @click="follow">{{ $t(label) }}</GlassButton>
+    <button class="profile-follow" :class="{ 'is-following': relationship.following }" :disabled="pending"
+        :aria-busy="pending" @click="follow">{{ $t(label) }}</button>
 </template>
 
 <style scoped>
-.profile-follow[data-glass-host] { min-height: 44px; min-width: 88px; color: var(--ds-on-accent); background: var(--ds-accent-solid); }
-.profile-follow.is-following[data-glass-host] { color: var(--ds-text-primary); background: var(--ds-surface); border-color: var(--ds-border-strong); }
+.profile-follow { min-height: 44px; min-width: 88px; color: var(--ds-on-accent); background: var(--ds-accent-solid); }
+.profile-follow.is-following { color: var(--ds-text-primary); background: var(--ds-surface); border-color: var(--ds-border-strong); }
 </style>

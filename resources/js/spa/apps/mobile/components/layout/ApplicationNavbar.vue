@@ -3,8 +3,7 @@
         <ToastNotification />
         <StoryFileUploader v-if="!authStore.isGuest" />
 
-        <GlassCard class="mobile-tab-material" aria-hidden="true" :live="false" :swell="false" :blur="24" :tint=".48"
-            :optics="{ refraction: 0, dispersion: 0, cursorLight: false, shadow: 0, borderAlpha: .12, dark: { borderAlpha: .18 } }" />
+        <div class="mobile-tab-material" aria-hidden="true"></div>
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
@@ -14,14 +13,10 @@
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
-            <button v-if="['commissions_index', 'commissions_dashboard'].includes($route.name)" class="mobile-create mobile-create-secondary"
+            <button class="mobile-create" :class="{ 'mobile-create-secondary': ['commissions_index', 'commissions_dashboard'].includes($route.name) }"
                 type="button" :aria-label="$t('editor.new_post')" :title="$t('editor.new_post')" aria-haspopup="dialog" @click="openCreate">
                 <SvgIcon name="plus" classes="size-icon-normal" />
             </button>
-            <GlassActionButton v-else class="mobile-create" :label="$t('editor.new_post')" :aria-label="$t('editor.new_post')"
-                :title="$t('editor.new_post')" :action="openCreate" aria-haspopup="dialog" :reset-after="180" size="lg" material="tinted">
-                <template #icon><SvgIcon name="plus" classes="size-icon-normal" /></template>
-            </GlassActionButton>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab" :aria-label="$t('labels.search')">
                 <SvgIcon name="search-lg" classes="size-icon-normal" />
                 <span>{{ $t('labels.search') }}</span>
@@ -49,7 +44,6 @@
 
 <script>
 import { defineComponent, computed, reactive, onMounted } from 'vue';
-import { GlassActionButton, GlassCard } from '@thegw/liquidglass-vue';
 import { useAuthStore } from '@M/store/auth/auth.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useMenu } from '@/kernel/vue/composables/menu/index.js';
@@ -92,7 +86,7 @@ export default defineComponent({
             createStory: () => colibriEventBus.emit('story:create')
         };
     },
-    components: { GlassActionButton, GlassCard, ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
+    components: { ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
 });
 </script>
 
@@ -132,9 +126,5 @@ export default defineComponent({
     border-radius: 50%;
 }
 .ios-mobile-tabbar__items > .mobile-create-secondary { color: var(--ds-text-primary); background: var(--ds-bg-2) !important; }
-.mobile-create :deep(> canvas) { display: none; }
-.mobile-create :deep(> [aria-hidden='true']:not([data-glass-drop], canvas)) { display: none; }
-.mobile-create :deep([data-glass-drop]) { inset: 0; width: 100%; height: 100%; translate: none !important; }
-.mobile-create :deep([data-glass-drop] svg) { width: 24px; height: 24px; }
 .ios-mobile-tabbar__items > :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 </style>

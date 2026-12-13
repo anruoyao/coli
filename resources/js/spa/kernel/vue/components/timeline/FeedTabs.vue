@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { GlassTabs } from '@thegw/liquidglass-vue';
+import SolidTabs from '../design/SolidTabs.vue';
 const props = defineProps({ active: { type: Number, required: true } });
 const emit = defineEmits(['select']);
 const selected = computed({
@@ -10,6 +10,6 @@ const selected = computed({
 </script>
 
 <template>
-    <GlassTabs v-model="selected" class="ios-tabs w-full" size="lg" highlight-class-name="ios-tab-selection"
+    <SolidTabs v-model="selected" class="ios-tabs w-full"
         :label="$t('pages.feed')" :options="[{value:'0', label:$t('labels.following')}, {value:'1', label:$t('labels.for_you')}]" />
 </template>

@@ -13,7 +13,7 @@ watch(open, (visible) => {
 </script>
 
 <template>
-    <GlassDialog v-model="open" :title="title" :description="description" :dim=".5" :blur="0"
+    <GlassDialog v-if="open" v-model="open" :title="title" :description="description" :dim=".5" :blur="0"
         :optics="{ refraction: 0, dispersion: 0, cursorLight: false }" alert>
         <template #actions>
             <div class="settings-danger-actions">

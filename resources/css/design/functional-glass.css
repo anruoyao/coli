@@ -129,7 +129,7 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
     .ios-mobile-tab:is(.active, .router-link-active) { color: var(--ds-accent); background: var(--ds-accent-subtle); }
     :is(input, button, a, [tabindex]) { scroll-margin-block: 64px calc(76px + env(safe-area-inset-bottom)); }
 }
-.ios-mobile-tabbar .mobile-tab-material[data-glass-host] {
+.ios-mobile-tabbar .mobile-tab-material {
     background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
     -webkit-backdrop-filter: var(--bar-filter, blur(24px));
     backdrop-filter: var(--bar-filter, blur(24px));
@@ -178,7 +178,7 @@ body:has([data-glass-popup][data-open], [data-glass-toast], .mobile-sheet, .ios-
 }
 
 @media (prefers-reduced-motion: reduce), (update: slow) {
-    .ios-mobile-tabbar .mobile-tab-material[data-glass-host] {
+    .ios-mobile-tabbar .mobile-tab-material {
         background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent) !important;
         -webkit-backdrop-filter: var(--bar-filter, blur(24px)) !important;
         backdrop-filter: var(--bar-filter, blur(24px)) !important;

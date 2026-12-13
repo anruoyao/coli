@@ -106,14 +106,14 @@
 [data-glass-popup] :is([role="menuitem"], [role="option"], [data-glass-item]) { min-height: 44px; }
 [data-glass-popup] :is(:focus-visible, [data-highlighted]) { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 [data-glass-host]:focus-visible, [data-glass-host] :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
-.ios-tabs[data-glass-host] {
+.ios-tabs {
     min-width: 0;
     border-radius: var(--ios-control-radius);
     background: var(--ds-bg-2);
     color: var(--ds-text-primary);
 }
 
-.ios-tabs[data-glass-host] > button {
+.ios-tabs > button {
     min-width: 44px;
     min-height: 44px;
     border-radius: 9px;
@@ -122,7 +122,7 @@
     padding-inline: 12px;
 }
 
-.ios-tabs[data-glass-host] > button:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -3px; }
+.ios-tabs > button:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -3px; }
 .ios-tabs .ios-tab-selection { border-radius: 9px; background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-border); }
 
 .ios-story-rail { margin: 12px var(--ios-feed-inset) 16px; padding: 8px; overflow: hidden; }
@@ -293,8 +293,8 @@
 .commission-drawer-segments { padding: 2px; }
 .commission-dashboard-tabs { min-width: 100% !important; }
 .commission-dashboard-tabs button { flex: 1; }
-.commission-dashboard-tabs.ios-tabs[data-glass-host] > button { gap: 4px; font-size: var(--ios-caption); padding-inline: 8px; }
-.ios-badge.commission-count[data-glass-host] { min-height: 19px; padding: 1px 5px; font-size: .75rem; }
+.commission-dashboard-tabs.ios-tabs > button { gap: 4px; font-size: var(--ios-caption); padding-inline: 8px; }
+.ios-badge.commission-count { min-height: 19px; padding: 1px 5px; font-size: .75rem; }
 
 .commission-market-grid, .commission-stack, .commission-stack-tight, .commission-form, .commission-order, .commission-quote {
     display: grid;
@@ -396,7 +396,7 @@
 
 @media (max-width: 639px) {
     .night-commissions .commission-two-columns { grid-template-columns: minmax(0, 1fr); }
-    .commission-dashboard-tabs.ios-tabs[data-glass-host] > button { padding-inline: 4px; gap: 2px; }
+    .commission-dashboard-tabs.ios-tabs > button { padding-inline: 4px; gap: 2px; }
     .night-home.night-page--desktop { --ios-feed-inset: 16px; }
 }
 .ios-filter-drawer {
@@ -638,8 +638,8 @@
 .night-editor--mobile > .shrink-0:first-child { padding-top: env(safe-area-inset-top); background: var(--ds-bg-1); }
 .night-editor--mobile .ios-page-toolbar { min-height: 52px; padding-block: 4px; background: var(--ds-bg-1); backdrop-filter: none; }
 .night-editor-scroll { min-height: 0; padding-bottom: 20px; overscroll-behavior: contain; }
-.ios-editor-tabs[data-glass-host] { position: sticky; top: 0; z-index: 20; display: flex; overflow-x: auto; gap: 4px; padding: 4px; scrollbar-width: thin; }
-.ios-editor-tabs[data-glass-host] button { min-height: 44px; white-space: nowrap; padding-inline: 6px; font-size: 14px; }
+.ios-editor-tabs { position: sticky; top: 0; z-index: 20; display: flex; overflow-x: auto; gap: 4px; padding: 4px; scrollbar-width: thin; }
+.ios-editor-tabs button { min-height: 44px; white-space: nowrap; padding-inline: 6px; font-size: 14px; }
 .night-editor-section { display: grid; gap: 12px; padding: 16px; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); scroll-margin-top: 60px; }
 .night-editor-section h2 { color: var(--ds-text-primary); font-size: 16px; font-weight: 600; }
 .night-editor-label { color: var(--ds-text-secondary); font-size: 14px; }
