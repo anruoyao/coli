@@ -10,6 +10,8 @@
                 v-if="scheduleEnabled"
                 v-model="scheduledAt"
                 mode="datetime"
+                :intro="false"
+                :locale="$i18n.locale"
                 :min="minimumSchedule"
                 :disabled="disabled"
                 :label="scheduleLabel"
@@ -93,7 +95,7 @@ export default defineComponent({
             const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
             return now.toISOString().slice(0, 16);
         });
-        const scheduleLabel = 'Schedule publication';
+        const scheduleLabel = document.documentElement.lang.startsWith('zh') ? '定时发布' : 'Schedule publication';
 
         return { fields, licenseOptions, metadataSections, openSections, license, scheduledAt, scheduleEnabled, minimumSchedule, scheduleLabel };
     },

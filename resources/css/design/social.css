@@ -129,7 +129,8 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         color: var(--ds-text-secondary);
     }
     .feed-search:focus-within { box-shadow: inset 0 0 0 2px var(--ds-focus-ring); }
-    .feed-search button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+    .feed-search .compact-search { display: none; }
+    .feed-search > :not(.compact-search) { width: 100%; min-width: 0; }
     .feed-search input { width: 100%; min-width: 0; height: 44px; padding-right: 16px; color: var(--ds-text-primary); outline: none; }
     .feed-search input::placeholder { color: var(--ds-text-secondary); }
     .ios-desktop-app__body { padding: 0; gap: 0; grid-template-columns: minmax(0, var(--feed-width)) minmax(0, 1fr); }
@@ -216,7 +217,7 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         .ios-sidebar-user-card { padding: 0; justify-content: center; }
         .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
-        .feed-publish span { display: none; }
+        .feed-publish { max-width: 100%; padding-inline: 0; }
         .sidebar-more > button { justify-content: center; padding: 0; }
         .ios-desktop-global-bar__actions { gap: 0; padding-right: 8px; }
     }
@@ -262,7 +263,8 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         .ios-desktop-global-bar { grid-template-columns: minmax(0, 1fr) 44px auto; }
         .ios-desktop-global-bar__actions { border: none; }
         .feed-search { margin: 0; background: none; box-shadow: none; color: var(--ds-text-primary); }
-        .feed-search input { display: none; }
+        .feed-search > :not(.compact-search) { display: none; }
+        .feed-search .compact-search { width: 44px; height: 44px; display: grid; place-items: center; }
     }
 }
 
@@ -806,6 +808,16 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     }
 }
 
+.feed-profile button[data-glass-host], .feed-more button[data-glass-host] {
+    width: var(--avatar, 48px);
+    height: var(--avatar, 48px);
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--ds-text-secondary);
+}
+.feed-more button[data-glass-host] { width: 44px; height: 44px; }
+.feed-profile-link { display: grid; gap: 4px; max-width: 240px; padding: 12px; overflow-wrap: anywhere; }
 .feed-publish {
     display: flex;
     align-items: center;

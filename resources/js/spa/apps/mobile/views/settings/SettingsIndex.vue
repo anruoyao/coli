@@ -1,5 +1,4 @@
 <script setup>
-import SettingsToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
 import '../../../../../../css/design/account-settings.css';
 </script>
 
@@ -13,6 +12,5 @@ import '../../../../../../css/design/account-settings.css';
                 <component :is="Component" />
             </main>
         </RouterView>
-        <SettingsToaster />
     </div>
 </template>

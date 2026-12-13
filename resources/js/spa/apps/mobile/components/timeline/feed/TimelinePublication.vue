@@ -98,9 +98,9 @@
                         <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
                             :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                             :title="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')" @click.stop="bookmarkPost" />
-                        <div class="ios-post-views shrink-0 ml-auto" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
+                        <button type="button" class="ios-post-views shrink-0 ml-auto" @click="showViews" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
                             <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
-                        </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -186,6 +186,8 @@
 </template>
 
 <script>
+    import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
+    import { toast } from '@thegw/liquidglass-vue';
     import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
     import PostMetadataPanel from '@/kernel/vue/components/posts/PostMetadataPanel.vue';
     import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
@@ -337,6 +339,10 @@
                 openReactionMenu: openReactionMenu,
                 openCommentsMenu: openCommentsMenu,
                 openShareMenu: openShareMenu,
+                showViews: () => {
+                    const n = postData.value.views_count.raw;
+                    toast({ title: __t('story.views_number', { n }, n) });
+                },
                 scrollToComments: () => document.getElementById('post-comments')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }),
                 postHasContent: computed(() => {
                     return postData.value.content.length;
@@ -376,9 +382,7 @@
                     }).sendTo('post/reaction/add').then((response) => {
                         postData.value.relations.reactions = response.data.data;
                     }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
+                        toastError(error.response?.data?.message || __t('pages.error'));
                     });
                 },
                 adCta: computed(() => {
@@ -401,9 +405,7 @@
                     }).sendTo('post/reaction/add').then((response) => {
                         postData.value.relations.reactions = response.data.data;
                     }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
+                        toastError(error.response?.data?.message || __t('pages.error'));
                     });
                 },
                 lightboxImages: () => {
@@ -433,41 +435,21 @@
                     colibriAPI().userTimeline().with({
                         id: postData.value.id
                     }).sendTo('post/bookmarks/add').then((response) => {
-                        // 登录态资源含 meta.activity；访客资源不含（访客已被 guard 拦截）
-                        if (postData.value.meta.activity) {
-                            postData.value.meta.activity.bookmarked = response.data.data.bookmarked;
-                        }
+                        postData.value.meta.activity ??= {};
+                        postData.value.meta.activity.bookmarked = response.data.data.bookmarked;
 
                         if(response.data.data.bookmarked) {
                             toastSuccess(__t('toast.post.bookmarked'));
                         }
                         else {
-                            toastError(__t('toast.post.unbookmarked'));
+                            toastSuccess(__t('toast.post.unbookmarked'));
                         }
                     }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
+                        toastError(error.response?.data?.message || __t('pages.error'));
                     });
                 },
-                copyLink: () => {
-                    try {
-                        navigator.clipboard.writeText(postLink.value).then(() => {
-                            toastSuccess(__t('toast.post.link_copied'));
-                        });
-                    } catch (error) {
-                        toastError(error);
-                    }
-                },
-                copyContent: () => {
-                    try {
-                        navigator.clipboard.writeText(postContent.value).then(() => {
-                            toastSuccess(__t('toast.post.content_copied'));
-                        });
-                    } catch (error) {
-                        toastError(error);
-                    }
-                }
+                copyContent: () => copyPostText(postContent.value, 'toast.post.content_copied'),
+                copyLink: () => copyPostText(postLink.value, 'toast.post.link_copied')
             }
         },
         components: {

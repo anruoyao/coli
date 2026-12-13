@@ -10,16 +10,6 @@
                 <p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p>
                 <h1>{{ $t('pages.create_title') }}</h1>
             </header>
-            <GlassTabs
-                v-model="activeEditorSection"
-                :options="editorSections"
-                :label="$t('pages.create_title')"
-                size="md"
-                class="ios-tabs ios-editor-tabs"
-                highlight-class-name="ios-tab-selection"
-                @update:model-value="scrollToEditorSection"
-            />
-
             <section id="editor-content" class="night-editor-section">
                 <h2>{{ $t('pages.story_section') }}</h2>
                 <label class="night-editor-label" :for="contentId">{{ $t('pages.post_story') }}</label>
@@ -38,7 +28,8 @@
                 <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
             </section>
 
-            <section id="editor-media" class="night-editor-section">
+            <EditorTabs v-model="activeEditorSection" />
+            <section v-show="activeEditorSection === 'image'" id="editor-media" class="night-editor-section">
                 <h2>{{ $t('pages.media_section') }}</h2>
                 <button
                     v-if="!postHasMedia"
@@ -66,27 +57,22 @@
                 </div>
             </section>
 
-            <section id="editor-collections" class="night-editor-section">
-                <h2>{{ $t('collection.add_to_collection') }}</h2>
-                <ViewportMount class="ios-editor-deferred" :eager="isCollectionFocusRequested">
+            <section v-show="activeEditorSection === 'collection'" id="editor-collections" class="night-editor-section">
                     <CollectionSelector
                         class="ios-editor-collection"
                         v-model="selectedCollectionIds"
                         :storage-key="postCollectionsStorageKey"
                         :disabled="state.postSubmitting"
                     />
-                </ViewportMount>
             </section>
 
-            <section id="editor-compliance" class="night-editor-section">
-                <h2>{{ $t('compliance.rating') }}</h2>
+            <section v-if="activeEditorSection === 'compliance'" id="editor-compliance" class="night-editor-section">
                 <ViewportMount class="ios-editor-deferred">
                     <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
                 </ViewportMount>
             </section>
 
-            <section id="editor-schedule" class="night-editor-section">
-                <h2>Schedule</h2>
+            <section v-if="activeEditorSection === 'schedule'" id="editor-schedule" class="night-editor-section">
                 <ViewportMount class="ios-editor-deferred">
                     <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
                 </ViewportMount>
@@ -108,15 +94,7 @@
                 <GlassButton type="button" class="ios-editor-save-button" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraftWithToast">
                     {{ $t('pages.save_draft') }}
                 </GlassButton>
-                <GlassSlideToConfirm
-                    :label="$t('editor.publish')"
-                    :pending-label="$t('pages.loading')"
-                    :success-label="$t('editor.publish')"
-                    :error-label="$t('pages.publish_failed')"
-                    :disabled="state.isLoading || !!state.uploadProgress || state.postSubmitting"
-                    class="ios-editor-publish-slider"
-                    :on-confirm="publishWithGlass"
-                />
+                <PublishControls :submit="submitForm" :disabled="state.isLoading || !!state.uploadProgress || state.postSubmitting" />
                 <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
                 <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
             </div>
@@ -131,7 +109,6 @@
             <input ref="videoFileInput" type="file" accept="video/*" @change="onVideoSelect">
             <input ref="audioFileInput" type="file" accept="audio/*" @change="onAudioSelect">
         </div>
-        <GlassToaster :toaster="editorToaster" side="top" align="end" :offset="72" :gather="false" :max-visible="2" />
         <GlassDialog v-model="state.isCheatSheetOpen" :title="$t('labels.text_formatting')" :modal="true" class="ios-editor-dialog">
             <MarkdownCheatSheet />
             <template #actions>
@@ -150,7 +127,9 @@
     import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
     import { DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import ViewportMount from '@/kernel/vue/components/general/ViewportMount.vue';
-    import { createToaster, GlassButton, GlassButtonGroup, GlassDialog, GlassSlideToConfirm, GlassTabs, GlassToaster } from '@thegw/liquidglass-vue';
+    import { GlassButton, GlassButtonGroup, GlassDialog } from '@thegw/liquidglass-vue';
+    import EditorTabs from '@/kernel/vue/components/editor/EditorTabs.vue';
+    import PublishControls from '@/kernel/vue/components/editor/PublishControls.vue';
     import { useI18n } from 'vue-i18n';
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
@@ -162,7 +141,6 @@
 	import { usePostEditorStore } from '@M/store/timeline/editor.store.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
 	import { PostTypeUtils, PostType } from '@/kernel/enums/post/post.type.js';
-	import { colibriSounds } from '@/kernel/services/sounds/index.js';
 	import { checkFileSize } from '@/kernel/services/upload-limits/index.js';
     import { useTimelineStore } from '@M/store/timeline/timeline.store.js';
 
@@ -174,16 +152,15 @@
 		setup: function() {
 			const postEditorStore = usePostEditorStore();
             const { t } = useI18n();
-            const editorToaster = createToaster({ duration: 3000 });
 			const imageFileInput = ref(null);
 			const videoFileInput = ref(null);
 			const audioFileInput = ref(null);
             const selectedCollectionIds = ref([]);
-            const activeEditorSection = ref('content');
 			const contentInput = ref(null);
 			const authStore = useAuthStore();
 			const router = useRouter();
             const route = useRoute();
+            const activeEditorSection = ref(['collection', 'compliance', 'schedule'].includes(route.query.section) ? route.query.section : 'image');
             const validationError = ref(null);
             const fieldErrors = ref({});
             const contentId = `post-content-${useId()}`;
@@ -199,13 +176,6 @@
 				return authStore.userData;
 			});
             const postCollectionsStorageKey = computed(() => `mariawk:post-editor:collections:${userData.value?.id || 'guest'}`);
-            const editorSections = computed(() => [
-                { value: 'content', label: t('pages.story_section') },
-                { value: 'media', label: t('pages.media_section') },
-                { value: 'collections', label: t('collection.add_to_collection') },
-                { value: 'compliance', label: t('compliance.rating') },
-                { value: 'schedule', label: 'Schedule' }
-            ]);
             const mediaActionOptions = computed(() => [
                 { value: 'image', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
                 { value: 'video', label: t('editor.main_menu.video.title'), disabled: postMediaButtonStatus(PostType.VIDEO) },
@@ -229,20 +199,8 @@
             };
 
 			const validatePost = (message) => {
-				// TODO: Add validation error to the editor store
-				// Improve UX in future.
-
 				validationError.value = message;
-
-
-				try {
-					colibriSounds.uiFeedback();
-
-					navigator.vibrate([150, 50, 150]);
-
-				} catch (error) {
-					//
-				}
+                toastError(message);
 			}
 
 			const getFormSubmitData = () => {
@@ -316,19 +274,23 @@
                 });
             }
 
-            const scrollToEditorSection = section => {
-                activeEditorSection.value = section;
-                nextTick(() => {
-                    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-                    document.getElementById(`editor-${section}`)?.scrollIntoView({ behavior, block: 'start' });
-                });
+            const selectImage = () => imageFileInput.value.click();
+            const createPoll = async () => {
+                try {
+                    await colibriAPI().postEditor().sendTo('poll/create');
+                    postEditorStore.preservedPostData = { content: postData.value.content };
+                    await postEditorStore.fetchDraftPost();
+                } catch (error) {
+                    validatePost(error.response?.data?.message || __t('pages.upload_failed'));
+                }
             };
 
             const handleMediaAction = action => {
+                activeEditorSection.value = 'image';
                 const actions = {
                     image: selectImage,
-                    video: selectVideo,
-                    audio: selectAudio,
+                    video: () => videoFileInput.value.click(),
+                    audio: () => audioFileInput.value.click(),
                     poll: createPoll,
                     gif: () => { state.isGifPickerOpen = true; }
                 };
@@ -337,13 +299,8 @@
 
             const saveDraftWithToast = async () => {
                 await saveDraft();
-                if (draftError.value) editorToaster.error({ title: __t(draftError.value) });
-                else editorToaster.success({ title: __t(draftStatus.value || 'pages.draft_saved') });
-            };
-
-            const publishWithGlass = async () => {
-                const published = await submitForm();
-                if (!published) throw new Error('Post publication failed');
+                if (draftError.value) toastError(__t(draftError.value));
+                else toastSuccess(__t(draftStatus.value || 'pages.draft_saved'));
             };
 
             const submitForm = async () => {
@@ -351,9 +308,8 @@
                 state.postSubmitting = true;
                 validationError.value = '';
                 fieldErrors.value = {};
-                let published = false;
-
-                await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create').then((response) => {
+                try {
+                    const response = await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create');
                     clearDraft();
 					postEditorStore.finishEditing();
 
@@ -364,14 +320,14 @@
                     timelineStore.prependPost(response.data.data);
 
 					toastSuccess(__t('toast.post_published'));
-                    published = true;
-                }).catch((error) => {
+                    return true;
+                } catch (error) {
                     fieldErrors.value = error.response?.data?.errors || {};
                     validatePost(error.response?.data?.message || __t('pages.publish_failed'));
-                });
-
-                state.postSubmitting = false;
-                return published;
+                    return false;
+                } finally {
+                    state.postSubmitting = false;
+                }
             }
 
 			const resetFileInputTags = () => {
@@ -387,10 +343,8 @@
             return {
                 marks: postEditorStore.marks,
                 draftStatus, draftError, fieldErrors, contentId,
-                editorToaster, editorSections, activeEditorSection, mediaActionOptions,
-                isCollectionFocusRequested: computed(() => route.query.section === 'collection'),
-                selectedCollectionIds, postCollectionsStorageKey, saveDraftWithToast, publishWithGlass,
-                scrollToEditorSection, handleMediaAction,
+                activeEditorSection, mediaActionOptions, selectImage, handleMediaAction,
+                selectedCollectionIds, postCollectionsStorageKey, saveDraftWithToast,
 				leaveEditor: leaveEditor,
 				state: state,
 				PostTypeUtils: PostTypeUtils,
@@ -419,15 +373,6 @@
 				onVideoSelect: function(event) {
 					uploadMedia(event.target.files[0], 'video');
 				},
-				selectImage: function() {
-					imageFileInput.value.click();
-				},
-				selectAudio: function() {
-					audioFileInput.value.click();
-				},
-				selectVideo: function() {
-					videoFileInput.value.click();
-				},
 				postHasMedia: computed(() => {
 					return postData.value.relations?.media?.length;
 				}),
@@ -451,17 +396,6 @@
 				});
 
 				state.isGifPickerOpen = false;
-			},
-			createPoll: () => {
-				colibriAPI().postEditor().sendTo('poll/create').then((response) => {
-					postEditorStore.preservedPostData = {
-						content: postData.value.content
-					};
-
-					postEditorStore.fetchDraftPost();
-				}).catch((error) => {
-					validatePost(error.response?.data?.message || __t('pages.upload_failed'));
-				});
 			},
 				submitButtonStatus: computed(() => {
 					return state.postSubmitting || state.uploadProgress;
@@ -490,7 +424,7 @@
 		},
 		components: {
             TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsSkeleton, ViewportMount,
-            GlassButton, GlassButtonGroup, GlassDialog, GlassSlideToConfirm, GlassTabs, GlassToaster,
+            GlassButton, GlassButtonGroup, GlassDialog, EditorTabs, PublishControls,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			Border: Border,

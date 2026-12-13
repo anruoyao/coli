@@ -4,7 +4,7 @@
 		v-on:dragenter.prevent="state.isDragging = true"
 		v-on:dragover.prevent="state.isDragging = true">
         <div v-if="state.isLoading" class="p-5"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
-        <form v-else class="block" :aria-busy="state.postSubmitting" v-on:submit.prevent="submitForm">
+        <form v-else class="block" :aria-busy="state.postSubmitting" @submit.prevent>
             <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
             <section class="night-editor-section">
                 <h2>{{ $t('pages.story_section') }}</h2>
@@ -46,9 +46,11 @@
                         <EmojisPickerButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="state.emojisMenu.open"></EmojisPickerButton>
                     </div>
                 </div>
-                <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
-                <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
+                <EditorTabs v-model="section" />
+                <PostComplianceFields v-if="section === 'compliance'" v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
+                <PostPublishingFields v-if="section === 'schedule'" :post-data="postData" :disabled="state.postSubmitting" />
                 <CollectionSelector
+                    v-show="section === 'collection'"
                     class="ios-editor-collection mt-5"
                     v-model="selectedCollectionIds"
                     v-bind:storage-key="postCollectionsStorageKey"
@@ -57,6 +59,7 @@
                 <MentionsPicker
                     v-on:select="selectMention"
                 classes="absolute top-0 left-0 w-80 z-50 border border-bord-pr rounded-lg popup-background-tr"></MentionsPicker>
+                <div v-show="section === 'image'">
                 <h2 class="night-editor-label">{{ $t('pages.media_section') }}</h2>
                 <button v-if="!postHasMedia" type="button" class="night-upload-trigger ios-editor-image" :disabled="state.postSubmitting || !!state.postMediaUploadProgress || postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
                 <template v-if="state.isDragging">
@@ -105,10 +108,12 @@
                         <PublicationQuote v-bind:quotedPost="quotedPost" v-bind:key="quotedPost.id"></PublicationQuote>
                     </div>
                 </template>
+                </div>
             </section>
             <div v-if="validationError" class="night-feedback night-feedback--error" role="alert">{{ validationError }}</div>
             <div class="night-editor-actions">
-                <DsButton variant="secondary" :disabled="state.postSubmitting || !!state.postMediaUploadProgress" @click="saveDraft">{{ $t('pages.save_draft') }}</DsButton>
+                <DsButton variant="secondary" :disabled="state.postSubmitting || !!state.postMediaUploadProgress" @click="saveDraftWithToast">{{ $t('pages.save_draft') }}</DsButton>
+                <PublishControls :submit="submitForm" :disabled="state.postSubmitting || !!state.postMediaUploadProgress" />
                 <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
                 <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
             </div>
@@ -206,9 +211,6 @@
                         </div>
                     </template>
 
-                    <div class="ml-auto">
-                        <DsButton type="submit" :loading="state.postSubmitting" :disabled="!!state.postMediaUploadProgress">{{ $t('editor.publish') }}</DsButton>
-                    </div>
                 </div>
                 <div class="block leading-normal">
                     <div class="w-10/12">
@@ -233,6 +235,8 @@
 </template>
 
 <script>
+    import EditorTabs from '@/kernel/vue/components/editor/EditorTabs.vue';
+    import PublishControls from '@/kernel/vue/components/editor/PublishControls.vue';
     import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
     import { DsButton, DsSkeleton } from '@/kernel/vue/components/design/index.js';
@@ -268,11 +272,12 @@
     export default defineComponent({
         props: { initialSection: String },
         setup: function(props, context) {
+            const section = ref(props.initialSection || 'image');
             const postImageFileInput = ref(null);
             const postDocumentFileInput = ref(null);
             const postVideoFileInput = ref(null);
             const postAudioFileInput = ref(null);
-            const postTextInputField = ref('');
+            const postTextInputField = ref(null);
             const ignoredLinkSnapshots = ref([]);
             const selectedCollectionIds = ref([]);
 
@@ -427,12 +432,13 @@
             }
 
             const submitForm = async () => {
-                if (state.postSubmitting || state.postMediaUploadProgress) return;
+                if (state.postSubmitting || state.postMediaUploadProgress) return false;
                 state.postSubmitting = true;
                 validationError.value = '';
                 fieldErrors.value = {};
 
-                await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create').then((response) => {
+                try {
+                    const response = await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create');
                     timelineStore.prependPost(response.data.data);
 
                     autoResize(postTextInputField.value);
@@ -442,16 +448,19 @@
                     toastSuccess(__t('toast.post_published'));
 
                     colibriEventBus.emit('post-editor:close');
-                }).catch((error) => {
+                    return true;
+                } catch (error) {
                     validationError.value = error.response?.data?.message || __t('pages.publish_failed');
+                    toastError(validationError.value);
                     fieldErrors.value = error.response?.data?.errors || {};
 
                     if(PostTypeUtils.isPoll(postData.value.type)) {
                         postEditorStore.validatePollOptions(fieldErrors.value);
                     }
-                });
-
-                state.postSubmitting = false;
+                    return false;
+                } finally {
+                    state.postSubmitting = false;
+                }
             }
 
             const selectDocument = () => {
@@ -498,7 +507,12 @@
 
             return {
                 marks: postEditorStore.marks,
-                draftStatus, draftError, saveDraft, validationError, fieldErrors, contentErrorId,
+                section, draftStatus, draftError, validationError, fieldErrors, contentErrorId,
+                saveDraftWithToast: async () => {
+                    await saveDraft();
+                    if (draftError.value) toastError(__t(draftError.value));
+                    else toastSuccess(__t(draftStatus.value || 'pages.draft_saved'));
+                },
                 state: state,
                 userData: userData,
                 postData: postData,
@@ -667,7 +681,7 @@
             };
         },
         components: {
-            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton,
+            EditorTabs, PublishControls, TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

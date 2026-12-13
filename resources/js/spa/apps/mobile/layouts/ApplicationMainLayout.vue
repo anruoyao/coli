@@ -42,6 +42,7 @@
 			const route = useRoute();
 
 			const openEditor = (data = {}) => {
+				if (authStore.isGuest) return colibriEventBus.emit('auth-gate:request', {});
 				if(data.mentionName) {
 					postEditorStore.mentionName = data.mentionName;
 				}
@@ -53,12 +54,8 @@
 			};
 
 			onMounted(() => {
-				// 访客：无私有频道订阅
-				if (authStore.isGuest) {
-					colibriEventBus.on('post-editor:open', openEditor);
-
-					return;
-				}
+				colibriEventBus.on('post-editor:open', openEditor);
+				if (authStore.isGuest) return;
 
 				if(window.ColibriBRD) {
                     ColibriBRD.private(BRD.getChannel('AUTH_USER', [authStore.userData.id])).notification(function (event) {
@@ -73,8 +70,6 @@
                         colibriSounds.notificationReceived();
                     });
                 }
-
-				colibriEventBus.on('post-editor:open', openEditor);
 			});
 
 			onUnmounted(() => {

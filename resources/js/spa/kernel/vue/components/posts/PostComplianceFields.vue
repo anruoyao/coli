@@ -1,11 +1,15 @@
 <script setup>
 import { computed } from 'vue';
-import { GlassBadge, GlassCheckbox, GlassSlider } from '@thegw/liquidglass-vue';
+import { GlassBadge, GlassSwitch, GlassSlider } from '@thegw/liquidglass-vue';
 
 defineProps({ disabled: Boolean });
 const rating = defineModel('rating', { type: String, required: true });
 const aiGenerated = defineModel('aiGenerated', { type: Boolean, required: true });
 const ratings = ['general', 'sensitive', 'nsfw'];
+const sensitive = computed({
+    get: () => rating.value !== 'general',
+    set: enabled => { rating.value = enabled ? 'sensitive' : 'general'; }
+});
 const ratingIndex = computed({
     get: () => Math.max(0, ratings.indexOf(rating.value)),
     set: value => { rating.value = ratings[Math.round(value)] || ratings[0]; }
@@ -31,6 +35,7 @@ const ratingIndex = computed({
                 show-value
             />
         </div>
-        <GlassCheckbox v-model="aiGenerated" :disabled="disabled" :label="$t('labels.ai_generated')" class="ios-editor-checkbox" />
+        <GlassSwitch v-model="sensitive" :disabled="disabled" :label="$t('compliance.ratings.sensitive')" />
+        <GlassSwitch v-model="aiGenerated" :disabled="disabled" :label="$t('labels.ai_generated')" />
     </div>
 </template>

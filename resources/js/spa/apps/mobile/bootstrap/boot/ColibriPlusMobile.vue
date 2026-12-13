@@ -21,9 +21,11 @@
 	<MaintenanceOverlay v-if="appStore.maintenance && appStore.maintenance.on" :message="appStore.maintenance.message" :until="appStore.maintenance.until"></MaintenanceOverlay>
 
 	<GuestAuthSheet></GuestAuthSheet>
+    <AppToaster />
 </template>
 
 <script>
+    import AppToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
 	import { defineComponent, computed, ref, onMounted } from 'vue';
 	import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
 	import { useAppStore } from '@M/store/app/app.store.js';
@@ -152,6 +154,7 @@
 			UserBlockedOverlay: UserBlockedOverlay,
 			MaintenanceOverlay: MaintenanceOverlay,
 			GuestAuthSheet: GuestAuthSheet,
+            AppToaster,
 			ApplicationMainLayout: ApplicationMainLayout,
 			PostEditorLayout: PostEditorLayout,
 			MessengerLayout: MessengerLayout,

@@ -1,13 +1,15 @@
 <script setup>
-defineProps({ active: { type: Number, required: true } });
-defineEmits(['select']);
+import { computed } from 'vue';
+import { GlassTabs } from '@thegw/liquidglass-vue';
+const props = defineProps({ active: { type: Number, required: true } });
+const emit = defineEmits(['select']);
+const selected = computed({
+    get: () => String(props.active),
+    set: value => { if (value !== null) emit('select', Number(value)); }
+});
 </script>
 
 <template>
-    <div class="ios-home-tabs" role="group" :aria-label="$t('pages.feed')">
-        <button v-for="(label, index) in ['labels.following', 'labels.for_you']" :key="label"
-            type="button" :aria-pressed="active === index" @click="$emit('select', index)">
-            {{ $t(label) }}
-        </button>
-    </div>
+    <GlassTabs v-model="selected" class="ios-tabs w-full" size="lg" highlight-class-name="ios-tab-selection"
+        :label="$t('pages.feed')" :options="[{value:'0', label:$t('labels.following')}, {value:'1', label:$t('labels.for_you')}]" />
 </template>

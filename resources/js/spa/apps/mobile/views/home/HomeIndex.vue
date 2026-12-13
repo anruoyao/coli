@@ -21,6 +21,7 @@
                 </template>
                 <DsEmptyState v-if="!activePosts.length && !globalPinnedPosts.length && !feedError" role="status" :title="$t('pages.empty_feed')" :description="$t('pages.empty_feed_caption')">
                     <template #icon><SvgIcon name="message-circle-02" type="line" classes="size-7" /></template>
+                    <DsButton @click="openEditor">{{ $t('editor.new_post') }}</DsButton>
                     <RouterLink :to="{ name: 'explore_posts' }" class="ds-button ds-button--secondary">{{ $t('labels.explore') }}</RouterLink>
                 </DsEmptyState>
             </template>
@@ -347,6 +348,7 @@
                 recommendedNewPosts: recommendedNewPosts,
                 globalPinnedPosts: globalPinnedPosts,
                 switchTab: switchTab,
+                openEditor: () => colibriEventBus.emit('post-editor:open', {}),
                 handlePostDelete: (postData) => {
                     postDeleter(postData, (postId) => {
                         colibriEventBus.emit('timeline:post-deleted', postId);

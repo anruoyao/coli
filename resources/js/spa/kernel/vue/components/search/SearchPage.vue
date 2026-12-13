@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
                     :empty="$t('pages.search_suggestion')"
                     class="search-glass-control"
                     @update:model-value="setQuery"
-                    @select="useSearchTerm"
+                    @select="term => nextTick(() => useSearchTerm(term))"
                 />
                 <button v-if="filters.query" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
                 <button type="submit" class="search-submit">{{ $t('labels.search') }}</button>

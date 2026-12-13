@@ -34,6 +34,7 @@
 				<div class="flex-1">
 					<div class="block max-h-72 overflow-y-auto">
 						<textarea
+                            id="post-comment-input"
 							ref="commentTextInputField"
 							v-model.trim="commentInputText"
 							v-on:focus="commentFocusHandler"

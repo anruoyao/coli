@@ -144,10 +144,10 @@
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
-        <button v-if="!authStore.isGuest" class="feed-publish" type="button" :aria-label="$t('editor.new_post')" @click="openEditor">
-            <SvgIcon name="plus" classes="size-icon-normal" />
-            <span>{{ $t('editor.new_post') }}</span>
-        </button>
+        <GlassActionButton v-if="!authStore.isGuest" class="feed-publish" size="lg" :action="openEditor"
+            :label="$t('editor.new_post')" :success-label="$t('editor.new_post')" :reset-after="250">
+            <template #icon><SvgIcon name="plus" classes="size-icon-normal" /></template>
+        </GlassActionButton>
     </nav>
     <nav v-if="$route.name === 'home_index' || $route.matched.some(record => record.name === 'explore_index')" class="compact-navigation ios-mobile-tabbar">
         <div class="ios-mobile-tabbar__items">
@@ -176,6 +176,7 @@
 </template>
 
 <script>
+    import { GlassActionButton } from '@thegw/liquidglass-vue';
     import { defineComponent, computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
     import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
@@ -261,6 +262,7 @@
             };
         },
         components: {
+            GlassActionButton,
             NavbarDropdown: defineAsyncComponent(() => {
                 return import('@D/components/layout/parts/navbar/NavbarDropdown.vue');
             }),

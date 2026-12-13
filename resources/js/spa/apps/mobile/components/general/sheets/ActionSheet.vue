@@ -11,7 +11,7 @@
 					class="flex justify-center cursor-pointer h-14 shrink-0 items-center">
 						<div class="w-1/10 h-[3px] bg-lab-sc rounded-full" v-bind:class="{'opacity-50': isLocked}"></div>
 					</div>
-					<div class="flex-1 overflow-y-auto overscroll-contain"
+					<div class="min-h-0 flex-auto overflow-y-auto overscroll-contain"
 					v-bind:class="['mb-4', $isStandalone() ? 'pb-4' : 'pb-safe-bottom']">
 						<slot></slot>
 					</div>

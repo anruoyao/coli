@@ -4,13 +4,10 @@
             <h1>{{ $t(titleKey) }}</h1>
             <ScrollTopButton v-if="route.name === 'home_index'" inline />
         </div>
-        <form v-if="titleKey" class="feed-search" role="search" @submit.prevent="openSearch()">
-            <button type="submit" :aria-label="$t('labels.search')">
+        <form :class="titleKey ? 'feed-search' : 'ios-desktop-global-bar__search'" role="search" @submit.prevent="openSearch()">
+            <button v-if="titleKey" type="submit" class="compact-search" :aria-label="$t('labels.search')">
                 <SvgIcon name="search-lg" classes="size-5" />
             </button>
-            <input v-model="query" type="search" :aria-label="$t('labels.search')" :placeholder="$t('pages.search_placeholder')">
-        </form>
-        <div v-else class="ios-desktop-global-bar__search">
             <GlassSearch
                 v-model="query"
                 :items="searchItems"
@@ -19,7 +16,7 @@
                 :empty="$t('pages.search_empty')"
                 @select="openSearch"
             />
-        </div>
+        </form>
         <div class="ios-desktop-global-bar__actions">
             <button class="ios-icon-button" type="button" :aria-label="$t('labels.notifications')" @click="openNotifications">
                 <SvgIcon name="bell-01" type="line" classes="size-icon-normal" />

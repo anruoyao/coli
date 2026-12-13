@@ -11,6 +11,7 @@
         <div class="flex gap-2">
             <input
                 v-model="state.search"
+                @keydown.enter.prevent
                 type="search"
                 class="min-h-11 min-w-0 flex-1 rounded-lg border border-bord-pr bg-fill-qt px-3 text-par-s text-lab-pr outline-none focus:border-brand-900"
                 v-bind:placeholder="$t('collection.search_placeholder')"
@@ -28,7 +29,7 @@
                 maxlength="255"
                 class="min-h-11 w-full rounded-lg border border-bord-pr bg-fill-qt px-3 text-par-s text-lab-pr outline-none focus:border-brand-900"
                 v-bind:placeholder="$t('collection.new_title_placeholder')"
-                v-on:keyup.enter="createCollection"
+                @keydown.enter.prevent="createCollection"
             >
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="min-h-11 rounded-lg bg-brand-900 px-4 text-par-s font-semibold text-white disabled:opacity-60" v-bind:disabled="state.isSaving || ! state.title.trim()" v-on:click="createCollection">
@@ -50,9 +51,12 @@
         <div v-else-if="! filteredCollections.length" class="rounded-lg border border-dashed border-bord-pr p-4 text-center text-par-s text-lab-sc">
             {{ state.search ? $t('collection.no_search_results') : $t('collection.no_collections') }}
         </div>
-        <div v-else class="max-h-64 space-y-2 overflow-y-auto pr-1">
+        <div v-else class="space-y-2">
+            <GlassSelect v-model="choice" :disabled="disabled" :label="$t('collection.add_to_collection')"
+                :placeholder="$t('collection.add_to_collection')" :options="options" />
             <button
-                v-for="item in filteredCollections"
+                v-for="item in state.collections.filter(item => isSelected(item.id))"
+                :disabled="disabled"
                 v-bind:key="item.id"
                 type="button"
                 class="flex min-h-14 w-full items-center gap-3 rounded-lg border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-900"
@@ -78,10 +82,12 @@
 </template>
 
 <script>
+    import { GlassSelect } from '@thegw/liquidglass-vue';
     import { computed, defineComponent, onMounted, reactive, watch } from 'vue';
     import { useCollectionsApi } from '@/kernel/vue/composables/collections/index.js';
 
     export default defineComponent({
+        components: { GlassSelect },
         emits: ['update:modelValue'],
         props: {
             modelValue: {
@@ -185,7 +191,14 @@
             watch(selectedIds, (ids) => persist(ids));
             onMounted(loadCollections);
 
-            return { state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection };
+            const options = computed(() => filteredCollections.value.map(item => ({
+                value: String(item.id), label: item.title, disabled: isSelected(item.id) || selectedIds.value.length >= 10
+            })));
+            const choice = computed({
+                get: () => null,
+                set: id => { if (id && !isSelected(id)) toggle(id); }
+            });
+            return { state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection, options, choice };
         }
     });
 </script>

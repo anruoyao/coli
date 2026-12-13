@@ -70,6 +70,11 @@
 .ios-composer-prompt img { flex: none; border-radius: 50%; object-fit: cover; }
 .ios-composer-prompt:hover { color: var(--ds-text-primary); }
 
+[data-glass-host] canvas, canvas[data-glass-host], [data-glass-popup] canvas, [data-glass-highlight] { pointer-events: none !important; }
+.ios-home-tools .ios-tabs > button { flex: 1; }
+[data-glass-popup] [role="menu"] { max-height: min(70dvh, 520px); overflow-y: auto; }
+[data-glass-popup] [role="menuitem"] { min-height: 44px; }
+[data-glass-host]:focus-visible, [data-glass-host] :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 .ios-tabs[data-glass-host] {
     min-width: 0;
     border-radius: var(--ios-control-radius);
@@ -634,7 +639,10 @@
 .ios-editor-action-group [data-glass-host] { min-height: 44px; }
 .night-editor-actions { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); align-items: center; gap: 10px; }
 .ios-editor-save-button { min-height: 48px; }
-.ios-editor-publish-slider { width: 100%; min-height: 52px; }
+.ios-editor-publish-slider { grid-column: 1 / -1; width: 100%; min-height: 52px; }
+.night-editor .night-editor-section { grid-template-columns: minmax(0, 1fr); }
+.night-editor .ios-editor-tabs { width: 100%; min-width: 0; max-width: 100%; }
+.night-editor .ios-editor-tabs button { flex: 1 0 auto; }
 .night-editor-actions > :is(.night-editor-status, .ds-field-error) { grid-column: 1 / -1; }
 .ios-editor-upload-progress { position: sticky; bottom: 100%; z-index: 20; }
 .ios-editor-dialog { z-index: 70; }
