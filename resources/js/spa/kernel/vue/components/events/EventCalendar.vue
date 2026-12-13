@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { GlassDateReel } from '@thegw/liquidglass-vue';
 import { DsButton, DsEmptyState, DsSkeleton } from '@/kernel/vue/components/design';
 import { eventRequest, labels, timeZone } from './eventApi';
 
@@ -20,6 +21,17 @@ const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormat.format(ne
 const blanks = computed(() => (month.value.getDay() + 6) % 7);
 const days = computed(() => new Date(month.value.getFullYear(), month.value.getMonth() + 1, 0).getDate());
 const selectedDate = computed(() => new Date(month.value.getFullYear(), month.value.getMonth(), selected.value));
+const reelOpen = ref(false);
+const reelToggle = ref(null);
+const dateKey = computed({
+    get: () => `${monthKey.value}-${pad(selected.value)}`,
+    set(value) {
+        if (!value) return;
+        const [year, monthNumber, day] = value.split('-').map(Number);
+        month.value = new Date(year, monthNumber - 1, 1);
+        selected.value = day;
+    },
+});
 const forDay = day => {
     const key = `${monthKey.value}-${pad(day)}`;
     return items.value.filter(item => item.starts_on <= key && item.ends_on >= key);
@@ -51,10 +63,19 @@ watch([monthKey, retry], async ([value], _, onCleanup) => {
 <template>
     <section class="events-calendar" :aria-label="labels.calendar">
         <header class="events-calendar-header">
-            <DsButton variant="secondary" :aria-label="labels.previous_month" @click="move(-1)">←</DsButton>
-            <h2>{{ monthFormat.format(month) }}</h2>
-            <DsButton variant="secondary" :aria-label="labels.next_month" @click="move(1)">→</DsButton>
+            <DsButton variant="secondary" :aria-label="labels.previous_month" :disabled="monthKey === '2000-01'" @click="move(-1)">←</DsButton>
+            <h2>
+                <button ref="reelToggle" type="button" class="events-month" :aria-expanded="reelOpen" @click="reelOpen = !reelOpen">
+                    {{ monthFormat.format(month) }}
+                    <SvgIcon :name="reelOpen ? 'chevron-up' : 'chevron-down'" classes="size-4" aria-hidden="true" />
+                </button>
+            </h2>
+            <DsButton variant="secondary" :aria-label="labels.next_month" :disabled="monthKey === '2099-12'" @click="move(1)">→</DsButton>
         </header>
+        <div v-if="reelOpen" class="events-reel" @keydown.esc.stop="reelOpen = false; reelToggle.focus()">
+            <GlassDateReel v-model="dateKey" mode="date" :label="labels.calendar" :locale="locale" :intro="false"
+                min="2000-01-01" max="2099-12-31" :start-year="2000" :end-year="2099" />
+        </div>
         <div class="events-calendar-grid">
             <span v-for="weekday in weekdays" :key="weekday" class="events-meta">{{ weekday }}</span>
             <span v-for="blank in blanks" :key="`blank-${blank}`" aria-hidden="true" />

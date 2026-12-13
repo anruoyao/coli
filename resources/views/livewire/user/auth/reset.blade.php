@@ -1,7 +1,7 @@
 <div>
     <x-account.heading :title="__('auth.new_password')" :description="__('auth.new_password_helper')" />
 
-    <form class="account-form" method="POST" wire:submit.prevent="submitForm" data-account-live-form>
+    <form class="account-form" method="POST" wire:submit.prevent="submitForm" data-account-live-form data-account-success="{{ __('account_ui.password_reset') }}">
         <x-form.user-card :userData="$userData" />
         <x-account.field id="reset-password" name="newPassword" type="password" wire:model.trim="newPassword"
             :label="__('auth.new_password')" autocomplete="new-password"

@@ -3,6 +3,8 @@
         <ToastNotification />
         <StoryFileUploader v-if="!authStore.isGuest" />
 
+        <GlassCard v-if="!reduceMotion" class="mobile-tab-material" aria-hidden="true" :live="false" :swell="false" :blur="12"
+            :optics="{ refraction: .35, dispersion: 0, cursorLight: false, shadow: 0 }" />
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
@@ -12,10 +14,10 @@
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
-            <button class="ios-mobile-tab ios-mobile-tab--create" type="button" :aria-label="$t('editor.new_post')" @click="openCreate">
-                <span class="ios-mobile-tab__create-icon"><SvgIcon name="plus" classes="size-icon-normal" /></span>
-                <span>{{ $t('editor.new_post') }}</span>
-            </button>
+            <GlassActionButton class="mobile-create" :label="$t('editor.new_post')" :aria-label="$t('editor.new_post')"
+                :title="$t('editor.new_post')" :action="openCreate" :reset-after="180" size="lg">
+                <template #icon><SvgIcon name="plus" classes="size-icon-normal" /></template>
+            </GlassActionButton>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab" :aria-label="$t('labels.search')">
                 <SvgIcon name="search-lg" classes="size-icon-normal" />
                 <span>{{ $t('labels.search') }}</span>
@@ -34,9 +36,7 @@
     <ActionSheet v-if="!authStore.isGuest && state.mainMenu.status" @close="state.mainMenu.close" :isMuted="true">
         <div @click="state.mainMenu.close">
             <ActionSheetGroup>
-                <RouterLink :to="{ name: 'post_editor' }">
-                    <ActionSheetItem :notLast="true" iconName="publication-01" :textLabel="$t('labels.create_labels.post')" />
-                </RouterLink>
+                <ActionSheetItem @click="openEditor" :notLast="true" iconName="publication-01" :textLabel="$t('labels.create_labels.post')" />
                 <ActionSheetItem @click="createStory" iconName="create-story-01" :textLabel="$t('labels.create_labels.story')" />
             </ActionSheetGroup>
         </div>
@@ -45,6 +45,7 @@
 
 <script>
 import { defineComponent, computed, reactive, onMounted } from 'vue';
+import { GlassActionButton, GlassCard } from '@thegw/liquidglass-vue';
 import { useAuthStore } from '@M/store/auth/auth.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useMenu } from '@/kernel/vue/composables/menu/index.js';
@@ -79,13 +80,48 @@ export default defineComponent({
 
         return {
             authStore,
+            reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
             userData: computed(() => authStore.userData),
             state,
             requestGate: () => colibriEventBus.emit('auth-gate:request', {}),
+            openEditor: () => colibriEventBus.emit('post-editor:open', {}),
             openCreate: () => authStore.isGuest ? colibriEventBus.emit('auth-gate:request', {}) : state.mainMenu.open(),
             createStory: () => colibriEventBus.emit('story:create')
         };
     },
-    components: { ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
+    components: { GlassActionButton, GlassCard, ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
 });
 </script>
+
+<style scoped>
+.app-mobile-navbar.ios-mobile-tabbar {
+    isolation: isolate;
+    padding: 0 8px env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--ds-bg-1) 90%, transparent);
+    backdrop-filter: blur(14px);
+}
+.ios-mobile-tabbar > .mobile-tab-material {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: none;
+    border-radius: 0;
+    pointer-events: none;
+    background: transparent;
+    --glass-card-shadow: none;
+}
+.ios-mobile-tabbar__items { min-height: 55px; align-items: center; }
+.ios-mobile-tabbar__items > .mobile-create {
+    position: relative;
+    justify-self: center;
+    width: 48px;
+    height: 48px;
+    padding: 0 !important;
+    color: var(--ds-on-accent);
+    background: var(--ds-accent-solid);
+}
+.mobile-create :deep(> [aria-hidden='true']:not([data-glass-drop], canvas)) { display: none; }
+.mobile-create :deep([data-glass-drop]) { inset: 0; width: 100%; height: 100%; translate: none !important; }
+.mobile-create :deep([data-glass-drop] svg) { width: 24px; height: 24px; }
+.ios-mobile-tabbar__items > :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
+</style>

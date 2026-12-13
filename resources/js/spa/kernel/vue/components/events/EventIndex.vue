@@ -1,7 +1,9 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { DsCard, DsTabs } from '@/kernel/vue/components/design';
+import { GlassSelect, GlassTabs } from '@thegw/liquidglass-vue';
+import { DsCard } from '@/kernel/vue/components/design';
 import EventCalendar from './EventCalendar.vue';
 import EventImage from './EventImage.vue';
 import EventPageList from './EventPageList.vue';
@@ -10,9 +12,19 @@ import './events.css';
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
 const view = ref(route.query.view === 'calendar' ? 'calendar' : 'list');
 const tabs = [{ value: 'list', label: labels.list }, { value: 'calendar', label: labels.calendar }];
 const events = useEventPages('events');
+const type = ref('all');
+const types = [
+    { value: 'all', label: t('pages.search_all') },
+    ...['online', 'offline', 'hybrid'].map(value => ({ value, label: labels[value] })),
+];
+const filtered = computed(() => ({
+    ...events.state,
+    items: events.state.items.filter(item => type.value === 'all' || item.type === type.value),
+}));
 watch(() => route.query.view, value => { view.value = value === 'calendar' ? 'calendar' : 'list'; });
 watch(view, value => {
     router.replace({ query: value === 'calendar' ? { view: 'calendar' } : {} });
@@ -23,27 +35,27 @@ watch(view, value => {
 <template>
     <main class="events-page">
         <h1>{{ labels.heading }}</h1>
-        <DsTabs v-model="view" :items="tabs" :label="labels.heading">
-            <template #default="{ item }">
-                <EventPageList v-if="item.value === 'list'" :state="events.state" :empty="labels.empty_events" @load="events.load()">
-                    <div class="events-grid">
-                        <DsCard v-for="event in events.state.items" :key="event.slug" as="article">
-                            <RouterLink :to="{ name: 'event_show', params: { slug: event.slug } }">
-                                <EventImage :src="event.cover" />
-                                <div class="events-card-copy">
-                                    <p class="events-meta">
-                                        <span v-if="event.is_featured" class="events-featured">{{ labels.featured }} · </span>{{ labels[event.type] }}
-                                    </p>
-                                    <h2>{{ event.title }}</h2>
-                                    <time class="events-meta" :datetime="event.starts_at">{{ dateTime(event.starts_at) }}</time>
-                                    <p v-if="event.location" class="events-meta">{{ event.location }}</p>
-                                </div>
-                            </RouterLink>
-                        </DsCard>
-                    </div>
-                </EventPageList>
-                <EventCalendar v-else-if="view === 'calendar'" />
-            </template>
-        </DsTabs>
+        <div class="events-filters">
+            <GlassTabs v-model="view" :options="tabs" :label="labels.heading" class="ios-tabs" highlight-class-name="ios-tab-selection" />
+            <GlassSelect v-if="view === 'list'" v-model="type" :label="labels.type" :options="types" compact />
+        </div>
+        <EventPageList v-if="view === 'list'" :state="filtered" :empty="labels.empty_events" @load="events.load()">
+            <div class="events-grid">
+                <DsCard v-for="event in filtered.items" :key="event.slug" as="article">
+                    <RouterLink :to="{ name: 'event_show', params: { slug: event.slug } }">
+                        <EventImage :src="event.cover" />
+                        <div class="events-card-copy">
+                            <p class="events-meta">
+                                <span v-if="event.is_featured" class="events-featured">{{ labels.featured }} · </span>{{ labels[event.type] }}
+                            </p>
+                            <h2>{{ event.title }}</h2>
+                            <time class="events-meta" :datetime="event.starts_at">{{ dateTime(event.starts_at) }}</time>
+                            <p v-if="event.location" class="events-meta">{{ event.location }}</p>
+                        </div>
+                    </RouterLink>
+                </DsCard>
+            </div>
+        </EventPageList>
+        <EventCalendar v-else />
     </main>
 </template>

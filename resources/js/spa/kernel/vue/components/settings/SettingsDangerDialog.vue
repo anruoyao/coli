@@ -3,7 +3,7 @@ import { nextTick, watch } from 'vue';
 import { GlassButton, GlassDialog } from '@thegw/liquidglass-vue';
 
 const open = defineModel({ type: Boolean, required: true });
-defineProps({ title: String, description: String });
+defineProps({ title: String, description: String, confirmLabel: String });
 defineEmits(['confirm']);
 let trigger;
 watch(open, (visible) => {
@@ -19,7 +19,7 @@ watch(open, (visible) => {
             <div class="settings-danger-actions">
                 <GlassButton class="settings-button" :pull="false" :swell="false" @click="open = false">{{ $t('labels.cancel') }}</GlassButton>
                 <GlassButton class="settings-button settings-danger" :pull="false" :swell="false" @click="$emit('confirm'); open = false">
-                    {{ title }}
+                    {{ confirmLabel || title }}
                 </GlassButton>
             </div>
         </template>

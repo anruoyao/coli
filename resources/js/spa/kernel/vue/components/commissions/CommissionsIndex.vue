@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { GlassBadge, GlassTabs } from '@thegw/liquidglass-vue';
+import { GlassActionButton, GlassBadge, GlassButton, GlassSearch, GlassTabs } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { DsEmptyState } from '@/kernel/vue/components/design/index.js';
@@ -20,6 +20,14 @@ const dashboard = reactive({ requests: [], orders: [], offers: [] });
 const commission = ref(null);
 const requestTitle = ref(null);
 const filters = ref({ ...defaultFilters });
+const search = ref('');
+const searchLayers = computed(() => [{
+    value: 'requests', label: '委托需求',
+    items: market.requests.map(item => ({
+        value: item.uuid, label: item.title, description: `${categoryLabel(item)} · ${budgetLabel(item)}`,
+        keywords: [item.brief, categoryLabel(item), item.client?.name].filter(Boolean),
+    })),
+}]);
 const openRequestForm = ref(false);
 const dashboardTab = ref('requests');
 const requestForm = reactive({ title: '', brief: '', category: '', customCategory: '', deadline: '', currency: '', budget_min: '', budget_max: '', reference_media: '' });
@@ -120,6 +128,12 @@ async function showRequestForm() {
     }
 }
 
+function toggleRequestForm() {
+    if (isDashboard.value) return router.push('/commissions?publish=1');
+    if (openRequestForm.value) openRequestForm.value = false;
+    else return showRequestForm();
+}
+
 async function mutate(path, payload, message, after) {
     if (!requireAuth() || state.saving) return;
     const origin = route.path;
@@ -200,10 +214,8 @@ function localizeValidation(event) {
             </div>
             <div v-if="!isDetail" class="commission-actions">
                 <RouterLink v-if="!isDashboard && authStore.authCheck" to="/commissions/dashboard" class="commission-button">我的工作台</RouterLink>
-                <RouterLink v-if="isDashboard" to="/commissions?publish=1" class="commission-button commission-primary">发布需求</RouterLink>
-                <button v-else type="button" class="commission-button commission-primary" :aria-expanded="openRequestForm" @click="openRequestForm ? openRequestForm = false : showRequestForm()">
-                    {{ openRequestForm ? '收起表单' : '发布需求' }}
-                </button>
+                <GlassActionButton class="commission-button commission-primary commission-publish" :aria-expanded="isDashboard ? undefined : openRequestForm"
+                    :label="openRequestForm && !isDashboard ? '收起表单' : '发布需求'" :action="toggleRequestForm" :reset-after="200" />
             </div>
         </header>
 
@@ -226,10 +238,15 @@ function localizeValidation(event) {
                 <label>最高预算（选填）<input v-model="requestForm.budget_max" type="number" min=".01" step=".01"></label>
             </div>
             <label>参考链接（每行一个，最多 8 个）<textarea v-model="requestForm.reference_media" rows="2"></textarea></label>
-            <button type="submit" class="commission-button commission-primary" :disabled="state.saving">{{ state.saving ? '发布中…' : '发布需求' }}</button>
+            <GlassButton type="submit" class="commission-button commission-primary" :disabled="state.saving" :swell="false" :pull="false">{{ state.saving ? '发布中…' : '发布需求' }}</GlassButton>
         </form>
 
-        <CommissionFilters v-if="!isDashboard && !isDetail" v-model="filters" />
+        <template v-if="!isDashboard && !isDetail">
+            <GlassSearch v-model="search" class="commission-search" label="搜索已加载的委托" placeholder="搜索委托、类型或委托人"
+                :layers="searchLayers" empty="已加载的委托中暂无匹配结果" :limit="8" tempo="quick"
+                @select="router.push(`/commissions/${$event}`)" />
+            <CommissionFilters v-model="filters" />
+        </template>
 
         <div v-if="state.loading" class="commission-market-grid" aria-label="正在加载委托" aria-busy="true" role="status">
             <div v-for="n in 4" :key="n" class="commission-skeleton" aria-hidden="true"></div>
@@ -267,7 +284,8 @@ function localizeValidation(event) {
             </template>
             <CommissionOrder v-for="order in selectedOrders" :key="order.uuid" :order="order" :busy="state.saving" @action="(action, payload) => orderAction(order, action, payload)" />
             <DsEmptyState v-if="panelEmpty" :title="dashboardEmpty[dashboardTab]">
-                <RouterLink v-if="dashboardTab === 'requests'" to="/commissions?publish=1" class="commission-button commission-primary">发布需求</RouterLink>
+                <GlassActionButton v-if="dashboardTab === 'requests'" class="commission-button commission-primary commission-publish"
+                    label="发布需求" :action="toggleRequestForm" :reset-after="200" />
                 <RouterLink v-if="dashboardTab === 'offers'" to="/commissions" class="commission-button">浏览需求</RouterLink>
             </DsEmptyState>
         </section>
@@ -329,7 +347,7 @@ function localizeValidation(event) {
                 </article>
             </section>
             <DsEmptyState v-else title="暂时没有符合条件的需求" description="试试调整筛选条件，也可以发布自己的需求。">
-                <button type="button" class="commission-button commission-primary" @click="showRequestForm">发布需求</button>
+                <GlassActionButton class="commission-button commission-primary commission-publish" label="发布需求" :action="showRequestForm" :reset-after="200" />
             </DsEmptyState>
             <div v-if="market.meta.has_more" class="commission-actions justify-center">
                 <button type="button" class="commission-button" :disabled="state.loadingMore" @click="load(true)">{{ state.loadingMore ? '加载中…' : '加载更多' }}</button>

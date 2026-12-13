@@ -1,6 +1,7 @@
 <script setup>
 import { watch, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { GlassButton } from '@thegw/liquidglass-vue';
 import { DsCard, DsEmptyState, DsSkeleton } from '@/kernel/vue/components/design';
 import EventImage from './EventImage.vue';
 import EventPageList from './EventPageList.vue';
@@ -54,7 +55,12 @@ watch(() => route.params.slug, (slug, _, onCleanup) => {
                 <div><dt>{{ labels.end }}</dt><dd>{{ dateTime(event.ends_at) }}</dd></div>
             </dl>
             <p v-if="event.description" class="events-prose">{{ event.description }}</p>
-            <a v-if="event.registration_url" class="ds-button ds-button--primary ds-button--md" :href="event.registration_url" target="_blank" rel="noopener noreferrer">{{ labels.register }}</a>
+            <GlassButton v-if="event.registration_url" class="events-primary" :pull="false" :swell="false">
+                <template #render="{ props, children }">
+                    <a v-bind="props" :href="event.registration_url" target="_blank" rel="noopener noreferrer"><component :is="children" /></a>
+                </template>
+                {{ labels.register }}
+            </GlassButton>
             <section class="events-section">
                 <h2>{{ labels.contests }}</h2>
                 <EventPageList :state="state" :empty="labels.empty_contests" @load="load">

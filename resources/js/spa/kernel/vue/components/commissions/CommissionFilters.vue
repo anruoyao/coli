@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from 'vue';
-import { GlassDialog, GlassTabs } from '@thegw/liquidglass-vue';
+import { GlassDialog, GlassSelect, GlassSlider, GlassTabs } from '@thegw/liquidglass-vue';
+import { useTheme } from '@/kernel/services/theme/index.js';
 import { budgetOptions, categoryOptions, currencyOptions, deadlineOptions, defaultFilters, queryFilters, sortOptions } from './presentation.js';
 
 const filters = defineModel({ type: Object, required: true });
+const { theme } = useTheme();
 const open = ref(false);
 const trigger = ref(null);
 const draft = reactive({ ...defaultFilters });
@@ -13,6 +15,11 @@ const groups = [
     { key: 'deadline', label: '交付期限', options: deadlineOptions },
     { key: 'sort', label: '排序', options: sortOptions },
 ];
+const budgetStep = computed({
+    get: () => budgetOptions.findIndex(option => option.value === draft.budget),
+    set: index => Object.assign(draft, { budget: budgetOptions[index].value, min: '', max: '' }),
+});
+const budgetText = computed(() => draft.min !== '' || draft.max !== '' ? '自定预算' : budgetOptions[budgetStep.value].label);
 const params = computed(() => queryFilters(filters.value));
 const count = computed(() => Number(!!params.value.listed_budget) + Number(!!filters.value.deadline)
     + Number(filters.value.sort !== 'latest') + Number(!!filters.value.currency));
@@ -20,7 +27,7 @@ const summary = computed(() => {
     const selections = groups.filter(({ key }) => filters.value[key] !== defaultFilters[key])
         .map(({ key, label, options }) => `${label} ${options.find(({ value }) => value === filters.value[key]).label}`);
     if (filters.value.min !== '' || filters.value.max !== '') {
-        selections.unshift(`预算 ${filters.value.min || '0'}–${filters.value.max || '不限'}`);
+        selections.unshift(`预算 ${filters.value.min || '0'}–${filters.value.max === '' ? '不限' : filters.value.max}`);
     }
     if (params.value.currency) {
         selections.push(currencyOptions.find(({ value }) => value === params.value.currency)?.label || params.value.currency);
@@ -38,11 +45,6 @@ async function closeDrawer() {
     open.value = false;
     await nextTick();
     trigger.value?.focus();
-}
-
-function choose(key, value) {
-    draft[key] = value ?? defaultFilters[key];
-    if (key === 'budget') Object.assign(draft, { min: '', max: '' });
 }
 
 function apply() {
@@ -73,19 +75,20 @@ function apply() {
         :optics="{ refraction: .35, dispersion: 0, cursorLight: false, shadow: .15 }"
         @update:model-value="$event ? openDrawer() : closeDrawer()">
         <form class="ios-filter-drawer commission-form" @submit.prevent="apply">
-            <fieldset v-for="group in groups" :key="group.key" class="grid min-w-0 gap-2">
-                <legend class="commission-label">{{ group.label }}</legend>
-                <div class="commission-drawer-segments">
-                    <GlassTabs :model-value="draft[group.key]" :options="group.options" :label="group.label"
-                        class="ios-tabs" highlight-class-name="ios-tab-selection"
-                        @update:model-value="choose(group.key, $event)" />
+            <div class="commission-two-columns commission-selects">
+                <GlassSelect v-model="draft.deadline" label="交付期限" :options="deadlineOptions" />
+                <GlassSelect v-model="draft.sort" label="排序" :options="sortOptions" />
+            </div>
+            <div class="commission-budget-slider">
+                <GlassSlider v-model="budgetStep" :label="`预算 · ${budgetText}`" :theme="theme" size="xl"
+                    :min="0" :max="budgetOptions.length - 1" :step="1" :show-value="false" :motion-stretch="0" />
+                <div class="commission-caption flex justify-between" aria-hidden="true">
+                    <span>{{ budgetOptions[0].label }}</span><span>{{ budgetOptions.at(-1).label }}</span>
                 </div>
-            </fieldset>
-            <label>币种
-                <select v-model="draft.currency">
-                    <option v-for="option in currencyOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-                </select>
-            </label>
+            </div>
+            <div class="commission-selects">
+                <GlassSelect v-model="draft.currency" label="币种" :options="currencyOptions" />
+            </div>
             <p class="commission-caption">按预算筛选或排序时，默认使用人民币。可在上方切换币种。</p>
             <fieldset class="grid min-w-0 gap-2">
                 <legend class="commission-label">自定预算</legend>

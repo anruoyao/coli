@@ -42,11 +42,8 @@
                 </PrimaryTextButton>
             </div>
             <div class="mb-10">
-                <SectionToggle iconName="hand" v-model="formData.logout_other_devices" v-bind:titleText="$t('labels.security')">
-                    <template v-slot:captionText>
-                        <span v-html="$t('settings.forms.password_settings.security_helper')"></span>
-                    </template>
-                </SectionToggle>
+                <SettingsSwitch v-model="formData.logout_other_devices" :disabled="state.isSubmitting"
+                    :title="$t('labels.security')" :description="$t('settings.forms.password_settings.security_helper')" />
             </div>
     
             <div class="block mb-16">
@@ -68,7 +65,7 @@
 
     import PageTitle from '@D/components/layout/PageTitle.vue';
     import TextInput from '@D/components/forms/TextInput.vue';
-    import SectionToggle  from '@D/components/forms/SectionToggle.vue';
+    import SettingsSwitch from '@/kernel/vue/components/settings/SettingsSwitch.vue';
     import PrimaryPillButton from '@D/components/inter-ui/buttons/PrimaryPillButton.vue';
     import PrimaryTextButton from '@D/components/inter-ui/buttons/PrimaryTextButton.vue';
 
@@ -105,18 +102,18 @@
                 formData: formData,
                 validationRules: validationRules,
                 generatePassword: async () => {
+                    if (state.isGenerating) return;
                     state.isGenerating = true;
-
-                    await colibriAPI().userSettings().getFrom('password/generate').then((response) => {
+                    try {
+                        const response = await colibriAPI().userSettings().getFrom('password/generate');
                         formData.value.new_password = response.data.data.password;
+                        await navigator.clipboard.writeText(formData.value.new_password);
+                        settingsFeedback.success(__t('settings.forms.password_settings.new_password_copied'));
+                    } catch (error) {
+                        settingsFeedback.error(error.response?.data?.message);
+                    } finally {
                         state.isGenerating = false;
-
-                        navigator.clipboard.writeText(formData.value.new_password).then(() => {
-                            settingsFeedback.success(__t('settings.forms.password_settings.new_password_copied'));
-                        }).catch((err) => {
-                            console.error('Failed to copy text: ', err);
-                        });
-                    });
+                    }
                 },
                 submitForm: async () => {
                     if (state.isSubmitting === false) {
@@ -133,7 +130,7 @@
                             formData.value.new_password = '';
                         }).catch((error) => {
                             if(error.response) {
-                                settingsFeedback.success(error.response.data.message);
+                                settingsFeedback.error(error.response.data.message);
 
                                 if(error.response.data.errors) {
                                     Object.keys(error.response.data.errors).forEach((key) => {
@@ -152,7 +149,7 @@
             PrimaryPillButton: PrimaryPillButton,
             TextInput: TextInput,
             PageTitle: PageTitle,
-            SectionToggle: SectionToggle,
+            SettingsSwitch,
             PrimaryTextButton: PrimaryTextButton
         }
     });

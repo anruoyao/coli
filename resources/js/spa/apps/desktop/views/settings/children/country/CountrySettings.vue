@@ -22,11 +22,8 @@
                 </SelectInput>
             </div>
             <div class="mb-10">
-                <SectionToggle
-                    iconName="shield-01"
-                    v-model="formData.country_privacy"
-                    v-bind:captionText="$t('settings.forms.country.privacy_helper')"
-                v-bind:titleText="$t('labels.privacy')"/>
+                <SettingsSwitch v-model="formData.country_privacy" :disabled="state.isSubmitting"
+                    :title="$t('labels.privacy')" :description="$t('settings.forms.country.privacy_helper')" />
             </div>
             <div class="block mb-16">
                 <PrimaryPillButton v-bind:loading="state.isSubmitting" buttonType="submit" v-bind:buttonText="$t('labels.save_changes')"></PrimaryPillButton>
@@ -47,7 +44,7 @@
 
     import PageTitle from '@D/components/layout/PageTitle.vue';
     import SelectInput from '@D/components/forms/SelectInput.vue';
-    import SectionToggle from '@D/components/forms/SectionToggle.vue';
+    import SettingsSwitch from '@/kernel/vue/components/settings/SettingsSwitch.vue';
     import PrimaryPillButton from '@D/components/inter-ui/buttons/PrimaryPillButton.vue';
 
     export default defineComponent({
@@ -101,7 +98,7 @@
             PrimaryPillButton: PrimaryPillButton,
             SelectInput: SelectInput,
             PageTitle: PageTitle,
-            SectionToggle: SectionToggle
+            SettingsSwitch
         }
     });
 </script>

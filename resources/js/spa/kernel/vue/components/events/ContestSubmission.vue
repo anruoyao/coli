@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { GlassButton } from '@thegw/liquidglass-vue';
 import { DsButton, DsInput, DsSelect } from '@/kernel/vue/components/design';
 import EventPageList from './EventPageList.vue';
 import { eventRequest, labels, useEventPages } from './eventApi';
@@ -20,6 +21,7 @@ function toggle() {
 }
 
 async function update(entry = null) {
+    if (busy.value) return;
     busy.value = true;
     error.value = '';
     try {
@@ -49,8 +51,10 @@ function withdraw(entry) {
     <section class="events-section">
         <div class="events-calendar-header">
             <h2>{{ labels.own_entries }} <small class="events-meta">{{ contest.my_entries.length }}/{{ contest.max_entries_per_user }}</small></h2>
-            <DsButton v-if="contest.accepts_entries && contest.my_entries.length < contest.max_entries_per_user"
-                :aria-expanded="show" @click="toggle">{{ labels.submit }}</DsButton>
+            <GlassButton v-if="contest.accepts_entries && contest.my_entries.length < contest.max_entries_per_user"
+                class="events-primary" :swell="false" :pull="false" :disabled="busy" :aria-expanded="show" @click="toggle">
+                {{ show ? $t('labels.cancel') : labels.submit }}
+            </GlassButton>
         </div>
         <ul v-if="contest.my_entries.length" class="events-rows">
             <li v-for="entry in contest.my_entries" :key="entry.id">
@@ -67,7 +71,7 @@ function withdraw(entry) {
             </EventPageList>
             <template v-if="options.length">
                 <DsInput v-model="title" :label="labels.title" maxlength="255" required />
-                <DsButton type="submit" :loading="busy">{{ labels.submit }}</DsButton>
+                <GlassButton type="submit" class="events-primary" :pull="false" :swell="false" :disabled="busy" :aria-busy="busy">{{ labels.submit }}</GlassButton>
             </template>
         </form>
     </section>

@@ -1,7 +1,7 @@
 <div>
     <x-account.heading :title="__('auth.signin')" :description="__('auth.login_to_app.caption')" />
 
-    <form class="account-form" method="POST" wire:submit.prevent="submitForm" data-account-live-form>
+    <form class="account-form" method="POST" wire:submit.prevent="submitForm" data-account-live-form data-account-success="{{ __('account_ui.signed_in') }}">
         <x-account.field id="account-login" name="authCreds.login" wire:model.trim="authCreds.login"
             :label="__('auth.login_or_email')" :value="$authCreds['login']" autocomplete="username" />
 

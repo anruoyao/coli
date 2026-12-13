@@ -1,21 +1,15 @@
 <template>
 	<div class="night-profile-metrics flex flex-wrap gap-4">
 		<button type="button" v-if="profileData.followers_count" v-on:click="openFollowers" class="cursor-pointer text-lab-pr2 text-par-m">
-			<span class="font-semibold">
-				{{ profileData.followers_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.followers_count.formatted)" :speed="0" />
 			{{ $t('labels.followers_count', profileData.followers_count.raw) }}
 		</button>
 		<button type="button" v-if="profileData.following_count" v-on:click="openFollowings" class="cursor-pointer text-lab-pr2 text-par-m">
-			<span class="font-semibold">
-				{{ profileData.following_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.following_count.formatted)" :speed="0" />
 			{{ $t('labels.following_count', profileData.following_count.raw) }}
 		</button>
 		<span v-if="profileData.publications_count" class="text-lab-pr2 text-par-m">
-			<span class="font-semibold">
-				{{ profileData.publications_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.publications_count.formatted)" :speed="0" />
 			{{ $t('labels.posts_count', profileData.publications_count.raw) }}
 		</span>
 	</div>
@@ -30,6 +24,7 @@
 
 <script>
 	import { defineComponent, reactive, inject } from 'vue';
+	import { GlassBadge } from '@thegw/liquidglass-vue';
 
 	import ProfileFollowers from '@M/views/profile/parts/relationship/ProfileFollowers.vue';
 	import ProfileFollowings from '@M/views/profile/parts/relationship/ProfileFollowings.vue';
@@ -59,6 +54,7 @@
 			}
 		},
 		components: {
+			GlassBadge,
 			ProfileFollowers: ProfileFollowers,
 			ProfileFollowings: ProfileFollowings
 		}

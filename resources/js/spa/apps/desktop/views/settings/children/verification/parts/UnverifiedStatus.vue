@@ -18,18 +18,18 @@
 			</h4>
 			<p class="text-par-s text-lab-sc" v-html="$t('settings.forms.verification_settings.requirements_note.desc')"></p>
 
-			<a v-bind:href="$getRoute('verification_rules')" class="text-brand-900 underline text-par-s font-semibold">
+			<a v-bind:href="$getRoute('verification_rules')" class="inline-flex items-center min-h-11 text-brand-900 underline text-par-s font-semibold">
 				{{ $t('settings.forms.verification_settings.requirements_note.link') }}
 			</a>
 		</div>
 
-		<div class="flex gap-4">
-			<a v-bind:href="$config('verification.service_url')" target="_blank">
-				<PrimaryPillButton v-bind:buttonText="$t('settings.forms.verification_settings.apply_verification_button')"></PrimaryPillButton>
+		<div class="flex flex-wrap gap-4">
+			<a v-if="$config('verification.service_url')" :href="$config('verification.service_url')" target="_blank" rel="noopener noreferrer" class="settings-button settings-primary">
+				{{ $t('settings.forms.verification_settings.apply_verification_button') }}
 			</a>
 
-			<RouterLink v-bind:to="{ name: 'home_index' }">
-				<PrimaryPillButton buttonRole="danger" v-bind:buttonText="$t('labels.cancel')"></PrimaryPillButton>
+			<RouterLink :to="{ name: 'home_index' }" class="settings-button">
+				{{ $t('labels.cancel') }}
 			</RouterLink>
 		</div>
 	</div>
@@ -39,7 +39,6 @@
     import { defineComponent, inject } from 'vue';
 
     import AvatarMedium from '@D/components/general/avatars/AvatarMedium.vue';
-	import PrimaryPillButton from '@D/components/inter-ui/buttons/PrimaryPillButton.vue';
 
     export default defineComponent({
         setup: function() {
@@ -48,8 +47,7 @@
             }
         },
         components: {
-            AvatarMedium: AvatarMedium,
-			PrimaryPillButton: PrimaryPillButton
+            AvatarMedium
         }
     });
 </script>

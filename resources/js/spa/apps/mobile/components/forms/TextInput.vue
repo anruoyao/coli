@@ -1,6 +1,6 @@
 <template>
     <div class="block">
-        <label v-if="hasLabel" class="mb-1 font-medium block text-lab-pr2 text-par-m px-1">
+        <label v-if="hasLabel" :for="fieldId" class="mb-1 font-medium block text-lab-pr2 text-par-m px-1">
             {{ labelText }}
             
             <span v-if="labelTextBrackets.length" class="text-lab-sc">
@@ -10,6 +10,7 @@
 
         <div v-if="asText" class="block">
             <textarea
+                :id="fieldId" :aria-invalid="hasErrors" :aria-describedby="hasErrors ? `${fieldId}-errors` : undefined"
                 v-on:input="updateModelValue"
                 v-bind:value="modelValue"
                 class="block w-full bg-input-pr rounded-xl border min-h-24 outline-hidden font-normal text-par-m text-lab-pr px-3 py-4"
@@ -20,30 +21,23 @@
         </div>
         <div v-else class="block relative">
             <input
+                :id="fieldId" :aria-invalid="hasErrors" :aria-describedby="hasErrors ? `${fieldId}-errors` : undefined"
                 v-on:input="updateModelValue"
                 v-bind:value="modelValue"
-                class="block w-full border rounded-xl outline-hidden text-par-m font-normal text-lab-pr px-4 py-2.5 pr-14"
+                class="block w-full min-h-11 border rounded-xl outline-hidden text-par-m font-normal text-lab-pr px-4 py-2.5 pr-14"
                 v-bind:classes="classes"
                 v-bind:class="[hasErrors ? 'bg-transparent border-red-900' : 'bg-input-pr border-transparent']"
                 v-bind:placeholder="placeholder"
                 v-bind:name="name"
             v-bind:type="inputType">
 
-            <template v-if="hasErrors || isPassword">
-                <span class="absolute right-0 top-0 bottom-0 px-3 inline-flex items-center gap-2">
-                    <button v-if="hasErrors" class="size-icon-normal cursor-pointer" type="button">
-                        <SvgIcon name="info-circle" type="line" classes="size-full text-red-900"></SvgIcon>
-                    </button>
-                    <button v-if="isPassword" v-on:click="switchPasswordType" class="size-icon-normal cursor-pointer" type="button">
-                        <template v-if="inputType == 'password'">
-                            <SvgIcon name="eye" type="solid" classes="size-full text-bord-sc"></SvgIcon>
-                        </template>
-                        <template v-else>
-                            <SvgIcon name="eye-off" type="solid" classes="size-full text-bord-sc"></SvgIcon>
-                        </template>
-                    </button>
-                </span>
-            </template>
+            <button v-if="isPassword" type="button" class="absolute right-1 top-0 bottom-0 my-auto size-11 grid place-items-center cursor-pointer"
+                :aria-label="$t(inputType === 'password' ? 'labels.show_password' : 'labels.hide_password')" :aria-controls="fieldId" @click="switchPasswordType">
+                <SvgIcon :name="inputType === 'password' ? 'eye' : 'eye-off'" type="solid" classes="size-icon-normal text-lab-sc" />
+            </button>
+        </div>
+        <div v-if="hasErrors" :id="`${fieldId}-errors`" role="alert" class="mt-1 text-par-s text-red-900">
+            <p v-for="error in inputErrors" :key="error">{{ error }}</p>
         </div>
         <div v-if="hasFeedback" class="flex gap-4 overflow-hidden px-1 mt-1">
             <span v-if="$slots.feedbackInfo" class="text-par-s text-lab-tr break-words flex-1 break-all">
@@ -57,7 +51,7 @@
 </template>
 
 <script>
-    import { defineComponent, ref, computed } from 'vue';
+    import { defineComponent, ref, computed, useId } from 'vue';
 
     export default defineComponent({
         props: {
@@ -118,12 +112,13 @@
             'update:modelValue'
         ],
         setup: function(props, context) {
-            const inputType = ref(props.inputType);
+            const inputType = ref(props.isPassword ? 'password' : props.inputType);
             const inputErrors = computed(() => {
                 return props.inputErrors;
             });
 
             return {
+                fieldId: useId(),
                 modelValue: computed(() => {
                     return props.modelValue;
                 }),

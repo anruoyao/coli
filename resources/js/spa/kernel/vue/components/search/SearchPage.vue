@@ -17,6 +17,8 @@ const filters = reactive({
     nsfw: route.query.nsfw === '1'
 });
 const results = ref([]);
+const draftQuery = ref(filters.query);
+const suggesting = ref(false);
 const suggestions = ref([]);
 const recentSearches = ref([]);
 const loading = ref(true);
@@ -146,13 +148,17 @@ function saveRecentSearch() {
 }
 
 function submitSearch() {
+    filters.query = draftQuery.value;
+    suggesting.value = false;
+    clearTimeout(suggestTimer);
+    suggestGeneration++;
     saveRecentSearch();
     suggestions.value = [];
     load(true);
 }
 
 function useSearchTerm(query) {
-    filters.query = query;
+    draftQuery.value = query;
     submitSearch();
 }
 
@@ -166,7 +172,8 @@ function clearRecentSearches() {
 }
 
 function clearQuery() {
-    filters.query = '';
+    suggesting.value = false;
+    filters.query = draftQuery.value = '';
     suggestions.value = [];
     nextTick(() => document.querySelector('.search-glass-control input')?.focus());
     load(true);
@@ -201,13 +208,14 @@ function typeLabel(type) {
 }
 
 function setQuery(value) {
-    filters.query = String(value || '').slice(0, 255);
+    draftQuery.value = String(value || '').slice(0, 255);
+    suggesting.value = !!draftQuery.value;
 }
 
-watch(() => filters.query, query => {
+watch(draftQuery, query => {
     clearTimeout(suggestTimer);
     const normalized = query.trim();
-    if (Array.from(normalized).length < 2) {
+    if (!suggesting.value || Array.from(normalized).length < 2) {
         suggestions.value = [];
         return;
     }
@@ -215,7 +223,7 @@ watch(() => filters.query, query => {
     suggestTimer = setTimeout(async () => {
         try {
             const response = await colibriAPI().search().params({ q: normalized }).getFrom('suggest');
-            if (token === suggestGeneration && filters.query.trim() === normalized) {
+            if (token === suggestGeneration && draftQuery.value.trim() === normalized) {
                 suggestions.value = response.data.data || [];
             }
         } catch {
@@ -225,11 +233,14 @@ watch(() => filters.query, query => {
 });
 
 watch(() => [filters.type, filters.sort, filters.time, filters.engagement, filters.nsfw], () => {
-    if (mounted) load(true);
+    if (!mounted) return;
+    suggesting.value = false;
+    filters.query = draftQuery.value;
+    load(true);
 });
 
 watch(() => route.query, query => {
-    filters.query = String(query.q || '');
+    filters.query = draftQuery.value = String(query.q || '');
     filters.type = ['all', 'posts', 'users', 'tags', 'collections'].includes(query.type) ? String(query.type) : 'all';
     filters.sort = query.sort === 'latest' ? 'latest' : 'relevance';
     filters.time = ['day', 'week', 'month', 'year'].includes(query.time) ? String(query.time) : 'any';
@@ -259,21 +270,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <main class="night-page night-search-page" @keydown.esc="closeSearch">
+    <main class="night-page night-search-page" @keydown.esc="!$event.defaultPrevented && closeSearch()">
         <header class="search-header">
             <button type="button" class="search-close" :aria-label="$t('pages.search_close')" @click="closeSearch"><SvgIcon name="chevron-left" classes="size-5" /></button>
-            <form class="search-form" role="search" @submit.prevent="submitSearch">
+            <form class="search-form" role="search" @submit.prevent="submitSearch()"
+                @focusout="!$event.currentTarget.contains($event.relatedTarget) && (suggesting = false)">
                 <GlassSearch
-                    :model-value="filters.query"
-                    :items="searchItems"
+                    :model-value="draftQuery"
+                    :layers="[{ value: 'suggestions', label: $t('pages.search_suggestion'), items: searchItems }]"
                     :label="$t('pages.search')"
                     :placeholder="$t('pages.search_placeholder')"
                     :empty="$t('pages.search_suggestion')"
                     class="search-glass-control"
+                    :class="{ 'search-collapsed': !suggesting }"
                     @update:model-value="setQuery"
-                    @select="useSearchTerm"
+                    @select="term => nextTick(() => useSearchTerm(term))"
                 />
-                <button v-if="filters.query" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
+                <button v-if="draftQuery" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
                 <button type="submit" class="search-submit">{{ $t('labels.search') }}</button>
             </form>
         </header>
@@ -359,6 +372,8 @@ onBeforeUnmount(() => {
 .search-close { width: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 12px; color: var(--ds-text-secondary); font-size: 24px; cursor: pointer; }
 .search-form { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; }
 .search-glass-control { flex: 1; min-width: 0; }
+.search-collapsed { overflow: clip; border-radius: 24px; }
+.search-collapsed :deep([role='listbox']) { visibility: hidden; }
 .search-glass-control :deep([data-glass-host]) { min-height: 48px; width: 100%; color: var(--ds-text-primary); }
 .search-clear { min-width: 44px; min-height: 44px; color: var(--ds-text-secondary); font-size: 22px; }
 .search-submit, .search-load-more button, .search-error button { min-height: 44px; padding: 0 16px; color: var(--ds-text-primary); background: var(--ds-bg-2); border: 1px solid var(--ds-border); border-radius: 12px; cursor: pointer; }

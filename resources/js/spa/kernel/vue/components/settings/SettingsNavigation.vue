@@ -1,12 +1,13 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassCard } from '@thegw/liquidglass-vue';
+import { useRoute } from 'vue-router';
+import { GlassAccordion } from '@thegw/liquidglass-vue';
 
 const props = defineProps({ mobile: Boolean, showTheme: Boolean });
 const { t } = useI18n();
-const useGlass = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const optics = { refraction: .4, dispersion: 0, cursorLight: false, borderAlpha: .18 };
+const route = useRoute();
+const optics = { refraction: .15, dispersion: 0, cursorLight: false, borderAlpha: .12 };
 const groups = computed(() => [
     { label: 'settings.personal_info_and_verification', links: [
         ['settings_account', 'settings.your_account'],
@@ -23,8 +24,6 @@ const groups = computed(() => [
         ['settings_notifications', 'settings.notification_settings'],
         ['settings_push_notifications', 'settings.push_notifications'], ['settings_email_notifications', 'settings.email_notifications'],
     ] },
-    { label: 'settings.theme_settings', links: props.showTheme ? [['settings_theme', 'settings.theme_settings']] : [] },
-    { label: 'settings.language_settings', links: [['settings_language', 'settings.language_settings']] },
     { label: 'labels.security', links: [
         ...(!props.mobile ? [['settings_credentials', 'settings.account_credentials']] : []),
         ['settings_sessions', 'settings.active_sessions'], ['settings_actions', 'settings.account_actions'],
@@ -32,21 +31,28 @@ const groups = computed(() => [
     { label: 'settings.advanced_settings', links: !props.mobile ? [
         ['settings_hotkey', 'settings.hotkeys_settings'], ['settings_api', 'settings.api_for_developers'],
     ] : [] },
-].filter(group => group.links.length));
+].filter(group => group.links.length).map(({ label, links }) => ({ value: label, title: t(label), links, content: '' })));
+const expanded = ref(groups.value.map(group => group.value));
+watch(() => route.name, name => {
+    const active = groups.value.find(group => group.links.some(([link]) => link === name));
+    if (active && !expanded.value.includes(active.value)) expanded.value.push(active.value);
+});
 </script>
 
 <template>
     <div class="settings-navigation">
-        <GlassCard v-if="useGlass" class="settings-navigation-glass" aria-hidden="true" :live="false" :swell="false" :blur="12" :optics="optics" />
         <div class="settings-navigation-content">
             <slot name="header" />
             <nav :aria-label="t('labels.account_settings')">
-                <section v-for="group in groups" :key="group.label" class="settings-nav-section">
-                    <h2 v-if="group.links.length > 1">{{ t(group.label) }}</h2>
-                    <RouterLink v-for="[name, label] in group.links" :key="name" :to="{ name }" class="settings-nav-link" active-class="settings-nav-active" exact-active-class="settings-nav-active">
-                        {{ t(label) }}
-                    </RouterLink>
-                </section>
+                <RouterLink v-if="showTheme" :to="{ name: 'settings_theme' }" class="settings-nav-link" active-class="settings-nav-active">{{ t('settings.theme_settings') }}</RouterLink>
+                <RouterLink :to="{ name: 'settings_language' }" class="settings-nav-link" active-class="settings-nav-active">{{ t('settings.language_settings') }}</RouterLink>
+                <GlassAccordion v-model="expanded" :items="groups" multiple variant="tiles" :bounce="false" :blur="0" :optics="optics" tempo="quick">
+                    <template v-for="group in groups" :key="group.value" #[group.value]>
+                        <RouterLink v-for="[name, label] in group.links" :key="name" :to="{ name }" class="settings-nav-link" active-class="settings-nav-active">
+                            {{ t(label) }}
+                        </RouterLink>
+                    </template>
+                </GlassAccordion>
             </nav>
             <slot />
         </div>
