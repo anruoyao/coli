@@ -40,13 +40,13 @@
                 </ActionSheetGroup>
 
                 <div v-if="canAddOption" class="flex justify-center pt-4" v-bind:title="$t('editor.add_option')">
-                    <PrimaryIconButton v-bind:disabled="state.postSubmitting" iconName="plus" v-on:click="addOption" iconType="solid"></PrimaryIconButton>
+                    <PrimaryIconButton :aria-label="$t('editor.add_option')" v-bind:disabled="state.postSubmitting" iconName="plus" v-on:click="addOption" iconType="solid"></PrimaryIconButton>
                 </div>
             </div>
     
-            <div v-if="state.validationError" class="mb-4 px-4">
+            <div v-if="state.validationError || error" role="alert" class="mb-4 px-4">
                 <div class="text-red-900 text-par-s">
-                    {{ state.validationError }}
+                    {{ state.validationError || error }}
                 </div>
             </div>
     
@@ -81,8 +81,11 @@
     import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
     
     export default defineComponent({
-        emits: ['leave'],
-        setup: function(props, context) {
+        props: {
+            submit: { type: Function, required: true },
+            error: String
+        },
+        setup: function(props) {
             const postEditorStore = usePostEditorStore();
             const questionTextInputField = ref(null);
             const state = reactive({
@@ -90,7 +93,7 @@
                 validationError: null
             });
 
-            const pollQuestion = ref('');
+            const pollQuestion = ref(postEditorStore.draftPost.content || '');
             const pollOptions = ref([]);
             const { autoResize } = useInputHandlers();
 
@@ -138,41 +141,27 @@
                     }
                 },
                 removePoll: async () => {
-                    postEditorStore.finishEditing();
-
-                    await colibriAPI().postEditor().delete('poll/delete').then(() => {
-                        postEditorStore.fetchDraftPost();
-                    });
+                    if (state.postSubmitting) return;
+                    state.postSubmitting = true;
+                    try {
+                        await colibriAPI().postEditor().delete('poll/delete');
+                        await postEditorStore.fetchDraftPost();
+                    } catch (error) {
+                        state.validationError = error.response?.data?.message || __t('pages.media_delete_failed');
+                        toastError(state.validationError);
+                    } finally {
+                        state.postSubmitting = false;
+                    }
                 },
                 publishPoll: async () => {
-                    if(state.postSubmitting) {
-                        return false;
-                    }
-
+                    if (state.postSubmitting) return;
                     state.postSubmitting = true;
-                    
-                    await colibriAPI().postEditor().with({
-                        content: pollQuestion.value,
-                        content_rating: postEditorStore.marks.contentRating,
-                        ai_generated: postEditorStore.isAiGenerated,
-                        poll_options: pollOptions.value
-                    }).sendTo('create').then((response) => {
-                        postEditorStore.finishEditing();
-
-                        autoResize(questionTextInputField.value);
-
-                        toastSuccess(__t('toast.post_published'));
-
-                        context.emit('leave');
-                    }).catch((error) => {
-                        state.validationError = error.response.data.message;
-
-                        debounce(() => {
-                            state.validationError = null;
-                        }, 3000);
-                    });
-
-                    state.postSubmitting = false;
+                    state.validationError = null;
+                    try {
+                        await props.submit({ question: pollQuestion.value, options: pollOptions.value });
+                    } finally {
+                        state.postSubmitting = false;
+                    }
                 }
             };
         },

@@ -51,7 +51,7 @@ const useTimelineStore = defineStore('mobile_timeline_store', {
             let state = this;
 
             if (! state.posts.length) {
-                this.load().then(function(response) {
+                await this.load().then(function(response) {
                     state.posts = response.data.data;
                 }).catch(function(error) {
                     state.error = true;

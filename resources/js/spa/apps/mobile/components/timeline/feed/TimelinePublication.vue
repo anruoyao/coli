@@ -10,7 +10,8 @@
                 <div class="shrink-0">
                     <div class="relative leading-none">
                         <div class="feed-more">
-                            <DropdownButton :aria-label="$t('pages.post_actions')" :title="$t('pages.post_actions')" v-on:click.stop="state.mainMenu.open"></DropdownButton>
+                            <PostMenu :post="postData" :detail="detail" :translated="state.isTranslated" :translating="state.isTranslating"
+                                :pin-pending="!!pinPending[postData.id]" :bookmark-pending="bookmarking" @select="selectAction" />
                         </div>
                     </div>
                 </div>
@@ -24,7 +25,7 @@
                         </div>
                     </template>
                     <template v-if="PostTypeUtils.isGif(postData.type)">
-                        <PublicationGif v-bind:postMedia="postMedia"></PublicationGif>
+                        <PublicationGif @preview="lightboxImages" :post-media="postMedia" />
                     </template>
                     <template v-else-if="PostTypeUtils.isVideo(postData.type)">
                         <PublicationVideo v-bind:postMedia="postMedia"></PublicationVideo>
@@ -77,7 +78,7 @@
                     <div class="ios-post-actions flex items-center" role="group" :aria-label="$t('pages.post_actions')">
                         <div class="shrink-0 relative leading-zero">
                             <PrimaryIconButton
-                                :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" v-on:click.stop="toggleLike"
+                                :disabled="reacting" :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" @click.stop="toggleLike"
                                 v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr2'"
                                 iconName="heart-rounded"
                                 v-bind:iconType="postLiked ? 'solid' : 'line'"
@@ -95,12 +96,12 @@
                             <span v-else-if="postData.comments_count.raw" class="text-sm">{{ postData.comments_count.formatted }}</span>
                         </PrimaryIconButton>
                         <PrimaryIconButton :aria-label="$t('dd.post.share')" :title="$t('dd.post.share')" v-on:click.stop="openShareMenu" buttonColor="text-lab-pr2" iconSize="6" iconName="share-06" iconType="line"></PrimaryIconButton>
-                        <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
-                            :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                        <PrimaryIconButton :disabled="bookmarking" class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
+                            :aria-pressed="!!postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                             :title="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')" @click.stop="bookmarkPost" />
-                        <div class="ios-post-views shrink-0 ml-auto" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
+                        <button type="button" class="ios-post-views shrink-0 ml-auto" @click="showViews" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
                             <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
-                        </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -118,65 +119,6 @@
 
     <PublicationComments v-bind:postData="postData" v-if="state.commentsMenu.status" v-on:close="state.commentsMenu.close"></PublicationComments>
 
-    <ActionSheet v-if="state.mainMenu.status" v-on:close="state.mainMenu.close" v-bind:isMuted="true">
-        <div v-on:click.stop="state.mainMenu.close" class="h-full overflow-y-auto">
-            <div class="mb-4">
-                <ActionSheetReactions v-on:add="addReaction"></ActionSheetReactions>
-            </div>
-
-            <div class="mb-4">
-                <ActionSheetGroup>
-                    <ActionSheetItem
-                        v-on:click="state.reactionMenu.open"
-                        iconName="heart-rounded"
-                    v-bind:textLabel="$t('dd.add_reaction')"></ActionSheetItem>
-        
-                    <RouterLink v-bind:to="{ name: 'publication_index', params: { hash_id: postData.hash_id }}">
-                        <ActionSheetItem v-bind:notLast="true" iconName="arrow-up-right" v-bind:textLabel="$t('dd.post.open_post')"></ActionSheetItem>
-                    </RouterLink>
-            
-                    <ActionSheetItem v-if="postHasContent && postData.meta.is_translatable"
-                        v-on:click="translate"
-                        v-bind:loading="state.isTranslating"
-                        v-bind:disabled="state.isTranslating"
-                        iconName="translate-01"
-                        v-bind:textLabel="state.isTranslating ? $t('labels.translating') : state.isTranslated ? (state.sourceLanguage ? $t('labels.translated_from', { language_name: state.sourceLanguage }) : $t('labels.show_untranslated')) : $t('dd.translate')"></ActionSheetItem>
-
-                    <ActionSheetItem
-                        v-on:click="openAddToCollection"
-                        iconName="folder-code"
-                    v-bind:textLabel="$t('collection.add_to_collection')"></ActionSheetItem>
-                    <ActionSheetItem
-                        v-on:click="bookmarkPost"
-                        v-bind:iconName="postData.meta?.activity?.bookmarked ? 'bookmark-minus' : 'bookmark'"
-                    v-bind:textLabel="postData.meta?.activity?.bookmarked ? $t('dd.post.unbookmark') : $t('dd.post.bookmark')"></ActionSheetItem>
-                </ActionSheetGroup>
-            </div>
-            <div class="mb-4">
-                <ActionSheetGroup>
-                    <ActionSheetItem v-if="postData.meta.permissions.can_pin" v-on:click="toggleProfilePin"
-                        v-bind:loading="pinPending[postData.id]" v-bind:disabled="pinPending[postData.id]"
-                        iconName="pin-02" iconType="solid" v-bind:textLabel="postData.meta.profile_pinned ? $t('dd.post.profile_unpin') : $t('dd.post.profile_pin')"></ActionSheetItem>
-                    <ActionSheetItem v-on:click="openShareMenu" iconName="share-06" v-bind:textLabel="$t('dd.post.share')"></ActionSheetItem>
-                    <ActionSheetItem v-on:click="copyLink" iconName="copy-06" v-bind:textLabel="$t('dd.post.copy_link')"></ActionSheetItem>
-                    <ActionSheetItem
-                        v-if="postHasContent"
-                        v-on:click="copyContent"
-                        iconName="type-01"
-                    v-bind:textLabel="$t('dd.copy_text')"></ActionSheetItem>
-                </ActionSheetGroup>
-            </div>
-            <ActionSheetGroup>
-                <template v-if="canDeletePost">
-                    <ActionSheetItem v-on:click="$emit('delete', postData)" itemColor="text-red-900" iconName="trash-04" v-bind:textLabel="$t('dd.post.delete_post')"></ActionSheetItem>
-                </template>
-                <template v-if="canReportPost">
-                    <ActionSheetItem v-on:click="reportPost" itemColor="text-red-900" iconName="annotation-alert" v-bind:textLabel="$t('dd.post.report_post')"></ActionSheetItem>
-                </template>
-            </ActionSheetGroup>
-        </div>
-    </ActionSheet>
-
     <AddToCollectionDialog
         v-if="showAddToCollection"
         v-bind:open="showAddToCollection"
@@ -186,6 +128,8 @@
 </template>
 
 <script>
+    import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
+    import { toast } from '@thegw/liquidglass-vue';
     import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
     import PostMetadataPanel from '@/kernel/vue/components/posts/PostMetadataPanel.vue';
     import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';
@@ -209,15 +153,12 @@
     import PublicationGif from '@M/components/timeline/feed/parts/media/PublicationGif.vue';
     import PublicationDocument from '@M/components/timeline/feed/parts/media/PublicationDocument.vue';
     import PublicationPoll from '@M/components/timeline/feed/parts/poll/PublicationPoll.vue';
-    import DropdownButton from '@M/components/general/dropdowns/DropdownButton.vue';
+    import PostMenu from '@/kernel/vue/components/timeline/PostMenu.vue';
+    import { usePostActions } from '@/kernel/vue/components/timeline/usePostActions.js';
     import LinkSnapshot from '@M/components/media/links/LinkSnapshot.vue';
     import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
     import ViewsCounter from '@/kernel/vue/components/general/counters/ViewsCounter.vue';
     import FeedCount from '@/kernel/vue/components/timeline/FeedCount.vue';
-    import ActionSheet from '@M/components/general/sheets/ActionSheet.vue';
-    import ActionSheetItem from '@M/components/general/sheets/ActionSheetItem.vue';
-    import ActionSheetGroup from '@M/components/general/sheets/ActionSheetGroup.vue';
-    import ActionSheetReactions from '@M/components/general/sheets/ActionSheetReactions.vue';
     import PublicationComments from '@M/components/timeline/feed/parts/comments/PublicationComments.vue';
 
     // This component is used to display a publication in the timeline feed.
@@ -238,6 +179,18 @@
             }
         },
         emits: ['delete'],
+        methods: {
+            selectAction(value) {
+                const actions = {
+                    reaction: this.openReactionMenu, translate: this.translate,
+                    open: () => this.$router.push({ name: 'publication_index', params: { hash_id: this.postData.hash_id } }),
+                    collection: this.openAddToCollection, bookmark: this.bookmarkPost, pin: this.toggleProfilePin,
+                    share: this.openShareMenu, link: this.copyLink, content: this.copyContent,
+                    report: this.reportPost, delete: () => this.$emit('delete', this.postData)
+                };
+                actions[value]?.();
+            }
+        },
         setup: function(props) {
             const lightboxStore = useLightboxStore();
 
@@ -252,16 +205,13 @@
                 if (guard()) state.commentsMenu.open();
             };
 
-            const likeUnifiedId = '2764-fe0f';
-
             const state = reactive({
                 isTranslating: false,
                 isTranslated: false,
                 sourceLanguage: '',
                 shareMenu: useMenu(),
                 commentsMenu: useMenu(),
-                reactionMenu: useMenu(),
-                mainMenu: useMenu()
+                reactionMenu: useMenu()
             });
             
             const postData = computed(() => {
@@ -325,6 +275,7 @@
             const showAddToCollection = ref(false);
 
             return {
+                ...usePostActions(props, guard, state.reactionMenu.close),
                 pinPending,
                 toggleProfilePin,
                 translate: translate,
@@ -337,6 +288,10 @@
                 openReactionMenu: openReactionMenu,
                 openCommentsMenu: openCommentsMenu,
                 openShareMenu: openShareMenu,
+                showViews: () => {
+                    const n = postData.value.views_count.raw;
+                    toast({ title: __t('story.views_number', { n }, n) });
+                },
                 scrollToComments: () => document.getElementById('post-comments')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }),
                 postHasContent: computed(() => {
                     return postData.value.content.length;
@@ -357,55 +312,9 @@
                 postLinkSnapshot: computed(() => {
                     return postData.value.relations.link_snapshot;
                 }),
-                postReactions: computed(() => {
-                    const reactions = postData.value.relations.reactions;
-                    return props.compact ? reactions.filter(item => item.unified_id !== likeUnifiedId) : reactions;
-                }),
-                likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
-                postLiked: computed(() => {
-                    return postData.value.relations.reactions.some((reaction) => {
-                        return reaction.unified_id === likeUnifiedId && reaction.has_reacted;
-                    });
-                }),
-                toggleLike: () => {
-                    if (! guard()) return;
-
-                    colibriAPI().userTimeline().with({
-                        unified_id: likeUnifiedId,
-                        post_id: postData.value.id
-                    }).sendTo('post/reaction/add').then((response) => {
-                        postData.value.relations.reactions = response.data.data;
-                    }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
-                    });
-                },
                 adCta: computed(() => {
                     return postData.value.is_ad ? postData.value.ad : null;
                 }),
-                canDeletePost: computed(() => {
-                    return postData.value.meta.permissions.can_delete;
-                }),
-                canReportPost: computed(() => {
-                    return postData.value.meta.permissions.can_report;
-                }),
-                addReaction: (reactionId) => {
-                    if (! guard()) return;
-
-                    state.reactionMenu.close();
-
-                    colibriAPI().userTimeline().with({
-                        unified_id: reactionId,
-                        post_id: postData.value.id
-                    }).sendTo('post/reaction/add').then((response) => {
-                        postData.value.relations.reactions = response.data.data;
-                    }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
-                    });
-                },
                 lightboxImages: () => {
                     lightboxStore.add({
                         albumName: `${postData.value.relations.user.name} ${postData.value.relations.user.caption}`,
@@ -424,50 +333,10 @@
                 openAddToCollection: () => {
                     if (! guard()) return;
 
-                    state.mainMenu.close();
                     showAddToCollection.value = true;
                 },
-                bookmarkPost: () => {
-                    if (! guard()) return;
-
-                    colibriAPI().userTimeline().with({
-                        id: postData.value.id
-                    }).sendTo('post/bookmarks/add').then((response) => {
-                        // 登录态资源含 meta.activity；访客资源不含（访客已被 guard 拦截）
-                        if (postData.value.meta.activity) {
-                            postData.value.meta.activity.bookmarked = response.data.data.bookmarked;
-                        }
-
-                        if(response.data.data.bookmarked) {
-                            toastSuccess(__t('toast.post.bookmarked'));
-                        }
-                        else {
-                            toastError(__t('toast.post.unbookmarked'));
-                        }
-                    }).catch((error) => {
-                        if (error.response) {
-                            toastError(error.response.data.message);
-                        }
-                    });
-                },
-                copyLink: () => {
-                    try {
-                        navigator.clipboard.writeText(postLink.value).then(() => {
-                            toastSuccess(__t('toast.post.link_copied'));
-                        });
-                    } catch (error) {
-                        toastError(error);
-                    }
-                },
-                copyContent: () => {
-                    try {
-                        navigator.clipboard.writeText(postContent.value).then(() => {
-                            toastSuccess(__t('toast.post.content_copied'));
-                        });
-                    } catch (error) {
-                        toastError(error);
-                    }
-                }
+                copyContent: () => copyPostText(postContent.value, 'toast.post.content_copied'),
+                copyLink: () => copyPostText(postLink.value, 'toast.post.link_copied')
             }
         },
         components: {
@@ -477,16 +346,12 @@
             PublicationVideo: PublicationVideo,
             PublicationGif: PublicationGif,
             PublicationDocument: PublicationDocument,
-            ActionSheetReactions: ActionSheetReactions,
             PublicationPoll: PublicationPoll,
-            DropdownButton: DropdownButton,
+            PostMenu,
             LinkSnapshot: LinkSnapshot,
             PrimaryIconButton: PrimaryIconButton,
             ViewsCounter: ViewsCounter,
             FeedCount,
-            ActionSheet: ActionSheet,
-            ActionSheetItem: ActionSheetItem,
-            ActionSheetGroup: ActionSheetGroup,
             PostComplianceBadges,
             PostMetadataPanel,
             AgeLockedPost,

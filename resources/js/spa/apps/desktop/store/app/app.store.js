@@ -44,10 +44,8 @@ const useAppStore = defineStore('app', {
                 state.appData = payload;
                 authStore.setUser(payload.auth.user);
                 authStore.setGuestBootstrap(payload.guest);
-            }).catch(function(error) {
-                if(error.response) {
-                    router.push({ name: 'bootstrap_error' });
-                }
+            }).catch(function() {
+                router.push({ name: 'bootstrap_error' });
             });
         },
         setMaintenance: function(payload) {

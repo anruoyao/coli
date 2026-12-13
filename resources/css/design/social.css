@@ -98,12 +98,7 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
     .sidebar-more > .absolute { left: 0; width: 100%; }
     .sidebar-more .popup-background-sc { width: 100%; background: var(--ds-surface); border: 1px solid var(--ds-border); backdrop-filter: none; box-shadow: none; }
     .ios-desktop-app { margin-inline: calc(var(--gutter) + var(--nav-width)) var(--gutter); }
-    :is(.ios-desktop-global-bar, .ios-mobile-header) {
-        background: color-mix(in srgb, var(--ds-bg-0) 82%, transparent);
-        border-color: var(--ds-border);
-        -webkit-backdrop-filter: blur(20px) saturate(1.2);
-        backdrop-filter: blur(20px) saturate(1.2);
-    }
+    :is(.ios-desktop-global-bar, .ios-mobile-header) { border-color: var(--ds-border); }
     .ios-desktop-global-bar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(0, calc(100% - var(--feed-width)));
@@ -123,13 +118,12 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         display: flex;
         align-items: center;
         margin: 0 16px;
-        background: var(--ds-bg-2);
-        box-shadow: inset 0 0 0 1px var(--ds-border);
         border-radius: 22px;
         color: var(--ds-text-secondary);
     }
     .feed-search:focus-within { box-shadow: inset 0 0 0 2px var(--ds-focus-ring); }
-    .feed-search button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+    .feed-search .compact-search { display: none; }
+    .feed-search > :not(.compact-search) { width: 100%; min-width: 0; }
     .feed-search input { width: 100%; min-width: 0; height: 44px; padding-right: 16px; color: var(--ds-text-primary); outline: none; }
     .feed-search input::placeholder { color: var(--ds-text-secondary); }
     .ios-desktop-app__body { padding: 0; gap: 0; grid-template-columns: minmax(0, var(--feed-width)) minmax(0, 1fr); }
@@ -216,7 +210,7 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         .ios-sidebar-user-card { padding: 0; justify-content: center; }
         .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
-        .feed-publish span { display: none; }
+        .feed-publish { max-width: 100%; padding-inline: 0; }
         .sidebar-more > button { justify-content: center; padding: 0; }
         .ios-desktop-global-bar__actions { gap: 0; padding-right: 8px; }
     }
@@ -262,7 +256,8 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
         .ios-desktop-global-bar { grid-template-columns: minmax(0, 1fr) 44px auto; }
         .ios-desktop-global-bar__actions { border: none; }
         .feed-search { margin: 0; background: none; box-shadow: none; color: var(--ds-text-primary); }
-        .feed-search input { display: none; }
+        .feed-search > :not(.compact-search) { display: none; }
+        .feed-search .compact-search { width: 44px; height: 44px; display: grid; place-items: center; }
     }
 }
 
@@ -569,26 +564,6 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     .ios-composer-action { gap: var(--avatar-gap); font-size: 15px; }
     .ios-composer-action img { width: var(--avatar); height: var(--avatar); flex-basis: var(--avatar); }
     .ios-composer .ios-icon-button { color: var(--ds-accent); }
-    .ios-home-tabs {
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        color: var(--ds-text-secondary);
-        &::after {
-            content: "";
-            position: absolute;
-            inset: auto auto 0 0;
-            width: 50%;
-            height: 2px;
-            background: var(--ds-accent);
-            pointer-events: none;
-            @media (prefers-reduced-motion: no-preference) { transition: transform 200ms ease-out; }
-        }
-        &:has(button:last-child[aria-pressed="true"])::after { transform: translateX(100%); }
-        button { min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
-        button:hover { background: var(--ds-surface-hover); }
-        button[aria-pressed="true"] { color: var(--ds-text-primary); font-weight: 600; }
-    }
     .night-tag-source { padding-block: 4px; }
     .ios-story-rail swiper-slide { width: 64px; flex: none; }
     .ios-story-rail .story-avatar { width: 100%; aspect-ratio: 1; }
@@ -634,10 +609,11 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     }
     .night-publication {
         min-height: 0;
+        background: var(--ds-surface);
         @media (prefers-reduced-motion: no-preference) { transition: background-color 180ms ease-out; }
     }
     @media (hover: hover) {
-        .night-publication:hover { background: color-mix(in srgb, var(--ds-surface) 42%, var(--ds-bg-0)); }
+        .night-publication:hover { background: var(--ds-surface-hover); }
     }
     .night-publication > .pt-4 { padding-top: 12px; }
     .night-publication > .absolute.top-4 { top: 12px; }
@@ -806,7 +782,27 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     }
 }
 
-.feed-publish {
+.feed-profile button[data-glass-host], .feed-more button[data-glass-host] {
+    width: var(--avatar, 48px);
+    height: var(--avatar, 48px);
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--ds-text-secondary);
+}
+.feed-more button[data-glass-host] { width: 44px; height: 44px; }
+.feed-more button[data-glass-host] > canvas, .feed-profile button[data-glass-host] > canvas,
+.ios-editor-collection button[data-glass-host] > canvas { visibility: hidden; }
+.feed-profile-link { display: grid; gap: 4px; max-width: 240px; padding: 12px; overflow-wrap: anywhere; }
+.feed-publish[data-glass-host], .editor-publish[data-glass-host] {
+    width: 100%;
+    min-height: 48px;
+    background-color: var(--ds-accent-solid) !important;
+    color: var(--ds-on-accent);
+    border-radius: 12px;
+    box-shadow: inset 0 1px var(--ios-glass-edge), var(--ios-floating-shadow);
+}
+.app-desktop-navigation .feed-publish[data-glass-host] {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -814,7 +810,38 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     margin-top: 12px;
     min-height: 52px;
     border-radius: 12px;
-    background: var(--ds-accent-solid);
-    color: var(--ds-on-accent);
     font-weight: 600;
+}
+
+/* Only the floating control receives a lens. Its rail and the inline triggers stay solid. */
+:is(.ios-desktop-global-bar, .night-search-page) [data-slot="command"] > [data-glass-host]:not([data-glass-ready]),
+body [data-glass-toast]:not([data-glass-ready]), [data-theme] body [data-glass-popup][data-glass-off] {
+    background: color-mix(in srgb, var(--ds-surface) 48%, transparent);
+    color: var(--ds-text-primary);
+    box-shadow: inset 0 0 0 1px var(--ios-glass-edge), var(--ios-floating-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.15);
+    backdrop-filter: blur(24px) saturate(1.15);
+}
+:is(.ios-desktop-global-bar, .search-header, .ios-mobile-header)::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 8px;
+    background: linear-gradient(var(--ds-bg-0), transparent);
+    pointer-events: none;
+}
+body:has(.night-editor) .feed-publish { visibility: hidden; }
+body:has(.night-editor, [data-glass-popup], [data-glass-toast], .ds-modal, .mobile-sheet, dialog[open]) {
+    :is(.ios-desktop-global-bar, .search-header) [data-slot="command"] > [data-glass-host], #colibriplus-mobile-app .ios-mobile-header {
+        background: var(--ds-bg-2) !important;
+        color: var(--ds-text-primary);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    :is(.ios-desktop-global-bar, .search-header) [data-slot="command"] canvas,
+    .feed-publish > canvas { visibility: hidden; }
+}
+body:has([data-glass-toast], [data-glass-popup], .ios-tabs[data-glass-moving], .mobile-sheet) :is(.feed-publish, .editor-publish) {
+    background: var(--ds-accent-solid) !important;
+    > canvas { visibility: hidden; }
 }

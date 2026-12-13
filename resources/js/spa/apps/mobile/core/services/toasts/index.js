@@ -1,9 +1,8 @@
-import useToastNotificationStore from '@M/store/toast/toast.store.js';
+import { toast } from '@thegw/liquidglass-vue';
 import { colibriSounds } from '@/kernel/services/sounds/index.js';
 
 const toastSuccess = (message = '', duration = 5000) => {
-    const toastStore = useToastNotificationStore();
-    toastStore.add(message, duration);
+    toast.success({ title: message, duration });
     
     try {
         colibriSounds.uiFeedback();
@@ -17,8 +16,7 @@ const toastSuccess = (message = '', duration = 5000) => {
 };
 
 const toastError = (message = '', duration = 5000) => {
-    const toastStore = useToastNotificationStore();
-    toastStore.add(message, duration, 'error');
+    toast.error({ title: message, duration });
     
     try {
         colibriSounds.uiFeedback();

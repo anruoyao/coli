@@ -37,9 +37,9 @@
     import { usePostEditorStore } from '@D/store/timeline/editor.store.js';
     
     export default defineComponent({
+        props: { isLoading: Boolean },
         emits: ['remove'],
         setup: function(props, context) {
-            const isLoading = ref(false);
             const postEditorStore = usePostEditorStore();
 
             const pollOptions = ref([]);
@@ -64,7 +64,6 @@
             });
 
             return {
-                isLoading: isLoading,
                 pollOptions: pollOptions,
                 canAddOption: canAddOption,
                 canRemoveOption: canRemoveOption,
@@ -80,12 +79,7 @@
                         Arr.make(pollOptions.value).removeItem(optionIndex);
                     }
                 },
-                removePoll: () => {
-
-                    context.emit('remove');
-
-                    isLoading.value = true;
-                }
+                removePoll: () => context.emit('remove')
             };
         },
         components: {

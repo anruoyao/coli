@@ -6,10 +6,10 @@
                     {{ $t('labels.fused_reactions') }}
                 </h5>
             </div>
-            <div class="grid grid-cols-8 gap-5 pb-4">
-                <div v-bind:title="reactionItem.unified" v-on:click="addReaction(reactionItem)" class="cursor-pointer hover:scale-110 transition-all ease-linear" v-for="reactionItem in fusedReactions" v-bind:key="reactionItem.unified">
-                    <img class="w-full" v-bind:src="getEmojiUrl(reactionItem.image)" loading="lazy" alt="Reaction">
-                </div>
+            <div class="grid grid-cols-6 gap-1 pb-4">
+                <button type="button" v-for="item in fusedReactions" :key="item.unified" class="min-h-11 p-2" @click="addReaction(item)">
+                    <img class="w-full" :src="getEmojiUrl(item.image)" loading="lazy" :alt="item.unified">
+                </button>
             </div>
         </template>
         <div class="pb-4">
@@ -17,10 +17,10 @@
                 {{ $t('labels.reactions') }}
             </h5>
         </div>
-        <div class="grid grid-cols-8 gap-5">
-            <div v-bind:title="emojiItem.unified" v-on:click="addReaction(emojiItem)" class="cursor-pointer hover:scale-110 transition-all ease-linear" v-for="emojiItem in reactionsList" v-bind:key="emojiItem.unified">
-                <img class="w-full" v-bind:src="getEmojiUrl(emojiItem.image)" loading="lazy" alt="Reaction">
-            </div>
+        <div class="grid grid-cols-6 gap-1">
+            <button type="button" v-for="item in reactionsList" :key="item.unified" class="min-h-11 p-2" @click="addReaction(item)">
+                <img class="w-full" :src="getEmojiUrl(item.image)" loading="lazy" :alt="item.unified">
+            </button>
         </div>
     </div>
 </template>

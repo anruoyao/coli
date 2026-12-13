@@ -34,9 +34,7 @@
     <ActionSheet v-if="!authStore.isGuest && state.mainMenu.status" @close="state.mainMenu.close" :isMuted="true">
         <div @click="state.mainMenu.close">
             <ActionSheetGroup>
-                <RouterLink :to="{ name: 'post_editor' }">
-                    <ActionSheetItem :notLast="true" iconName="publication-01" :textLabel="$t('labels.create_labels.post')" />
-                </RouterLink>
+                <ActionSheetItem @click="openEditor" :notLast="true" iconName="publication-01" :textLabel="$t('labels.create_labels.post')" />
                 <ActionSheetItem @click="createStory" iconName="create-story-01" :textLabel="$t('labels.create_labels.story')" />
             </ActionSheetGroup>
         </div>
@@ -82,6 +80,7 @@ export default defineComponent({
             userData: computed(() => authStore.userData),
             state,
             requestGate: () => colibriEventBus.emit('auth-gate:request', {}),
+            openEditor: () => colibriEventBus.emit('post-editor:open', {}),
             openCreate: () => authStore.isGuest ? colibriEventBus.emit('auth-gate:request', {}) : state.mainMenu.open(),
             createStory: () => colibriEventBus.emit('story:create')
         };

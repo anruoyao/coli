@@ -34,6 +34,7 @@
 				<div class="flex-1">
 					<div class="block max-h-72 overflow-y-auto">
 						<textarea
+                            id="post-comment-input"
 							ref="commentTextInputField"
 							v-model.trim="commentInputText"
 							v-on:focus="commentFocusHandler"
@@ -46,7 +47,7 @@
 				<div class="ml-auto shrink-0">
 					<div class="inline-flex items-center gap-1 leading-none">
 						<div class="relative">
-							<PrimaryIconButton iconSize="icon-normal" v-on:click.stop="state.isEmojisPickerOpen = true" iconType="line" buttonColor="text-brand-900" iconName="face-smile"></PrimaryIconButton>
+							<PrimaryIconButton :aria-label="$t('dd.add_reaction')" iconSize="icon-normal" v-on:click.stop="state.isEmojisPickerOpen = !state.isEmojisPickerOpen" iconType="line" buttonColor="text-brand-900" iconName="face-smile"></PrimaryIconButton>
 							<template v-if="state.isEmojisPickerOpen">
 								<div class="block absolute top-6 right-0 w-80 z-50">
 									<EmojisPicker 
@@ -59,6 +60,7 @@
 							hoverBg="hover:bg-transparent"
 							hoverText="hover:text-brand-900"
 							buttonType="submit"
+							:aria-label="$t('labels.leave_comment')"
 							iconSize="icon-normal"
 							iconType="solid"
 							buttonColor="text-brand-900"
@@ -72,7 +74,7 @@
 </template>
 
 <script>
-	import { defineComponent, ref, defineAsyncComponent, computed, reactive, onMounted } from 'vue';
+	import { defineComponent, ref, defineAsyncComponent, computed, reactive, onMounted, onUnmounted } from 'vue';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { useAuthStore } from '@D/store/auth/auth.store.js';
     import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
@@ -110,11 +112,12 @@
                 autoResize(commentTextInputField.value);
             }
 
-			onMounted(() => {
-				colibriEventBus.on('publication-comment:reply', (event) => {
-					repliedComment.value = event.commentData;
-				});
-			});
+			function reply(event) {
+				repliedComment.value = event.commentData;
+				commentTextInputField.value?.focus();
+			}
+			onMounted(() => colibriEventBus.on('publication-comment:reply', reply));
+			onUnmounted(() => colibriEventBus.off('publication-comment:reply', reply));
 
 			return {
 				state: state,
@@ -131,7 +134,7 @@
 					return state.isSubmitting || commentInputText.value.length === 0;
 				}),
 				submitComment: async () => {
-                    if(commentInputText.value.length > 0) {
+                    if (!state.isSubmitting && commentInputText.value.length > 0) {
                         
                         state.isSubmitting = true;
                         let parentId = null;
@@ -152,9 +155,7 @@
 
                             repliedComment.value = null;
                         }).catch((error) => {
-                            if (error.response) {
-                                toastError(error.response.data.message);
-                            }
+                            toastError(error.response?.data?.message || __t('pages.error'));
                         });
 
                         state.isSubmitting = false;

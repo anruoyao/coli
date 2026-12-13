@@ -36,7 +36,7 @@ const colibriTranslator = function() {
                         ? __t('labels.translation_failed')
                         : 'Translation failed. Please try again.'
                 );
-                alert(message);
+                toastError(message);
 
                 return false;
             });

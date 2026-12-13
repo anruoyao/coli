@@ -29,9 +29,11 @@
     <UserBlockedOverlay v-if="appStore.userStatus && appStore.userStatus.status" :status="appStore.userStatus.status" :reason="appStore.userStatus.reason"></UserBlockedOverlay>
 
     <GuestAuthModal></GuestAuthModal>
+    <AppToaster />
 </template>
 
 <script>
+    import AppToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
     import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
     import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
     import { defineComponent, computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue';
@@ -180,6 +182,7 @@
             UserBlockedOverlay: UserBlockedOverlay,
             MaintenanceOverlay: MaintenanceOverlay,
             GuestAuthModal: GuestAuthModal,
+            AppToaster,
             NetworkStatusBar: NetworkStatusBar,
             ApplicationMainLayout: ApplicationMainLayout,
             ApplicationStoriesLayout: defineAsyncComponent(() => {

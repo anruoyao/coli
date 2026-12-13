@@ -2,7 +2,7 @@
     <ApplicationSidebar></ApplicationSidebar>
 
     <div class="ios-desktop-app ml-page-offset">
-        <DesktopGlobalBar />
+        <DesktopGlobalBar v-if="$route.name !== 'search_index'" />
         <div class="ios-desktop-app__body">
             <main class="ios-desktop-page">
                 <RouterView></RouterView>
@@ -17,8 +17,6 @@
     <AccountSwitcherModal></AccountSwitcherModal>
 
     <StoriesEditorModal v-if="openStoriesEditorModal"></StoriesEditorModal>
-
-    <CheatSheetsPanel></CheatSheetsPanel>
 
     <SoundbarMainContext></SoundbarMainContext>
 
@@ -44,7 +42,6 @@
     import DesktopContextRail from '@D/components/layout/DesktopContextRail.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
-    import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
     import ConfirmationModal from '@D/components/general/modals/prompt/ConfirmationModal.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
     import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
@@ -66,7 +63,6 @@
             }
         },
         components: {
-            CheatSheetsPanel: CheatSheetsPanel,
             ApplicationSidebar: ApplicationSidebar,
             DesktopGlobalBar: DesktopGlobalBar,
             DesktopContextRail: DesktopContextRail,

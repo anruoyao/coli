@@ -20,10 +20,7 @@ function useDeletePost() {
 					}
 	
 				}).catch((error) => {
-					if (error.response) {
-						callback(postData.id);
-						console.log(error.response.data.message);
-					}
+					toastError(error.response?.data?.message || t('pages.error'));
 				});
 			}
 		});

@@ -11,12 +11,15 @@
         <div class="flex gap-2">
             <input
                 v-model="state.search"
+                :disabled="disabled"
+                @keydown.enter.prevent
                 type="search"
                 class="min-h-11 min-w-0 flex-1 rounded-lg border border-bord-pr bg-fill-qt px-3 text-par-s text-lab-pr outline-none focus:border-brand-900"
                 v-bind:placeholder="$t('collection.search_placeholder')"
                 v-bind:aria-label="$t('collection.search_placeholder')"
             >
-            <button type="button" class="min-h-11 shrink-0 rounded-lg border border-brand-900 px-3 text-par-s font-semibold text-brand-900" v-on:click="state.isCreating = ! state.isCreating">
+            <button type="button" :disabled="disabled || state.isSaving || selectedIds.length >= 10" :aria-expanded="state.isCreating"
+                class="min-h-11 shrink-0 rounded-lg border border-brand-900 px-3 text-par-s font-semibold text-brand-900 disabled:opacity-50" @click="state.isCreating = !state.isCreating">
                 <span class="inline-flex items-center gap-1.5"><SvgIcon name="plus" classes="size-4"></SvgIcon>{{ $t('collection.new_collection') }}</span>
             </button>
         </div>
@@ -24,14 +27,16 @@
         <div v-if="state.isCreating" class="space-y-2 rounded-lg border border-bord-pr bg-bg-pr p-3">
             <input
                 v-model="state.title"
+                :disabled="disabled || state.isSaving"
+                :aria-label="$t('collection.new_title_placeholder')"
                 type="text"
                 maxlength="255"
                 class="min-h-11 w-full rounded-lg border border-bord-pr bg-fill-qt px-3 text-par-s text-lab-pr outline-none focus:border-brand-900"
                 v-bind:placeholder="$t('collection.new_title_placeholder')"
-                v-on:keyup.enter="createCollection"
+                @keydown.enter.prevent="createCollection"
             >
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="min-h-11 rounded-lg bg-brand-900 px-4 text-par-s font-semibold text-white disabled:opacity-60" v-bind:disabled="state.isSaving || ! state.title.trim()" v-on:click="createCollection">
+                <button type="button" class="min-h-11 rounded-lg bg-brand-900 px-4 text-par-s font-semibold text-white disabled:opacity-60" :disabled="disabled || state.isSaving || selectedIds.length >= 10 || !state.title.trim()" @click="createCollection">
                     {{ $t('collection.create_and_add') }}
                 </button>
                 <button type="button" class="min-h-11 rounded-lg border border-bord-pr px-4 text-par-s font-semibold text-lab-pr" v-on:click="state.isCreating = false">
@@ -50,9 +55,14 @@
         <div v-else-if="! filteredCollections.length" class="rounded-lg border border-dashed border-bord-pr p-4 text-center text-par-s text-lab-sc">
             {{ state.search ? $t('collection.no_search_results') : $t('collection.no_collections') }}
         </div>
-        <div v-else class="max-h-64 space-y-2 overflow-y-auto pr-1">
+        <div v-else class="space-y-2">
+            <GlassSelect v-model="choice" :disabled="disabled || state.isSaving || selectedIds.length >= 10" :label="$t('collection.add_to_collection')"
+                :placeholder="$t('collection.add_to_collection')" :options="options" />
+        </div>
+        <div v-if="selectedIds.length" class="space-y-2">
             <button
-                v-for="item in filteredCollections"
+                v-for="item in state.collections.filter(item => isSelected(item.id))"
+                :disabled="disabled || state.isSaving"
                 v-bind:key="item.id"
                 type="button"
                 class="flex min-h-14 w-full items-center gap-3 rounded-lg border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-900"
@@ -78,10 +88,12 @@
 </template>
 
 <script>
+    import { GlassSelect } from '@thegw/liquidglass-vue';
     import { computed, defineComponent, onMounted, reactive, watch } from 'vue';
     import { useCollectionsApi } from '@/kernel/vue/composables/collections/index.js';
 
     export default defineComponent({
+        components: { GlassSelect },
         emits: ['update:modelValue'],
         props: {
             modelValue: {
@@ -163,20 +175,23 @@
             };
 
             const createCollection = async function() {
-                if (state.isSaving || ! state.title.trim()) return;
+                if (props.disabled || state.isSaving || selectedIds.value.length >= 10 || !state.title.trim()) return;
                 state.isSaving = true;
                 state.message = '';
                 try {
                     const response = await api.create({ title: state.title.trim(), visibility: 'private' });
                     const collection = response.data.data;
                     state.collections.unshift(collection);
+                    state.search = '';
                     state.title = '';
                     state.isCreating = false;
                     const next = [...selectedIds.value, Number(collection.id)].slice(0, 10);
                     context.emit('update:modelValue', next);
                     persist(next);
+                    toastSuccess(__t('toast.forms.changes_saved'));
                 } catch (error) {
                     state.message = error.response?.data?.message || __t('collection.action_failed');
+                    toastError(state.message);
                 } finally {
                     state.isSaving = false;
                 }
@@ -185,7 +200,14 @@
             watch(selectedIds, (ids) => persist(ids));
             onMounted(loadCollections);
 
-            return { state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection };
+            const options = computed(() => filteredCollections.value.map(item => ({
+                value: String(item.id), label: item.title, disabled: isSelected(item.id) || selectedIds.value.length >= 10
+            })));
+            const choice = computed({
+                get: () => null,
+                set: id => { if (id && !isSelected(id)) toggle(id); }
+            });
+            return { state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection, options, choice };
         }
     });
 </script>

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
+import { fetchDraftPost } from '@/kernel/vue/composables/editor-draft/index.js';
 import { PostType } from '@/kernel/enums/post/post.type.js';
 
 const usePostEditorStore = defineStore('mobile_post_editor_store', {
@@ -30,25 +30,7 @@ const usePostEditorStore = defineStore('mobile_post_editor_store', {
         }
     },
     actions: {
-        fetchDraftPost: async function() {
-            let state = this;
-
-            await colibriAPI().postEditor().params({
-                quoted_post_id: this.quotePostId
-            }).getFrom('draft').then((response) => {
-                if (response.data.data.draft) {
-                    state.draftPost = {
-                        ...response.data.data.draft,
-                        ...state.preservedPostData
-                    };
-                }
-                else {
-                    state.draftPost = this.getDraftPostDefaultValue();
-                }
-            }).catch((response) => {
-                state.draftPost = this.getDraftPostDefaultValue();
-            }); 
-        },
+        fetchDraftPost,
         pollHasChoices: function() {
             return (this.draftPost?.relations?.poll?.choices?.length > 0);
         },

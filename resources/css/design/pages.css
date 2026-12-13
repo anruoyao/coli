@@ -54,21 +54,18 @@
 .night-comment-heading { font-size: var(--ds-font-h4); font-weight: 600; padding: var(--ds-space-5) var(--ds-space-4); border-bottom: 1px solid var(--ds-border); }
 .night-comment-thread { border-bottom: 1px solid var(--ds-border); padding-block: var(--ds-space-2); }
 .night-editor { color: var(--ds-text-primary); background: var(--ds-bg-0); font-family: var(--ds-font-sans); line-height: var(--ds-leading-body); }
-.night-editor-header { padding: var(--ds-space-5); border-bottom: 1px solid var(--ds-border); }
-.night-editor-header h1 { font-size: var(--ds-font-h3); font-weight: 600; margin-top: var(--ds-space-2); }
 .night-editor-section { padding: var(--ds-space-5); border-bottom: 1px solid var(--ds-border); }
 .night-editor-section h2, .night-editor-label { display: block; font-weight: 600; margin-bottom: var(--ds-space-3); font-size: var(--ds-font-caption); line-height: 1.5; }
 .night-editor textarea { min-height: 144px; font-size: var(--ds-font-body); line-height: var(--ds-leading-body); color: var(--ds-text-primary); }
 .night-editor textarea::placeholder { color: var(--ds-text-muted); }
 .night-upload-trigger { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; gap: var(--ds-space-2); min-height: 132px; border: 1px dashed var(--ds-border-strong); border-radius: var(--ds-radius-sm); background: var(--ds-bg-1); color: var(--ds-text-secondary); padding: var(--ds-space-4); cursor: pointer; font-size: var(--ds-font-caption); }
 .night-upload-trigger:hover { border-color: var(--ds-accent); }
-.night-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-3); padding: var(--ds-space-4) var(--ds-space-5); border-top: 1px solid var(--ds-border); }
+.night-editor-actions { border-top: 1px solid var(--ds-border); }
 .night-editor-status { font-size: var(--ds-font-caption); color: var(--ds-success); }
 .night-page--mobile .night-profile-tabs { position: sticky; top: 0; z-index: var(--ds-z-sticky); }
 .night-page--mobile .night-feed-tabs { position: sticky; top: 0; z-index: var(--ds-z-sticky); }
 .night-editor--mobile { height: 100dvh; }
 .night-editor--mobile .night-editor-scroll { min-height: 0; }
-.night-editor--mobile .night-editor-actions { padding-bottom: max(var(--ds-space-4), env(safe-area-inset-bottom)); }
 .night-editor--mobile .night-editor-tools { display: flex; flex-wrap: wrap; transform: none; gap: var(--ds-space-1); }
 @media (min-width: 640px) {
     .night-page--desktop .night-page-heading { padding: var(--ds-space-8) var(--ds-space-6); }
