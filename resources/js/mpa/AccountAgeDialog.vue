@@ -28,7 +28,7 @@ function submit(event) {
 
 <template>
     <GlassDialog :model-value="true" :title="props.details.title" :description="props.details.description" @update:model-value="dismiss"
-        :dim="0" :blur="12" :tint="0.9" :optics="{ refraction: 0.35, dispersion: 0, cursorLight: false }">
+        :dim=".45" :blur="0" :optics="{ refraction: 0, dispersion: 0, cursorLight: false }">
         <form class="account-form account-age-form" method="POST" :action="props.details.action" @submit="submit">
             <input type="hidden" name="_token" :value="props.details.token">
             <input type="hidden" name="redirect" :value="props.details.redirect">
@@ -38,7 +38,7 @@ function submit(event) {
             <p v-if="props.details.error" class="account-error" role="alert">{{ props.details.error }}</p>
             <div class="account-actions">
                 <a class="account-button" :href="props.details.declineUrl">{{ props.details.decline }}</a>
-                <GlassButton class="account-button account-button-primary" type="submit" :pull="false" :swell="false"
+                <GlassButton class="account-button account-button-primary" type="submit" material="tinted" :pull="false" :swell="false"
                     :live="false" :disabled="!checked || submitting">{{ props.details.continue }}</GlassButton>
             </div>
         </form>

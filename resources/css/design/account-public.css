@@ -1,29 +1,18 @@
 @import './tokens.css';
+@import './functional-glass.css';
 
 .account-page {
-    --account-edge: rgb(255 255 255 / 18%);
-    --account-mesh-primary: #231742;
-    --account-mesh-secondary: #18233e;
     --account-easing: cubic-bezier(.32, .72, 0, 1);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
-    background:
-        radial-gradient(ellipse at 18% 32%, var(--account-mesh-primary), transparent 58%),
-        radial-gradient(ellipse at 84% 10%, var(--account-mesh-secondary), transparent 54%),
-        var(--ds-bg-0);
+    background: var(--ds-bg-0);
     color: var(--ds-text-primary);
-    font: 400 17px/1.55 var(--ds-font-sans);
+    font: 400 15px/1.5 var(--ds-font-sans);
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
-}
-
-[data-theme='light'] .account-page {
-    --account-edge: rgb(42 26 65 / 20%);
-    --account-mesh-primary: #ebe0fa;
-    --account-mesh-secondary: #e0e9fb;
 }
 
 .account-page *, .account-page *::before, .account-page *::after { box-sizing: border-box; }
@@ -35,8 +24,7 @@
 }
 .account-page a { color: inherit; }
 .account-page button { font-family: inherit; }
-.account-page :is([data-glass-host], .account-glass-check) canvas,
-.account-page [data-glass-skip] canvas { pointer-events: none !important; }
+.account-page .account-glass-check canvas { pointer-events: none !important; }
 
 .account-page-auth > header {
     position: relative;
@@ -64,7 +52,7 @@
     padding: clamp(32px, 7vw, 88px) 24px;
 }
 .account-auth-layout { flex: 1; }
-.account-story { position: relative; align-self: center; min-width: 0; }
+.account-story { align-self: center; min-width: 0; }
 .account-brand {
     display: inline-flex;
     align-items: center;
@@ -77,62 +65,25 @@
 }
 .account-brand img { width: 32px; height: 32px; object-fit: contain; }
 .account-page .account-story-title {
-    position: relative;
-    z-index: 1;
     max-width: 12ch;
     margin-block: 20px 12px;
-    font-size: clamp(2.25rem, 5vw, 4.25rem);
+    font-size: 2.5rem;
     font-weight: 700;
-    letter-spacing: -.045em;
-    line-height: 1.08;
+    line-height: 1.2;
     text-wrap: balance;
 }
 .account-page .account-story-copy {
-    position: relative;
-    z-index: 1;
     max-width: 32ch;
     color: var(--ds-text-secondary);
-    font-size: clamp(.9375rem, 2vw, 1.125rem);
+    font-size: 1rem;
 }
-.account-story-art {
-    position: absolute;
-    z-index: 0;
-    inset: 12% -4% -22% 42%;
-    pointer-events: none;
-    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ds-brand-solid) 22%, transparent), transparent 68%);
+.account-auth-card, .account-age-fallback, .account-dmca-card {
+    min-width: 0;
+    padding: clamp(22px, 4vw, 36px);
+    border: 1px solid var(--ds-border);
+    border-radius: 8px;
+    background: var(--ds-surface);
 }
-.account-story-art::before, .account-story-art::after {
-    position: absolute;
-    content: '';
-    inset: 14% 8%;
-    border: 1px solid color-mix(in srgb, var(--ds-brand) 28%, transparent);
-    border-radius: 50%;
-    transform: rotate(-30deg);
-}
-.account-story-art::after { inset: 24% 0; transform: rotate(27deg); }
-.account-glass {
-    position: relative;
-    isolation: isolate;
-    border: 1px solid var(--account-edge);
-    border-radius: 24px;
-    background: color-mix(in srgb, var(--ds-surface) 89%, transparent);
-    backdrop-filter: blur(14px) saturate(1.15);
-}
-.account-auth-card { min-width: 0; }
-.account-card-material, .account-card-material > .account-card-glass {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-}
-.account-card-material > .account-card-glass {
-    --glass-card-shadow: none;
-    border: 0;
-    background: transparent;
-    backdrop-filter: none;
-}
-.account-card-content { padding: clamp(22px, 4vw, 40px); }
 .account-heading h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 700; letter-spacing: 0; }
 .account-page .account-heading p { margin-top: 8px; color: var(--ds-text-secondary); font-size: 1rem; }
 .account-form { display: grid; gap: 16px; min-width: 0; margin: 24px 0 0; }
@@ -147,20 +98,26 @@
     min-width: 0;
     min-height: 48px;
     border: 1px solid var(--ds-border-strong);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 10px 12px;
-    background: var(--ds-bg-0);
+    background: var(--ds-surface);
     color: var(--ds-text-primary);
     font: inherit;
     line-height: 1.35;
 }
 .account-field textarea { resize: vertical; }
 .account-field [aria-invalid='true'] { border-color: var(--ds-danger) !important; }
-.account-field [data-account-input] [data-glass-host] { border-radius: 12px; background: var(--ds-bg-0); color: var(--ds-text-primary); }
+.account-field [data-account-input] [data-glass-host] {
+    border: 1px solid var(--ds-border-strong) !important;
+    border-radius: 8px;
+    background: var(--ds-surface) !important;
+    color: var(--ds-text-primary);
+    backdrop-filter: none;
+    box-shadow: none;
+}
 .account-field [data-account-input] :is(canvas, [data-glass-fallback]) { display: none; }
-.account-field [data-account-input] input.account-glass-input { border: 0; border-radius: 10px; background: transparent; }
-.account-field [data-account-input] [data-glass-host]:has(input) { box-shadow: inset 0 0 0 1px var(--ds-border-strong); }
-.account-field [data-account-input] [data-glass-host]:has(input[aria-invalid='true']) { box-shadow: inset 0 0 0 1px var(--ds-danger); }
+.account-field [data-account-input] input.account-glass-input { border: 0; border-radius: 8px; padding-inline: 0; font-size: 16px; }
+.account-field [data-account-input] [data-glass-host]:has(input[aria-invalid='true']) { border-color: var(--ds-danger) !important; }
 .account-field [data-account-input] input:focus-visible { outline-offset: -3px; }
 .account-password-toggle { cursor: pointer; color: var(--ds-accent); min-height: 44px; min-width: 44px; white-space: nowrap; padding: 6px 4px; font-size: .8125rem; }
 .account-error { color: var(--ds-danger); font-size: .9375rem; }
@@ -201,7 +158,9 @@
 .account-page .account-button-primary { border-color: var(--ds-accent-solid); background: var(--ds-accent-solid); color: var(--ds-on-accent); }
 .account-page .account-button-primary:hover { background: var(--ds-accent-hover); }
 .account-page .account-button:disabled { cursor: default; opacity: .7; }
-.account-page .account-button[data-glass-host] > :is(canvas, [data-glass-fallback]) { display: none; }
+.account-page .account-button-primary[data-glass-host] { background: var(--ds-accent-solid) !important; border-color: var(--ds-accent-solid) !important; }
+.account-page .account-button-primary[data-glass-host]:hover { background: var(--ds-accent-hover) !important; }
+.account-page .account-button[data-glass-host] > canvas { display: none; }
 .account-page .account-button-link { padding-inline: 0; border-color: transparent; background: transparent; color: var(--ds-accent); }
 .account-auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin-block: 6px 0; }
 .account-auth-links a, .account-agreement a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ds-accent); font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; }
@@ -223,11 +182,8 @@
     z-index: 60;
     display: block;
     overflow-y: auto !important;
-    border: 1px solid var(--account-edge);
-    border-radius: 24px;
-    background: color-mix(in srgb, var(--ds-surface) 89%, transparent);
+    border-radius: 16px;
     color: var(--ds-text-primary);
-    backdrop-filter: blur(14px) saturate(1.15);
 }
 .account-page-age [role='dialog']:has(.account-age-form) > :is(h1, h2) { font: 700 1.25rem/1.25 var(--ds-font-sans); }
 .account-page-age [role='dialog']:has(.account-age-form) > p { margin-top: 8px; color: var(--ds-text-secondary); opacity: 1; }
@@ -247,22 +203,18 @@
 .account-dmca-card {
     display: grid;
     gap: 12px;
-    min-width: 0;
     padding: clamp(18px, 4vw, 32px);
-    border: 1px solid var(--ds-border);
-    border-radius: 20px;
-    background: var(--ds-surface);
 }
 .account-dmca-card h2 { font: 650 1.375rem/1.25 var(--ds-font-sans); }
 .account-dmca-card .account-form { margin-top: 4px; }
 .account-dmca-card > a { justify-self: start; }
 .account-contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .account-steps { margin-top: 24px; color: var(--ds-text-primary); }
-.account-steps details { margin-bottom: 8px; padding-inline: 12px; border: 1px solid var(--account-edge); border-radius: 12px; background: var(--ds-surface); }
+.account-steps details { margin-bottom: 8px; padding-inline: 12px; border: 1px solid var(--ds-border); border-radius: 8px; background: var(--ds-surface); }
 .account-steps summary, .account-submit-options summary { min-height: 44px; padding-block: 10px; font-size: .9375rem; cursor: pointer; }
 .account-steps p { padding-bottom: 12px; font-size: .9375rem; color: var(--ds-text-secondary); }
 .account-steps button { min-height: 44px; width: 100%; padding: 10px 12px; }
-.account-steps [data-glass-host] { margin-bottom: 8px; padding: 0 4px; border: 1px solid var(--account-edge); border-radius: 12px; background: var(--ds-bg-1); color: var(--ds-text-primary); }
+.account-steps [data-glass-host] { margin-bottom: 8px; padding: 0 4px; border: 1px solid var(--ds-border) !important; border-radius: 8px; background: var(--ds-surface) !important; color: var(--ds-text-primary); backdrop-filter: none; }
 .account-steps [data-glass-host] > :is(canvas, [data-glass-fallback]) { display: none; }
 .account-steps [data-glass-accordion-clip] [role='region'] > div { padding-inline: 12px; color: var(--ds-text-secondary); }
 .account-submit-options { color: var(--ds-accent); }
@@ -274,8 +226,7 @@
 
 @media (max-width: 720px) {
     .account-auth-layout, .account-dmca-layout { grid-template-columns: minmax(0, 1fr); max-width: 36rem; padding: 24px 16px 36px; }
-    .account-story-art { inset: 0 0 -10% 52%; }
-    .account-page .account-story-title { font-size: 2rem; margin-block: 8px; max-width: none; }
+    .account-page .account-story-title { font-size: 1.5rem; margin-block: 8px; max-width: none; }
     .account-page .account-story-copy { max-width: 42ch; }
 }
 @media (max-width: 430px) {
@@ -285,5 +236,6 @@
 @media (prefers-reduced-motion: reduce) {
     .account-page *, .account-page *::before, .account-page *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     .account-page .account-button:active { transform: none; }
-    .account-card-material, .account-page-age [role='dialog'] > canvas { display: none; }
+    .account-confirm-slide > canvas { display: none; }
+    .account-confirm-slide [data-glass-slide='disc'] { opacity: 1; }
 }

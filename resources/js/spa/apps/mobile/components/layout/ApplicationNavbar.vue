@@ -3,8 +3,8 @@
         <ToastNotification />
         <StoryFileUploader v-if="!authStore.isGuest" />
 
-        <GlassCard v-if="!reduceMotion" class="mobile-tab-material" aria-hidden="true" :live="false" :swell="false" :blur="12"
-            :optics="{ refraction: .35, dispersion: 0, cursorLight: false, shadow: 0 }" />
+        <GlassCard class="mobile-tab-material" :live="false" :swell="false" :blur="24" :tint=".48"
+            :optics="{ refraction: 0, dispersion: 0, cursorLight: false, shadow: 0, borderAlpha: .16 }">
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
@@ -14,8 +14,12 @@
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
-            <GlassActionButton class="mobile-create" :label="$t('editor.new_post')" :aria-label="$t('editor.new_post')"
-                :title="$t('editor.new_post')" :action="openCreate" :reset-after="180" size="lg">
+            <button v-if="['commissions_index', 'commissions_dashboard'].includes($route.name)" class="mobile-create mobile-create-secondary"
+                type="button" :aria-label="$t('editor.new_post')" :title="$t('editor.new_post')" aria-haspopup="dialog" @click="openCreate">
+                <SvgIcon name="plus" classes="size-icon-normal" />
+            </button>
+            <GlassActionButton v-else class="mobile-create" :label="$t('editor.new_post')" :aria-label="$t('editor.new_post')"
+                :title="$t('editor.new_post')" :action="openCreate" aria-haspopup="dialog" :reset-after="180" size="lg" material="tinted">
                 <template #icon><SvgIcon name="plus" classes="size-icon-normal" /></template>
             </GlassActionButton>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab" :aria-label="$t('labels.search')">
@@ -31,6 +35,7 @@
                 <span>{{ $t('buttons.login') }}</span>
             </button>
         </div>
+        </GlassCard>
     </nav>
 
     <ActionSheet v-if="!authStore.isGuest && state.mainMenu.status" @close="state.mainMenu.close" :isMuted="true">
@@ -80,7 +85,6 @@ export default defineComponent({
 
         return {
             authStore,
-            reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
             userData: computed(() => authStore.userData),
             state,
             requestGate: () => colibriEventBus.emit('auth-gate:request', {}),
@@ -96,30 +100,35 @@ export default defineComponent({
 <style scoped>
 .app-mobile-navbar.ios-mobile-tabbar {
     isolation: isolate;
-    padding: 0 8px env(safe-area-inset-bottom);
-    background: color-mix(in srgb, var(--ds-bg-1) 90%, transparent);
-    backdrop-filter: blur(14px);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 .ios-mobile-tabbar > .mobile-tab-material {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
+    padding: 0 8px env(safe-area-inset-bottom);
     border: none;
     border-radius: 0;
-    pointer-events: none;
-    background: transparent;
+    color: var(--ds-text-primary);
     --glass-card-shadow: none;
 }
-.ios-mobile-tabbar__items { min-height: 55px; align-items: center; }
+.ios-mobile-tabbar--standalone > .mobile-tab-material { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.ios-mobile-tabbar__items { min-height: 56px; align-items: center; }
 .ios-mobile-tabbar__items > .mobile-create {
     position: relative;
+    display: grid;
+    place-items: center;
     justify-self: center;
     width: 48px;
     height: 48px;
     padding: 0 !important;
     color: var(--ds-on-accent);
-    background: var(--ds-accent-solid);
+    background: var(--ds-accent-solid) !important;
+    border-radius: 50%;
 }
+.ios-mobile-tabbar__items > .mobile-create-secondary { color: var(--ds-text-primary); background: var(--ds-bg-2) !important; }
+.mobile-create :deep(> canvas) { display: none; }
 .mobile-create :deep(> [aria-hidden='true']:not([data-glass-drop], canvas)) { display: none; }
 .mobile-create :deep([data-glass-drop]) { inset: 0; width: 100%; height: 100%; translate: none !important; }
 .mobile-create :deep([data-glass-drop] svg) { width: 24px; height: 24px; }

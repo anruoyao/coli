@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, ref } from 'vue';
-import { GlassButton } from '@thegw/liquidglass-vue';
 import SettingsHeading from './SettingsHeading.vue';
 import SettingsDangerDialog from './SettingsDangerDialog.vue';
 import { settingsFeedback } from './settings-feedback.js';
@@ -36,9 +35,9 @@ async function unblock() {
         <div v-for="user in relations.blockedUsers" :key="user.id" class="flex items-center justify-between gap-2 border-b border-bord-pr py-3">
             <component :is="avatar" class="min-w-0 min-h-11" :avatar-src="user.avatar_url" :name="user.name" :verified="user.verified"
                 :link-route="{ name: 'profile_index', params: { id: user.username } }" :caption="`${user.caption} - ${user.date.formatted}`" />
-            <GlassButton class="settings-button shrink-0" :disabled="pending" :pull="false" :swell="false" @click="selected = user">
+            <button type="button" class="settings-button shrink-0" :disabled="pending" @click="selected = user">
                 {{ $t('labels.unblock') }}
-            </GlassButton>
+            </button>
         </div>
     </div>
     <slot v-else name="empty" />

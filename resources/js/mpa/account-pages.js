@@ -2,12 +2,11 @@ import '@thegw/liquidglass-vue/style.css';
 import '../../css/design/account-public.css';
 import { createApp, h, ref, shallowRef } from 'vue';
 import {
-    GlassAccordion, GlassButton, GlassCard, GlassInput, GlassSlideToConfirm, GlassToaster, toast,
+    GlassAccordion, GlassButton, GlassInput, GlassSlideToConfirm, GlassToaster, toast,
 } from '@thegw/liquidglass-vue';
 import AccountAgeDialog from './AccountAgeDialog.vue';
 
 const page = document.querySelector('[data-account-page]');
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const optics = { refraction: 0, dispersion: 0, cursorLight: false };
 const inputs = new WeakMap();
 const notices = new WeakSet();
@@ -69,7 +68,7 @@ function enhanceForms(root) {
         }
         const text = ref(label);
         mount(host, () => h(GlassButton, {
-            class: 'account-button account-button-primary', type: 'submit', size: 'lg',
+            class: 'account-button account-button-primary', type: 'submit', size: 'lg', material: 'tinted',
             pull: false, swell: false, live: false,
         }, () => text.value));
         host.__accountLabel = text;
@@ -146,15 +145,8 @@ function enhanceDmca() {
 }
 
 if (page) {
-    const material = page.querySelector('[data-account-card]');
-    if (material && !reduceMotion.matches) {
-        mount(material, () => h(GlassCard, {
-            class: 'account-card-glass', material: 'clear', live: false, swell: false, blur: 14,
-            optics: { ...optics, refraction: 0.6, borderAlpha: 0.18 },
-        }));
-    }
     const toastHost = page.appendChild(document.createElement('div'));
-    mount(toastHost, () => h(GlassToaster, { side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1 }));
+    mount(toastHost, () => h(GlassToaster, { side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1, blur: 24, optics }));
     enhanceAgeGate();
     enhanceDmca();
 

@@ -1,7 +1,7 @@
 <template>
 	<div class="relative">
 		<PrimaryIconButton :aria-label="$t('labels.notifications')" v-on:click="openNotificationsModal" buttonColor="text-lab-pr" iconName="bell-01" iconType="line"></PrimaryIconButton>
-		<span class="absolute -top-1.5 -right-0.5">
+		<span class="absolute -top-1.5 -right-0.5 pointer-events-none">
 			<BadgeCounter v-if="notificationsCount.raw" v-bind:count="notificationsCount.formatted"></BadgeCounter>
 		</span>
 	</div>
@@ -53,7 +53,7 @@
             });
 
 			return {
-				notificationsCount: notificationsStore.unreadCount,
+				notificationsCount,
 				openNotificationsModal: () => {
 					// 访客：打开登录引导
 					if (authStore.isGuest) {

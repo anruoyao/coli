@@ -63,9 +63,9 @@
 .events-rules { border-block: 1px solid var(--ds-border); margin-block: var(--ds-space-4); }
 .events-rules summary { min-block-size: 44px; padding-block: var(--ds-space-2); cursor: pointer; font-weight: var(--ds-weight-semibold); }
 .events-rules .events-prose { margin-block-start: 0; }
-.events-calendar { max-inline-size: 34rem; }
+.events-calendar { max-inline-size: 34rem; overflow-x: auto; }
 .events-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); }
-.events-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; margin-block: var(--ds-space-3); }
+.events-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); text-align: center; margin-block: var(--ds-space-3); }
 .events-calendar-grid button { min-block-size: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--ds-radius-md); font-variant-numeric: tabular-nums; cursor: pointer; }
 .events-calendar-grid .events-has-date { color: var(--ds-brand); text-decoration: underline; text-underline-offset: var(--ds-space-1); }
 .events-calendar-grid button[aria-pressed="true"] { background: var(--ds-bg-2); border-color: var(--ds-border-strong); font-weight: var(--ds-weight-bold); }

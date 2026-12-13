@@ -7,7 +7,7 @@ import { GlassAccordion } from '@thegw/liquidglass-vue';
 const props = defineProps({ mobile: Boolean, showTheme: Boolean });
 const { t } = useI18n();
 const route = useRoute();
-const optics = { refraction: .15, dispersion: 0, cursorLight: false, borderAlpha: .12 };
+const optics = { refraction: 0, dispersion: 0, cursorLight: false };
 const groups = computed(() => [
     { label: 'settings.personal_info_and_verification', links: [
         ['settings_account', 'settings.your_account'],

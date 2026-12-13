@@ -51,9 +51,10 @@ function withdraw(entry) {
     <section class="events-section">
         <div class="events-calendar-header">
             <h2>{{ labels.own_entries }} <small class="events-meta">{{ contest.my_entries.length }}/{{ contest.max_entries_per_user }}</small></h2>
-            <GlassButton v-if="contest.accepts_entries && contest.my_entries.length < contest.max_entries_per_user"
-                class="events-primary" :swell="false" :pull="false" :disabled="busy" :aria-expanded="show" @click="toggle">
-                {{ show ? $t('labels.cancel') : labels.submit }}
+            <DsButton v-if="show" variant="secondary" :disabled="busy" aria-expanded="true" @click="toggle">{{ $t('labels.cancel') }}</DsButton>
+            <GlassButton v-else-if="contest.accepts_entries && contest.my_entries.length < contest.max_entries_per_user"
+                class="events-primary" :swell="false" :pull="false" :disabled="busy" aria-expanded="false" @click="toggle">
+                {{ labels.submit }}
             </GlassButton>
         </div>
         <ul v-if="contest.my_entries.length" class="events-rows">

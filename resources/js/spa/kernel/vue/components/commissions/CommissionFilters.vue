@@ -71,8 +71,8 @@ function apply() {
         <p v-if="summary" class="commission-caption" aria-live="polite">{{ summary }}</p>
     </section>
 
-    <GlassDialog :model-value="open" title="高级筛选" :tint=".92" :blur="14"
-        :optics="{ refraction: .35, dispersion: 0, cursorLight: false, shadow: .15 }"
+    <GlassDialog :model-value="open" title="高级筛选" :dim=".5" :blur="0"
+        :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
         @update:model-value="$event ? openDrawer() : closeDrawer()">
         <form class="ios-filter-drawer commission-form" @submit.prevent="apply">
             <div class="commission-two-columns commission-selects">
@@ -81,7 +81,8 @@ function apply() {
             </div>
             <div class="commission-budget-slider">
                 <GlassSlider v-model="budgetStep" :label="`预算 · ${budgetText}`" :theme="theme" size="xl"
-                    :min="0" :max="budgetOptions.length - 1" :step="1" :show-value="false" :motion-stretch="0" />
+                    :min="0" :max="budgetOptions.length - 1" :step="1" :show-value="false" :motion-stretch="0"
+                    :refraction="0" :dispersion="0" :press-bounce="0" />
                 <div class="commission-caption flex justify-between" aria-hidden="true">
                     <span>{{ budgetOptions[0].label }}</span><span>{{ budgetOptions.at(-1).label }}</span>
                 </div>

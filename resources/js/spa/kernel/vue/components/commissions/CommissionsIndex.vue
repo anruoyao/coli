@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { GlassActionButton, GlassBadge, GlassButton, GlassSearch, GlassTabs } from '@thegw/liquidglass-vue';
+import { GlassActionButton, GlassBadge, GlassSearch, GlassTabs } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { DsEmptyState } from '@/kernel/vue/components/design/index.js';
@@ -214,8 +214,10 @@ function localizeValidation(event) {
             </div>
             <div v-if="!isDetail" class="commission-actions">
                 <RouterLink v-if="!isDashboard && authStore.authCheck" to="/commissions/dashboard" class="commission-button">我的工作台</RouterLink>
-                <GlassActionButton class="commission-button commission-primary commission-publish" :aria-expanded="isDashboard ? undefined : openRequestForm"
-                    :label="openRequestForm && !isDashboard ? '收起表单' : '发布需求'" :action="toggleRequestForm" :reset-after="200" />
+                <button v-if="openRequestForm && !isDashboard" type="button" class="commission-button commission-publish"
+                    aria-controls="commission-request" aria-expanded="true" @click="toggleRequestForm">收起表单</button>
+                <GlassActionButton v-else class="commission-button commission-primary commission-publish" :aria-expanded="isDashboard ? undefined : false"
+                    label="发布需求" :action="toggleRequestForm" :reset-after="200" />
             </div>
         </header>
 
@@ -225,7 +227,7 @@ function localizeValidation(event) {
         </div>
         <p v-if="state.message" class="night-feedback night-feedback--success" role="status">{{ state.message }}</p>
 
-        <form v-if="openRequestForm && !isDashboard && !isDetail" class="commission-card commission-form" @submit.prevent="createRequest">
+        <form v-if="openRequestForm && !isDashboard && !isDetail" id="commission-request" class="commission-card commission-form" @submit.prevent="createRequest">
             <h2>填写委托需求</h2>
             <label>需求标题<input ref="requestTitle" v-model.trim="requestForm.title" required minlength="5" maxlength="180" placeholder="用一句话描述你想做什么"></label>
             <label>需求说明<textarea v-model.trim="requestForm.brief" required minlength="20" maxlength="10000" rows="5" placeholder="说明作品用途、风格与交付要求"></textarea></label>
@@ -238,7 +240,8 @@ function localizeValidation(event) {
                 <label>最高预算（选填）<input v-model="requestForm.budget_max" type="number" min=".01" step=".01"></label>
             </div>
             <label>参考链接（每行一个，最多 8 个）<textarea v-model="requestForm.reference_media" rows="2"></textarea></label>
-            <GlassButton type="submit" class="commission-button commission-primary" :disabled="state.saving" :swell="false" :pull="false">{{ state.saving ? '发布中…' : '发布需求' }}</GlassButton>
+            <GlassActionButton type="submit" class="commission-button commission-primary" :disabled="state.saving" :aria-busy="state.saving"
+                :label="state.saving ? '发布中…' : '发布需求'" />
         </form>
 
         <template v-if="!isDashboard && !isDetail">
@@ -254,7 +257,7 @@ function localizeValidation(event) {
         <section v-else-if="isDashboard && (!state.loadError || dashboard.requests.length || dashboard.orders.length || dashboard.offers.length)" class="commission-stack" aria-label="工作台">
             <div class="commission-drawer-segments">
                 <GlassTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs" highlight-class-name="ios-tab-selection">
-                    <template #icon="{ option }"><GlassBadge :text="String(option.count)" class="ios-badge commission-count" /></template>
+                    <template #icon="{ option }"><GlassBadge :text="String(option.count)" :speed="0" class="ios-badge commission-count" /></template>
                 </GlassTabs>
             </div>
             <template v-if="dashboardTab === 'requests'">
@@ -284,8 +287,6 @@ function localizeValidation(event) {
             </template>
             <CommissionOrder v-for="order in selectedOrders" :key="order.uuid" :order="order" :busy="state.saving" @action="(action, payload) => orderAction(order, action, payload)" />
             <DsEmptyState v-if="panelEmpty" :title="dashboardEmpty[dashboardTab]">
-                <GlassActionButton v-if="dashboardTab === 'requests'" class="commission-button commission-primary commission-publish"
-                    label="发布需求" :action="toggleRequestForm" :reset-after="200" />
                 <RouterLink v-if="dashboardTab === 'offers'" to="/commissions" class="commission-button">浏览需求</RouterLink>
             </DsEmptyState>
         </section>
@@ -307,7 +308,7 @@ function localizeValidation(event) {
                     <a v-for="(media, index) in commission.reference_media" :key="index" :href="media" target="_blank" rel="noopener" class="commission-button">参考链接 {{ index + 1 }}</a>
                 </div>
             </article>
-            <section class="commission-card commission-quote ios-glass">
+            <section class="commission-card commission-quote">
                 <h2>{{ commission.is_owner ? '收到的报价' : '委托报价' }}</h2>
                 <p class="commission-caption">接受报价后，委托方需先支付托管款。创作者交付后，委托方有 7 天验收，确认验收后结算。到期未验收且无争议时，系统自动结算。</p>
                 <CommissionOffers v-if="commission.is_owner" :item="commission" :busy="state.saving" @accept="acceptOffer" />
@@ -346,9 +347,7 @@ function localizeValidation(event) {
                     <p class="commission-caption">{{ item.client?.name }} · {{ item.offers_count }} 份报价 · <time :datetime="item.created_at">{{ formatDate(item.created_at) }}</time></p>
                 </article>
             </section>
-            <DsEmptyState v-else title="暂时没有符合条件的需求" description="试试调整筛选条件，也可以发布自己的需求。">
-                <GlassActionButton class="commission-button commission-primary commission-publish" label="发布需求" :action="showRequestForm" :reset-after="200" />
-            </DsEmptyState>
+            <DsEmptyState v-else title="暂时没有符合条件的需求" description="试试调整筛选条件，也可以发布自己的需求。" />
             <div v-if="market.meta.has_more" class="commission-actions justify-center">
                 <button type="button" class="commission-button" :disabled="state.loadingMore" @click="load(true)">{{ state.loadingMore ? '加载中…' : '加载更多' }}</button>
             </div>

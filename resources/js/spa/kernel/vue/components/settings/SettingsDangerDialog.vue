@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, watch } from 'vue';
-import { GlassButton, GlassDialog } from '@thegw/liquidglass-vue';
+import { GlassDialog } from '@thegw/liquidglass-vue';
 
 const open = defineModel({ type: Boolean, required: true });
 defineProps({ title: String, description: String, confirmLabel: String });
@@ -13,14 +13,14 @@ watch(open, (visible) => {
 </script>
 
 <template>
-    <GlassDialog v-model="open" :title="title" :description="description" :dim=".65" :tint=".94" :blur="12"
+    <GlassDialog v-model="open" :title="title" :description="description" :dim=".5" :blur="0"
         :optics="{ refraction: 0, dispersion: 0, cursorLight: false }" alert>
         <template #actions>
             <div class="settings-danger-actions">
-                <GlassButton class="settings-button" :pull="false" :swell="false" @click="open = false">{{ $t('labels.cancel') }}</GlassButton>
-                <GlassButton class="settings-button settings-danger" :pull="false" :swell="false" @click="$emit('confirm'); open = false">
+                <button type="button" class="settings-button" @click="open = false">{{ $t('labels.cancel') }}</button>
+                <button type="button" class="settings-button settings-danger" @click="$emit('confirm'); open = false">
                     {{ confirmLabel || title }}
-                </GlassButton>
+                </button>
             </div>
         </template>
     </GlassDialog>
