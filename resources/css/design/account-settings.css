@@ -82,7 +82,14 @@
 .settings-field, .settings-select-row { display: grid; min-width: 0; gap: 6px; }
 .settings-field label { font-size: .9375rem; font-weight: 600; }
 .settings-field :is(input, textarea) { width: 100%; min-height: 48px; padding: 9px 12px; border: 1px solid var(--ds-border-strong); border-radius: 8px; background: var(--ds-surface); color: var(--ds-text-primary); font: inherit; }
-.settings-field [aria-invalid='true'] { border-color: var(--ds-danger); }
+.settings-content :is(input, textarea)[aria-invalid] {
+    min-height: 44px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 8px;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+}
+.settings-content :is(input, textarea)[aria-invalid='true'] { border-color: var(--ds-danger); }
 .settings-field textarea { resize: vertical; }
 .settings-field :is(input, textarea)::placeholder { color: var(--ds-text-muted); }
 .settings-field p, .settings-select-row p { color: var(--ds-text-secondary); font-size: .8125rem; }
@@ -134,8 +141,9 @@
 .settings-page .settings-button.settings-danger[data-glass-host] { background: var(--ds-danger-solid) !important; }
 .settings-page [data-glass-host]:not([data-glass-toast]) { backdrop-filter: none; box-shadow: none; }
 .settings-page [data-glass-host]:not([data-glass-toast]) > canvas { display: none; }
-.settings-content :is(button, [role='button']) { min-height: 44px; }
-.settings-content button:has(svg:only-child) { min-width: 44px; }
+.settings-content :is(button, [role='button'], [role='radio']) { min-height: 44px; min-width: 44px; }
+.settings-content [role='radio'] > span { display: flex; align-items: center; min-height: 44px; }
+.settings-page-mobile [role='radiogroup'] { gap: 0; }
 :is(.settings-page, [role='alertdialog']:has(.settings-danger-actions)) :is(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: 2px; }
 [role='alertdialog']:has(.settings-danger-actions) {
     z-index: var(--ds-z-modal);

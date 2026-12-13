@@ -7,6 +7,6 @@ onMounted(showSavedAfterReload);
 </script>
 
 <template>
-    <GlassToaster side="top" align="end" :offset="20" :gather="false" :max-visible="1" :blur="24"
+    <GlassToaster side="top" align="end" :offset="20" :gather="false" :max-visible="1" :tint=".48" :blur="24"
         :optics="{ refraction: 0, dispersion: 0, cursorLight: false }" />
 </template>

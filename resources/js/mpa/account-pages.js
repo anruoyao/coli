@@ -146,7 +146,7 @@ function enhanceDmca() {
 
 if (page) {
     const toastHost = page.appendChild(document.createElement('div'));
-    mount(toastHost, () => h(GlassToaster, { side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1, blur: 24, optics }));
+    mount(toastHost, () => h(GlassToaster, { side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1, tint: .48, blur: 24, optics }));
     enhanceAgeGate();
     enhanceDmca();
 

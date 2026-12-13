@@ -3,8 +3,8 @@
         <ToastNotification />
         <StoryFileUploader v-if="!authStore.isGuest" />
 
-        <GlassCard class="mobile-tab-material" :live="false" :swell="false" :blur="24" :tint=".48"
-            :optics="{ refraction: 0, dispersion: 0, cursorLight: false, shadow: 0, borderAlpha: .16 }">
+        <GlassCard class="mobile-tab-material" aria-hidden="true" :live="false" :swell="false" :blur="24" :tint=".48"
+            :optics="{ refraction: 0, dispersion: 0, cursorLight: false, shadow: 0, borderAlpha: .12, dark: { borderAlpha: .18 } }" />
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
@@ -35,7 +35,6 @@
                 <span>{{ $t('buttons.login') }}</span>
             </button>
         </div>
-        </GlassCard>
     </nav>
 
     <ActionSheet v-if="!authStore.isGuest && state.mainMenu.status" @close="state.mainMenu.close" :isMuted="true">
@@ -98,23 +97,28 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.app-mobile-navbar.ios-mobile-tabbar {
+#colibriplus-mobile-app .app-mobile-navbar.ios-mobile-tabbar {
     isolation: isolate;
-    padding: 0;
+    padding: 0 8px env(safe-area-inset-bottom);
     background: transparent;
     border: 0;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
 .ios-mobile-tabbar > .mobile-tab-material {
-    padding: 0 8px env(safe-area-inset-bottom);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    padding: 0;
     border: none;
     border-radius: 0;
     color: var(--ds-text-primary);
     --glass-card-shadow: none;
 }
-.ios-mobile-tabbar--standalone > .mobile-tab-material { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+#colibriplus-mobile-app .app-mobile-navbar.ios-mobile-tabbar--standalone { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .ios-mobile-tabbar__items { min-height: 56px; align-items: center; }
+.ios-mobile-tab > span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ios-mobile-tabbar__items > .mobile-create {
     position: relative;
     display: grid;

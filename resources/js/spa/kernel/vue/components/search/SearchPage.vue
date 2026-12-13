@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .night-search-page { width: 100%; max-width: 1100px; min-height: 100%; margin-inline: auto; padding-bottom: max(var(--ds-space-12), env(safe-area-inset-bottom)); }
-.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: var(--ds-bg-0); border-bottom: 1px solid var(--ds-border); }
+.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 2px 24px; background: var(--ds-bg-0); border-bottom: 1px solid var(--ds-border); }
 .search-header button { display: grid; place-items: center; min-width: 44px; }
 .search-close { width: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 12px; color: var(--ds-text-secondary); font-size: 24px; cursor: pointer; }
 .search-form { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; }

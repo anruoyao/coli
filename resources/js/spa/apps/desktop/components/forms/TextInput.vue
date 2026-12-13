@@ -120,13 +120,13 @@
         setup: function(props, context) {
             const inputType = ref(props.isPassword ? 'password' : props.inputType);
             const inputErrors = computed(() => {
-                return props.inputErrors;
+                return props.inputErrors ?? [];
             });
 
             return {
                 fieldId: useId(),
                 modelValue: computed(() => {
-                    return props.modelValue;
+                    return props.modelValue ?? '';
                 }),
                 inputType: inputType,
                 inputErrors: inputErrors,

@@ -14,7 +14,19 @@
     outline: 2px solid var(--ds-focus-ring);
     outline-offset: -2px;
 }
-.night-profile-toolbar button { min-height: 44px; min-width: 44px; }
+.night-profile-toolbar button, .night-profile-header button { min-height: 44px; min-width: 44px; }
+.night-profile-toolbar .profile-secondary {
+    padding-inline: 16px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 24px;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+    font-size: .9375rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.night-profile-toolbar .profile-secondary:hover { background: var(--ds-surface-hover); }
+.night-profile-toolbar .profile-secondary:disabled { cursor: wait; opacity: .65; }
 .night-profile-toolbar [data-glass-host]:not(.profile-follow) { color: var(--ds-text-primary); background: var(--ds-surface); border-color: var(--ds-border); }
 .night-profile-metrics > :is(button, span) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; }
 .night-profile-metrics .ios-badge[data-glass-host] { font-variant-numeric: tabular-nums; color: var(--ds-text-primary); font-weight: 600; }
@@ -94,6 +106,7 @@
 }
 
 .ios-tabs[data-glass-host] > button {
+    min-width: 44px;
     min-height: 44px;
     border-radius: 9px;
     color: var(--ds-text-primary);
@@ -312,7 +325,7 @@
 .commission-timeline time { font-size: var(--ios-caption); color: var(--ds-text-secondary); }
 
 .commission-form label { display: grid; min-width: 0; gap: 4px; color: var(--ds-text-secondary); font-size: var(--ios-label); font-weight: 550; }
-.commission-form :is(input:not([type='range'], [type='hidden']), select, textarea) {
+.commission-form :is(input:not([type='range'], [type='hidden'], [role='slider']), select, textarea) {
     width: 100%;
     min-width: 0;
     min-height: 44px;

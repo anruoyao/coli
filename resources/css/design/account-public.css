@@ -214,7 +214,7 @@
 .account-steps summary, .account-submit-options summary { min-height: 44px; padding-block: 10px; font-size: .9375rem; cursor: pointer; }
 .account-steps p { padding-bottom: 12px; font-size: .9375rem; color: var(--ds-text-secondary); }
 .account-steps button { min-height: 44px; width: 100%; padding: 10px 12px; }
-.account-steps [data-glass-host] { margin-bottom: 8px; padding: 0 4px; border: 1px solid var(--ds-border) !important; border-radius: 8px; background: var(--ds-surface) !important; color: var(--ds-text-primary); backdrop-filter: none; }
+.account-page .account-steps [data-glass-host] { margin-bottom: 8px; padding: 0 4px; border: 1px solid var(--ds-border) !important; border-radius: 8px; background: var(--ds-surface) !important; color: var(--ds-text-primary); backdrop-filter: none; }
 .account-steps [data-glass-host] > :is(canvas, [data-glass-fallback]) { display: none; }
 .account-steps [data-glass-accordion-clip] [role='region'] > div { padding-inline: 12px; color: var(--ds-text-secondary); }
 .account-submit-options { color: var(--ds-accent); }

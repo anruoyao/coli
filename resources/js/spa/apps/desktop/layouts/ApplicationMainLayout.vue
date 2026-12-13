@@ -2,7 +2,7 @@
     <ApplicationSidebar></ApplicationSidebar>
 
     <div class="ios-desktop-app ml-page-offset">
-        <DesktopGlobalBar />
+        <DesktopGlobalBar v-if="$route.name !== 'search_index'" />
         <div class="ios-desktop-app__body">
             <main class="ios-desktop-page">
                 <RouterView></RouterView>

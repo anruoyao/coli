@@ -1,7 +1,6 @@
 <script setup>
 import { inject, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { GlassButton } from '@thegw/liquidglass-vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { useRelationsStore } from '@D/store/relations/relations.store.js';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -32,7 +31,7 @@ async function applySanctions() {
     <div class="night-profile-toolbar flex items-center gap-2">
         <ProfileMenu :relations="relations" :guest="auth.isGuest" :sending="sending" @message="sendMessage" @sanction="applySanctions" />
         <ProfileFollow v-if="profile.meta.permissions.can_follow" />
-        <GlassButton v-if="profile.meta.is_owner" :pull="false" :swell="false" @click="editing = true">{{ $t('labels.edit_profile') }}</GlassButton>
+        <button v-if="profile.meta.is_owner" type="button" class="profile-secondary" @click="editing = true">{{ $t('labels.edit_profile') }}</button>
     </div>
     <ProfileEditModal v-if="editing" @close="editing = false" />
 </template>
