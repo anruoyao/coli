@@ -144,6 +144,14 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
     backdrop-filter: none;
     color: var(--ds-text-primary);
     --glass-card-shadow: none;
+    /* Keep the controls at their full target size throughout the transition. */
+    scale: none;
+    transition: opacity 240ms ease-out, translate 240ms cubic-bezier(.32, .72, 0, 1);
+    &:is([data-starting-style], [data-ending-style]) { translate: 0 8px; }
+    @media (prefers-reduced-motion: reduce), (update: slow) {
+        transition: none;
+        &:is([data-starting-style], [data-ending-style]) { translate: none; }
+    }
 }
 :is([role='dialog'], [role='alertdialog']):has(.account-age-form, .ios-filter-drawer, .settings-danger-actions) > canvas { display: none; }
 body:has(.account-age-form, .ios-filter-drawer, .settings-danger-actions) [data-glass-skip][style*='--glass-dialog-dim'] {
