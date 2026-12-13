@@ -10,7 +10,7 @@
             </div>
             <div class="bg-black overflow-hidden relative min-h-26">
                 <img class="w-full" v-bind:src="profileData.cover_url" alt="Cover">
-                <button v-on:click="$refs.coverInput.click()" class="cursor-pointer absolute top-2 right-2 bg-black/50 hover:bg-black/30 smoothing size-10 inline-flex-center rounded-full">
+                <button type="button" :aria-label="$t('labels.upload_cover')" @click="$refs.coverInput.click()" class="cursor-pointer absolute top-2 right-2 bg-black/50 hover:bg-black/30 smoothing size-11 inline-flex-center rounded-full">
                     <SvgIcon name="pencil-02" type="line" classes="size-icon-small text-white/90"></SvgIcon>
                 </button>
             </div>
@@ -20,7 +20,7 @@
                     <img class="w-full z-20 relative" v-bind:src="profileData.avatar_url" alt="Image">
 
                     <div class="absolute cursor-pointer inset-0 z-20 flex items-center justify-center">
-                        <button v-on:click="$refs.avatarInput.click()" class="bg-black/50 hover:bg-black/30 smoothing size-10 inline-flex-center rounded-full">
+                        <button type="button" :aria-label="$t('labels.upload_avatar')" @click="$refs.avatarInput.click()" class="bg-black/50 hover:bg-black/30 smoothing size-11 inline-flex-center rounded-full">
                             <SvgIcon name="camera-01" type="line" classes="size-icon-normal text-white/90"></SvgIcon>
                         </button>
                     </div>
@@ -39,9 +39,7 @@
         </div>
 
         <ActionSheetGroup>
-            <RouterLink v-bind:to="{ name: 'settings_navigator' }">
-                <ActionSheetItem iconName="settings-04" v-bind:textLabel="$t('labels.account_settings')"></ActionSheetItem>
-            </RouterLink>
+            <ActionSheetItem iconName="settings-04" :text-label="$t('labels.account_settings')" @click="$router.push({ name: 'settings_navigator' })" />
             <Border></Border>
             <ActionSheetItem
                 v-on:click="$emit('close')"
@@ -79,10 +77,12 @@
                 profileData: profileData,
                 state: state,
                 uploadAvatar: async(event) => {
-					event.preventDefault();
+					const file = event.target.files[0];
+					if (!file) return;
+					event.target.value = '';
 
 					const formData = new FormData();
-					formData.append('avatar', event.target.files[0]);
+					formData.append('avatar', file);
 
 					await colibriAPI().userSettings().with(formData).uploadProgress((progressEvent) => {
 						state.uploadProgress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
@@ -98,10 +98,12 @@
 					state.uploadProgress = 0;
 				},
                 uploadCover: async(event) => {
-					event.preventDefault();
+					const file = event.target.files[0];
+					if (!file) return;
+					event.target.value = '';
 
 					const formData = new FormData();
-					formData.append('cover', event.target.files[0]);
+					formData.append('cover', file);
 
 					await colibriAPI().userSettings().with(formData).uploadProgress((progressEvent) => {
 						state.uploadProgress = Math.round((progressEvent.loaded / progressEvent.total) * 100);

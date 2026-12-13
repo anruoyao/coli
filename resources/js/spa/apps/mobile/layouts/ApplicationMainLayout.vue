@@ -10,6 +10,7 @@
 	<ConfirmationModal></ConfirmationModal>
 
 	<ApplicationNavbar v-if="! hideNavbar"></ApplicationNavbar>
+	<AccountSuccess :authenticated="authStore.authCheck" />
 
 	<ReportModal></ReportModal>
 
@@ -28,6 +29,7 @@
 
 	import ApplicationHeader from '@M/components/layout/ApplicationHeader.vue';
 	import ApplicationNavbar from '@M/components/layout/ApplicationNavbar.vue';
+	import AccountSuccess from '@/kernel/vue/components/notifications/AccountSuccess.vue';
 	import LightboxPlayer from '@M/components/lightbox/LightboxPlayer.vue';
 	import ConfirmationModal from '@M/components/general/modals/prompt/ConfirmationModal.vue';
 	import ReportModal from '@M/components/reports/ReportModal.vue';
@@ -88,6 +90,7 @@
             });
 
 			return {
+				authStore,
 				isNotificationsOpen: computed(() => {
 					return notificationsStore.isOpen;
 				}),
@@ -100,6 +103,7 @@
 			};
 		},
 		components: {
+			AccountSuccess,
 			ApplicationHeader: ApplicationHeader,
 			ApplicationNavbar: ApplicationNavbar,
 			LightboxPlayer: LightboxPlayer,

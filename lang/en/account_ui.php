@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'signed_in' => 'Signed in',
+    'password_reset' => 'Password reset',
     'story_title' => 'Create what you love',
     'story_description' => 'Find your community, share what you make, and commission the creators you admire.',
     'show_password' => 'Show password',

@@ -48,9 +48,8 @@
             <template v-else>
                 <ModalRowButton v-if="requestData.status === 'not_requested'" v-on:click="submitForm" v-bind:disabled="state.isSubmitting" v-bind:loading="state.isSubmitting" v-bind:buttonText="$t('settings.forms.authorship.switch_to_author')" v-bind:hasArrow="true" iconName="star-04"></ModalRowButton>
     
-                <ModalRowButton v-else-if="requestData.status === 'pending'" v-bind:disabled="true" v-bind:buttonText="$t('settings.forms.authorship.request_pending')" v-bind:hasArrow="true" iconName="star-04"></ModalRowButton>
-    
-                <ModalRowButton v-else-if="requestData.status === 'rejected'" buttonRole="danger" v-bind:disabled="true" v-bind:buttonText="$t('settings.forms.authorship.request_rejected')" v-bind:hasArrow="true" iconName="star-04"></ModalRowButton>
+                <p v-else-if="requestData.status === 'pending'" role="status" class="p-4">{{ $t('settings.forms.authorship.request_pending') }}</p>
+                <p v-else-if="requestData.status === 'rejected'" role="status" class="p-4 settings-danger-copy">{{ $t('settings.forms.authorship.request_rejected') }}</p>
             </template>
         </div>
     </div>

@@ -12,11 +12,14 @@
     </div>
 
     <ToastNotification></ToastNotification>
+    <AccountSuccess :authenticated="authStore.authCheck" />
 
     <PublicationEditorModal></PublicationEditorModal>
     <AccountSwitcherModal></AccountSwitcherModal>
 
     <StoriesEditorModal v-if="openStoriesEditorModal"></StoriesEditorModal>
+
+    <CheatSheetsPanel></CheatSheetsPanel>
 
     <SoundbarMainContext></SoundbarMainContext>
 
@@ -36,12 +39,15 @@
 
     import { useStoriesEditorStore } from '@D/store/stories/editor.store.js';
     import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
+    import { useAuthStore } from '@D/store/auth/auth.store.js';
+    import AccountSuccess from '@/kernel/vue/components/notifications/AccountSuccess.vue';
 
     import ApplicationSidebar from '@D/components/layout/ApplicationSidebar.vue';
     import DesktopGlobalBar from '@D/components/layout/DesktopGlobalBar.vue';
     import DesktopContextRail from '@D/components/layout/DesktopContextRail.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
+    import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
     import ConfirmationModal from '@D/components/general/modals/prompt/ConfirmationModal.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
     import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
@@ -54,6 +60,7 @@
             const notificationsStore = useNotificationsStore();
 
             return {
+                authStore: useAuthStore(),
                 openStoriesEditorModal: computed(() => {
                     return storiesEditorStore.isOpen;
                 }),
@@ -63,6 +70,8 @@
             }
         },
         components: {
+            AccountSuccess,
+            CheatSheetsPanel: CheatSheetsPanel,
             ApplicationSidebar: ApplicationSidebar,
             DesktopGlobalBar: DesktopGlobalBar,
             DesktopContextRail: DesktopContextRail,

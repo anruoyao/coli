@@ -40,12 +40,8 @@
                     </a>
                     <p class="account-story-title">{{ __('account_ui.story_title') }}</p>
                     <p class="account-story-copy">{{ __('account_ui.story_description') }}</p>
-                    <div class="account-story-art" aria-hidden="true"></div>
                 </div>
-                <div class="account-auth-card account-glass">
-                    <div class="account-card-material" data-account-card aria-hidden="true"></div>
-                    <div class="account-card-content">@yield('pageContent')</div>
-                </div>
+                <div class="account-auth-card">@yield('pageContent')</div>
             </main>
             @include('layouts.mpa.parts.footer')
     @else

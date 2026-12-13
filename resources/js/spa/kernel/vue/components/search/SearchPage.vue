@@ -8,26 +8,17 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 const route = useRoute();
 const { t } = useI18n();
 const router = useRouter();
-function routeFilters(query) {
-    return {
-        query: String(query.q || '').trim().slice(0, 255),
-        type: ['all', 'posts', 'users', 'tags', 'collections'].includes(query.type) ? query.type : 'all',
-        sort: query.sort === 'latest' ? 'latest' : 'relevance',
-        time: ['day', 'week', 'month', 'year'].includes(query.time) ? query.time : 'any',
-        engagement: ['10', '50', '100'].includes(String(query.engagement)) ? String(query.engagement) : 'any',
-        nsfw: query.nsfw === '1'
-    };
-}
-const filters = reactive(routeFilters(route.query));
-const input = ref(filters.query);
-const queryModel = computed({
-    get: () => input.value,
-    set: value => {
-        input.value = String(value || '').slice(0, 255);
-        suggest(input.value.trim());
-    }
+const filters = reactive({
+    query: String(route.query.q || ''),
+    type: ['all', 'posts', 'users', 'tags', 'collections'].includes(route.query.type) ? String(route.query.type) : 'all',
+    sort: route.query.sort === 'latest' ? 'latest' : 'relevance',
+    time: ['day', 'week', 'month', 'year'].includes(route.query.time) ? String(route.query.time) : 'any',
+    engagement: ['10', '50', '100'].includes(String(route.query.engagement)) ? String(route.query.engagement) : 'any',
+    nsfw: route.query.nsfw === '1'
 });
 const results = ref([]);
+const draftQuery = ref(filters.query);
+const suggesting = ref(false);
 const suggestions = ref([]);
 const recentSearches = ref([]);
 const loading = ref(true);
@@ -68,6 +59,7 @@ const searchItems = computed(() => suggestions.value.map(suggestion => ({
 let generation = 0;
 let suggestGeneration = 0;
 let suggestTimer;
+let mounted = false;
 
 function currentParams(nextPage = 1) {
     return {
@@ -94,8 +86,6 @@ function updateUrl() {
 
 async function load(reset = false) {
     const query = filters.query.trim();
-    if (reset) updateUrl();
-    error.value = false;
     if (Array.from(query).length === 1) {
         queryTooShort.value = true;
         if (reset) {
@@ -123,6 +113,8 @@ async function load(reset = false) {
     }
 
     const token = generation;
+    error.value = false;
+    updateUrl();
 
     try {
         const response = await colibriAPI().search().params(currentParams(reset ? 1 : page.value + 1)).getFrom('');
@@ -143,7 +135,8 @@ async function load(reset = false) {
     }
 }
 
-function saveRecentSearch(query) {
+function saveRecentSearch() {
+    const query = filters.query.trim();
     if (!query) return;
     const next = [query, ...recentSearches.value.filter(item => item !== query)].slice(0, 6);
     recentSearches.value = next;
@@ -155,15 +148,18 @@ function saveRecentSearch(query) {
 }
 
 function submitSearch() {
-    useSearchTerm(input.value);
+    filters.query = draftQuery.value;
+    suggesting.value = false;
+    clearTimeout(suggestTimer);
+    suggestGeneration++;
+    saveRecentSearch();
+    suggestions.value = [];
+    load(true);
 }
 
 function useSearchTerm(query) {
-    cancelSuggestions();
-    input.value = query.trim();
-    saveRecentSearch(input.value);
-    if (filters.query === input.value) load(true);
-    else filters.query = input.value;
+    draftQuery.value = query;
+    submitSearch();
 }
 
 function clearRecentSearches() {
@@ -176,22 +172,16 @@ function clearRecentSearches() {
 }
 
 function clearQuery() {
-    useSearchTerm('');
+    suggesting.value = false;
+    filters.query = draftQuery.value = '';
+    suggestions.value = [];
     nextTick(() => document.querySelector('.search-glass-control input')?.focus());
+    load(true);
 }
 
 function closeSearch() {
-    if (window.history.state?.back) router.back();
+    if (window.history.length > 1) router.back();
     else router.push({ name: 'home_index' });
-}
-
-function handleEscape(event) {
-    if (event.isComposing) return;
-    if (input.value || filters.query) {
-        event.preventDefault();
-        event.stopPropagation();
-        clearQuery();
-    } else closeSearch();
 }
 
 function fragments(text) {
@@ -217,38 +207,45 @@ function typeLabel(type) {
     return t(`pages.search_${type}`);
 }
 
-function cancelSuggestions() {
-    clearTimeout(suggestTimer);
-    suggestGeneration++;
-    suggestions.value = [];
+function setQuery(value) {
+    draftQuery.value = String(value || '').slice(0, 255);
+    suggesting.value = !!draftQuery.value;
 }
 
-function suggest(normalized) {
-    cancelSuggestions();
-    if (Array.from(normalized).length < 2) return;
-    const token = suggestGeneration;
+watch(draftQuery, query => {
+    clearTimeout(suggestTimer);
+    const normalized = query.trim();
+    if (!suggesting.value || Array.from(normalized).length < 2) {
+        suggestions.value = [];
+        return;
+    }
+    const token = ++suggestGeneration;
     suggestTimer = setTimeout(async () => {
         try {
             const response = await colibriAPI().search().params({ q: normalized }).getFrom('suggest');
-            if (token === suggestGeneration) {
+            if (token === suggestGeneration && draftQuery.value.trim() === normalized) {
                 suggestions.value = response.data.data || [];
             }
         } catch {
             if (token === suggestGeneration) suggestions.value = [];
         }
     }, 220);
-}
+});
 
-watch(filters, () => load(true));
+watch(() => [filters.type, filters.sort, filters.time, filters.engagement, filters.nsfw], () => {
+    if (!mounted) return;
+    suggesting.value = false;
+    filters.query = draftQuery.value;
+    load(true);
+});
 
 watch(() => route.query, query => {
-    if (route.name !== 'search_index') return;
-    const next = routeFilters(query);
-    if (next.query !== filters.query) {
-        cancelSuggestions();
-        input.value = next.query;
-    }
-    Object.assign(filters, next);
+    filters.query = draftQuery.value = String(query.q || '');
+    filters.type = ['all', 'posts', 'users', 'tags', 'collections'].includes(query.type) ? String(query.type) : 'all';
+    filters.sort = query.sort === 'latest' ? 'latest' : 'relevance';
+    filters.time = ['day', 'week', 'month', 'year'].includes(query.time) ? String(query.time) : 'any';
+    filters.engagement = ['10', '50', '100'].includes(String(query.engagement)) ? String(query.engagement) : 'any';
+    filters.nsfw = query.nsfw === '1';
 });
 
 onMounted(() => {
@@ -260,7 +257,8 @@ onMounted(() => {
     } catch {
         clearRecentSearches();
     }
-    if (!input.value) nextTick(() => document.querySelector('.search-glass-control input')?.focus());
+    mounted = true;
+    nextTick(() => document.querySelector('.search-glass-control input')?.focus());
     load(true);
 });
 
@@ -272,21 +270,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <main class="night-page night-search-page" @keydown.esc.capture="handleEscape">
+    <main class="night-page night-search-page" @keydown.esc="!$event.defaultPrevented && closeSearch()">
         <header class="search-header">
             <button type="button" class="search-close" :aria-label="$t('pages.search_close')" @click="closeSearch"><SvgIcon name="chevron-left" classes="size-5" /></button>
-            <form class="search-form" role="search" @submit.prevent="submitSearch" @focusout="!$event.currentTarget.contains($event.relatedTarget) && cancelSuggestions()">
+            <form class="search-form" role="search" @submit.prevent="submitSearch()"
+                @focusout="!$event.currentTarget.contains($event.relatedTarget) && (suggesting = false)">
                 <GlassSearch
-                    v-model="queryModel"
-                    :blur="24" :tint="0.45" :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
-                    :items="searchItems"
+                    :model-value="draftQuery"
+                    :layers="[{ value: 'suggestions', label: $t('pages.search_suggestion'), items: searchItems }]"
                     :label="$t('pages.search')"
                     :placeholder="$t('pages.search_placeholder')"
                     :empty="$t('pages.search_suggestion')"
                     class="search-glass-control"
+                    :class="{ 'search-collapsed': !suggesting }"
+                    @update:model-value="setQuery"
                     @select="term => nextTick(() => useSearchTerm(term))"
                 />
-                <button v-if="input || filters.query" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
+                <button v-if="draftQuery" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
                 <button type="submit" class="search-submit">{{ $t('labels.search') }}</button>
             </form>
         </header>
@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
 
         <p v-if="queryTooShort" class="search-feedback" role="status">{{ $t('pages.search_minimum') }}</p>
 
-        <section v-if="!input.trim() && recentSearches.length" class="search-recent">
+        <section v-if="!filters.query.trim() && recentSearches.length" class="search-recent">
             <div><h2>{{ $t('pages.search_recent') }}</h2><button type="button" @click="clearRecentSearches">{{ $t('pages.search_clear_recent') }}</button></div>
             <button v-for="item in recentSearches" :key="item" type="button" class="search-recent-chip" @click="useSearchTerm(item)">{{ item }}</button>
         </section>
@@ -367,15 +367,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .night-search-page { width: 100%; max-width: 1100px; min-height: 100%; margin-inline: auto; padding-bottom: max(var(--ds-space-12), env(safe-area-inset-bottom)); }
-.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 16px 24px; background: var(--ds-bg-0); border-bottom: 1px solid var(--ds-border); }
+.search-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 2px 24px; background: var(--ds-bg-0); border-bottom: 1px solid var(--ds-border); }
 .search-header button { display: grid; place-items: center; min-width: 44px; }
 .search-close { width: 44px; min-height: 44px; flex: 0 0 44px; border-radius: 12px; color: var(--ds-text-secondary); font-size: 24px; cursor: pointer; }
 .search-form { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; }
 .search-glass-control { flex: 1; min-width: 0; }
+.search-collapsed { overflow: clip; border-radius: 24px; }
+.search-collapsed :deep([role='listbox']) { visibility: hidden; }
 .search-glass-control :deep([data-glass-host]) { min-height: 48px; width: 100%; color: var(--ds-text-primary); }
-/* GlassSearch keeps its empty panel open for nonempty queries, even after selection. */
-.search-glass-control:not(:has([role="option"])) :deep([data-glass-host]) { height: 48px !important; overflow: hidden; }
-.search-glass-control:not(:has([role="option"])) :deep([data-glass-host] > div > div:nth-child(2)) { display: none; }
 .search-clear { min-width: 44px; min-height: 44px; color: var(--ds-text-secondary); font-size: 22px; }
 .search-submit, .search-load-more button, .search-error button { min-height: 44px; padding: 0 16px; color: var(--ds-text-primary); background: var(--ds-bg-2); border: 1px solid var(--ds-border); border-radius: 12px; cursor: pointer; }
 .search-filter-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px 0; }

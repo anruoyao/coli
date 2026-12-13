@@ -23,11 +23,8 @@
                 </TextInput>
             </div>
             <div class="mb-10">
-                <SectionToggle iconName="shield-01" v-model="formData.phone_privacy" v-bind:titleText="$t('labels.privacy')">
-                    <template v-slot:captionText>
-                        {{ $t('settings.forms.phone_number.privacy_helper') }}
-                    </template>
-                </SectionToggle>
+                <SettingsSwitch v-model="formData.phone_privacy" :disabled="state.isSubmitting"
+                    :title="$t('labels.privacy')" :description="$t('settings.forms.phone_number.privacy_helper')" />
             </div>
             <div class="block mb-16">
                 <PrimaryPillButton v-bind:loading="state.isSubmitting" buttonType="submit" v-bind:buttonText="$t('labels.save_changes')"></PrimaryPillButton>
@@ -49,7 +46,7 @@
 
     import PageTitle from '@D/components/layout/PageTitle.vue';
     import TextInput from '@D/components/forms/TextInput.vue';
-    import SectionToggle from '@D/components/forms/SectionToggle.vue';
+    import SettingsSwitch from '@/kernel/vue/components/settings/SettingsSwitch.vue';
     import PrimaryPillButton from '@D/components/inter-ui/buttons/PrimaryPillButton.vue';
 
 
@@ -125,7 +122,7 @@
             PrimaryPillButton: PrimaryPillButton,
             TextInput: TextInput,
             PageTitle: PageTitle,
-            SectionToggle: SectionToggle
+            SettingsSwitch
         }
     });
 </script>

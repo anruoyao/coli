@@ -3,7 +3,7 @@
 		<div v-if="profileData.bio">
 			<p class="text-par-n text-lab-pr2 mb-2" v-html="$mdInline(displayBio)"></p>
 			<button
-				class="inline-flex items-center text-lab-sc hover:text-brand-900"
+				class="inline-flex min-h-11 min-w-11 items-center text-lab-sc hover:text-brand-900"
 				v-on:click="toggleBioTranslation"
 				v-bind:disabled="state.isTranslating"
 			>

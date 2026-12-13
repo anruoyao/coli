@@ -2,16 +2,14 @@ import '@thegw/liquidglass-vue/style.css';
 import '../../css/design/account-public.css';
 import { createApp, h, ref, shallowRef } from 'vue';
 import {
-    GlassAccordion, GlassButton, GlassCard, GlassInput, GlassSlideToConfirm, GlassToaster, createToaster,
+    GlassAccordion, GlassButton, GlassInput, GlassSlideToConfirm, GlassToaster, toast,
 } from '@thegw/liquidglass-vue';
 import AccountAgeDialog from './AccountAgeDialog.vue';
 
 const page = document.querySelector('[data-account-page]');
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const optics = { refraction: 0, dispersion: 0, cursorLight: false };
 const inputs = new WeakMap();
 const notices = new WeakSet();
-const toaster = createToaster();
 let nextId = 0;
 
 function mount(host, render) {
@@ -70,7 +68,7 @@ function enhanceForms(root) {
         }
         const text = ref(label);
         mount(host, () => h(GlassButton, {
-            class: 'account-button account-button-primary', type: 'submit', size: 'lg',
+            class: 'account-button account-button-primary', type: 'submit', size: 'lg', material: 'tinted',
             pull: false, swell: false, live: false,
         }, () => text.value));
         host.__accountLabel = text;
@@ -78,7 +76,7 @@ function enhanceForms(root) {
     for (const notice of root.querySelectorAll('[data-account-toast]')) {
         if (!notices.has(notice)) {
             notices.add(notice);
-            toaster.success({ title: notice.dataset.accountToast });
+            toast.success({ title: notice.dataset.accountToast });
         }
     }
 }
@@ -133,33 +131,43 @@ function enhanceDmca() {
     });
     mount(slide, () => h(GlassSlideToConfirm, {
         ref: slider, class: 'account-confirm-slide', label: slide.dataset.label, pendingLabel: slide.dataset.pending,
-        successLabel: slide.dataset.pending, size: 'lg', hint: false, shimmer: false, fill: false, disabled: pending.value,
+        successLabel: slide.dataset.pending, errorLabel: slide.dataset.error, size: 'lg', hint: false, shimmer: false, fill: false, disabled: pending.value,
         onConfirm: () => {
             if (pending.value || !form.reportValidity()) throw new Error('The form is not ready to submit.');
             confirming.value = true;
-            form.requestSubmit();
-            confirming.value = false;
+            try {
+                form.requestSubmit();
+            } finally {
+                confirming.value = false;
+            }
         },
     }));
 }
 
 if (page) {
-    const material = page.querySelector('[data-account-card]');
-    if (material && !reduceMotion.matches) {
-        mount(material, () => h(GlassCard, {
-            class: 'account-card-glass', material: 'clear', live: false, swell: false, blur: 14,
-            optics: { ...optics, refraction: 0.6, borderAlpha: 0.18 },
-        }));
-    }
     const toastHost = page.appendChild(document.createElement('div'));
-    mount(toastHost, () => h(GlassToaster, { toaster, side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1 }));
+    mount(toastHost, () => h(GlassToaster, { side: 'top', align: 'end', offset: 18, gather: false, maxVisible: 1, tint: .48, blur: 24, optics }));
     enhanceAgeGate();
     enhanceDmca();
 
     function initializeLiveForms() {
         enhanceForms(page);
         window.Livewire?.hook('morphed', ({ el }) => {
-            if (page.contains(el)) enhanceForms(el);
+            if (!page.contains(el)) return;
+            const password = el.querySelector('input[autocomplete="current-password"].account-glass-input');
+            enhanceForms(el);
+            const invalid = el.querySelector('.account-glass-input[aria-invalid="true"]');
+            if (invalid) invalid.focus();
+            else if (!password) el.querySelector('input[autocomplete="current-password"].account-glass-input')?.focus();
+        });
+        window.Livewire?.hook('effect', ({ component, effects }) => {
+            const message = component.el.querySelector('[data-account-success]')?.dataset.accountSuccess;
+            if (!message || !effects.redirect) return;
+            try {
+                sessionStorage.setItem('account-success', message);
+            } catch {
+                toast.success({ title: message });
+            }
         });
     }
     if (page.querySelector('[data-account-live-form]')) {

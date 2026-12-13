@@ -1,5 +1,36 @@
 @import "./tokens.css";
 @import "./social.css";
+@import "./functional-glass.css";
+
+:is(.settings-switch, .settings-slider, .commission-budget-slider) canvas { pointer-events: none !important; }
+[data-glass-popup] :is([role='option'], [role='menuitem']),
+:is(.commission-search, .search-glass-control) [role='option'] { min-height: 44px; }
+[data-glass-popup] { max-width: calc(100vw - 16px); }
+:is(.commission-selects, .settings-select) [data-slot='select-content'] { width: var(--anchor-width, 16rem); }
+[data-glass-popup] [role='menu'] { max-height: min(70dvh, 520px); overflow-y: auto; }
+[data-glass-popup] [role='menuitem'] { height: auto; padding-block: 10px; white-space: normal; overflow-wrap: anywhere; }
+[data-glass-popup] [data-highlighted] { background: var(--ds-accent-subtle); }
+:is(.night-profile-header, .night-profile-toolbar, .night-profile-metrics, .night-commissions, .events-page, .ios-mobile-tabbar) :is(button, a):focus-visible {
+    outline: 2px solid var(--ds-focus-ring);
+    outline-offset: -2px;
+}
+.night-profile-toolbar button, .night-profile-header button { min-height: 44px; min-width: 44px; }
+.night-profile-toolbar .profile-secondary {
+    padding-inline: 16px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 24px;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+    font-size: .9375rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.night-profile-toolbar .profile-secondary:hover { background: var(--ds-surface-hover); }
+.night-profile-toolbar .profile-secondary:disabled { cursor: wait; opacity: .65; }
+.night-profile-toolbar [data-glass-host]:not(.profile-follow) { color: var(--ds-text-primary); background: var(--ds-surface); border-color: var(--ds-border); }
+.night-profile-metrics > :is(button, span) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; }
+.night-profile-metrics .ios-badge[data-glass-host] { font-variant-numeric: tabular-nums; color: var(--ds-text-primary); font-weight: 600; }
+:is(.night-profile-metrics, .night-commissions) .ios-badge[data-glass-host] > [data-glass-fallback]:last-child { visibility: visible; }
 
 :root {
     --ios-title: 2.125rem;
@@ -27,14 +58,11 @@
 }
 
 .night-commissions {
-    background-image: radial-gradient(ellipse at 80% 0%, var(--ds-accent-subtle), transparent 64%),
-        radial-gradient(ellipse at 0% 17%, var(--ds-bg-2), transparent 62%);
-    background-size: 100% 32rem;
-    background-repeat: no-repeat;
+    grid-template-columns: minmax(0, 1fr);
     font-variant-numeric: tabular-nums;
 }
 
-:is(.ios-glass, .commission-filter-scroll) {
+.ios-glass {
     background-color: color-mix(in srgb, var(--ds-surface) var(--ios-glass-mix), transparent);
     border: 1px solid var(--ios-glass-edge);
     border-radius: var(--ios-card-radius);
@@ -86,6 +114,7 @@
 }
 
 .ios-tabs[data-glass-host] > button {
+    min-width: 44px;
     min-height: 44px;
     border-radius: 9px;
     color: var(--ds-text-primary);
@@ -104,7 +133,7 @@
 .night-commissions .commission-card {
     background: var(--ds-surface);
     border: 1px solid var(--ds-border);
-    border-radius: var(--ios-card-radius);
+    border-radius: 8px;
     min-width: 0;
 }
 
@@ -202,8 +231,8 @@
     font-size: var(--ios-body);
 }
 
-.night-commissions h1 { font-size: var(--ios-title); font-weight: 700; line-height: 1.2; }
-.night-commissions :is(h2, h3) { font-size: var(--ios-subheading); font-weight: 650; line-height: 1.3; }
+.night-commissions h1 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.night-commissions :is(h2, h3) { font-size: 17px; font-weight: 650; line-height: 1.3; }
 .commission-page-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
 .commission-page-header p { margin-top: 6px; color: var(--ds-text-secondary); }
 .commission-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -229,6 +258,16 @@
 .commission-button:disabled { opacity: .55; cursor: default; }
 .commission-button.commission-primary { color: var(--ds-on-accent); background: var(--ds-accent-solid); border-color: var(--ds-accent-solid); }
 .commission-button.commission-primary:hover { background: var(--ds-accent-hover); }
+.night-commissions .commission-publish { min-width: 150px; padding-block: 0; gap: 0; height: 44px; }
+.commission-publish [data-glass-drop] { height: 100%; }
+.night-commissions .commission-search { width: 100%; overflow-x: clip; overflow-clip-margin: 8px; }
+.commission-search [data-glass-host] { color: var(--ds-text-primary); background: var(--ds-surface); border-color: var(--ds-border); }
+.commission-search:focus-within [data-glass-host] { outline: 2px solid var(--ds-focus-ring); }
+.commission-selects > div { width: 100%; min-width: 0; }
+.commission-selects :is(button, [data-slot='select-label']), .commission-budget-slider label { color: var(--ds-text-primary); }
+.commission-selects button { min-height: 44px; border-radius: 8px; background: var(--ds-bg-1); border-color: var(--ds-border); padding-inline: 12px; }
+.commission-budget-slider { overflow: clip; padding: 4px 8px; }
+.commission-budget-slider > :first-child { max-width: none; }
 .commission-link {
     display: inline-flex;
     align-items: center;
@@ -247,7 +286,7 @@
     gap: 8px;
     overscroll-behavior-inline: contain;
 }
-.commission-filter-scroll { padding: 6px; }
+.commission-filter-scroll { padding: 0; background: none; border: 0; border-radius: 0; backdrop-filter: none; }
 .commission-filter-scroll > *, .commission-drawer-segments > * { flex: none; }
 .commission-filter-trigger { background: var(--ds-accent-subtle); color: var(--ds-accent); white-space: nowrap; }
 .commission-filter-count { padding-inline: 5px; border-radius: 999px; background: var(--ds-surface); }
@@ -280,10 +319,7 @@
 .commission-label { color: var(--ds-text-secondary); font-size: var(--ios-label); }
 .commission-budget { color: var(--ds-accent); font-size: var(--ios-subheading); font-weight: 650; }
 .commission-brief { border-top: 1px solid var(--ds-border); padding-top: 16px; }
-.night-commissions .commission-card.commission-quote {
-    background: color-mix(in srgb, var(--ds-surface) 78%, var(--ds-accent-subtle));
-    border-color: var(--ios-glass-edge);
-}
+.commission-card-header :is(h2, h3) a { display: inline-flex; align-items: center; min-height: 44px; }
 .commission-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--ds-border); }
 .commission-card > .commission-button { justify-self: start; }
 .commission-delivery { padding: 12px; border-radius: var(--ios-control-radius); background: var(--ds-bg-2); }
@@ -297,7 +333,7 @@
 .commission-timeline time { font-size: var(--ios-caption); color: var(--ds-text-secondary); }
 
 .commission-form label { display: grid; min-width: 0; gap: 4px; color: var(--ds-text-secondary); font-size: var(--ios-label); font-weight: 550; }
-.commission-form :is(input, select, textarea) {
+.commission-form :is(input:not([type='range'], [type='hidden'], [role='slider']), select, textarea) {
     width: 100%;
     min-width: 0;
     min-height: 44px;
@@ -305,7 +341,7 @@
     border: 1px solid var(--ds-border);
     border-radius: var(--ios-control-radius);
     color: var(--ds-text-primary);
-    background-color: var(--ds-bg-1);
+    background-color: var(--ds-surface);
     font: inherit;
     font-weight: 400;
     color-scheme: inherit;
@@ -330,10 +366,7 @@
     overflow: auto !important;
     overscroll-behavior: contain;
     color: var(--ds-text-primary);
-    background-color: color-mix(in srgb, var(--ds-surface) 96%, transparent);
-    border: 1px solid var(--ios-glass-edge);
-    border-radius: 24px 24px 0 0;
-    backdrop-filter: blur(14px) saturate(1.15);
+    border-radius: 16px 16px 0 0;
 }
 .ios-filter-drawer { max-width: 100%; color: var(--ds-text-primary); }
 .ios-filter-drawer :is(input, select, button):focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
@@ -380,7 +413,7 @@
         right: auto !important;
         width: min(600px, calc(100vw - 48px));
         margin: 0 !important;
-        border-radius: 24px;
+        border-radius: 16px;
         transform: translate(-50%, -50%);
     }
     .ios-filter-drawer { max-height: calc(100dvh - 14rem); }

@@ -1,9 +1,10 @@
 <template>
-    <div class="relative overflow-hidden cursor-pointer aspect-[5/2] bg-fill-fv mb-4">
-        <img width="750" height="300" loading="lazy" decoding="async" class="size-full object-cover" v-bind:src="profileData.cover_url" :alt="profileData.name">
-    </div>
+    <button type="button" class="block w-full relative overflow-hidden cursor-pointer aspect-[5/2] bg-fill-fv mb-4"
+        :aria-label="$t('pages.view_cover')" @click="lightbox(profileData.cover_url)">
+        <img width="750" height="300" loading="lazy" decoding="async" class="size-full object-cover" :src="profileData.cover_url" alt="">
+    </button>
 	<div class="flex items-center gap-3 px-4">
-		<button type="button" :aria-label="$t('pages.view_avatar')" v-on:click="lightboxAvatar" class="cursor-pointer">
+		<button type="button" :aria-label="$t('pages.view_avatar')" @click="lightbox(profileData.avatar_url)" class="cursor-pointer">
 			<AvatarLarge v-bind:avatarSrc="profileData.avatar_url"></AvatarLarge>
 		</button>
 
@@ -33,10 +34,10 @@
 
 			return {
 				profileData: profileData,
-				lightboxAvatar: function() {
+				lightbox: function(image) {
 					lightboxStore.add({
 						albumName: `${profileData.value.name} ${profileData.value.caption}`,
-						images: [profileData.value.avatar_url]
+						images: [image]
 					});
 				}
 			}

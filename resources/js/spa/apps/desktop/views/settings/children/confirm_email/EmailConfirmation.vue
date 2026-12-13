@@ -37,7 +37,7 @@
 
 <script>
     import { settingsFeedback } from '@/kernel/vue/components/settings/settings-feedback.js';
-    import { defineComponent, onMounted, reactive } from 'vue';
+    import { defineComponent, onMounted, onUnmounted, reactive } from 'vue';
     import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
     import { useRouter } from 'vue-router';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -49,6 +49,7 @@
     export default defineComponent({
         setup: function() {
             var timerInterval = null;
+            onUnmounted(() => clearInterval(timerInterval));
             const authStore = useAuthStore();
             const router = useRouter();
             const formData = reactive({
@@ -134,11 +135,9 @@
                                 name: 'settings_email'
                             });
                         }).catch((error) => {
-                            if(error.response) {
-                                settingsFeedback.error(error.response.data.message);
-
-                                state.isSubmitting = false;
-                            }
+                            settingsFeedback.error(error.response?.data?.message);
+                        }).finally(() => {
+                            state.isSubmitting = false;
                         });
                     }
                 }

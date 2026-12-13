@@ -32,8 +32,8 @@
 			</article>
 		</section>
 
-		<div v-if="profileData.meta.permissions.can_follow" class="px-4 py-3">
-			<ProfileActions></ProfileActions>
+		<div v-if="profileData.meta.permissions.can_follow || profileData.meta.permissions.can_message" class="px-4 py-3">
+			<ProfileActions :key="profileData.id" />
 		</div>
 
 		<div v-if="! state.isLoading" class="block sticky top-0 bg-bg-pr z-20">

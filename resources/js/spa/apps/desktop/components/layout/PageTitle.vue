@@ -1,10 +1,9 @@
 <template>
     <div class="flex gap-2 items-center leading-none">
-        <div class="shrink-0 cursor-pointer" v-if="hasBack">
-            <span v-on:click="goBack" class="text-lab-pr">
-                <SvgIcon name="arrow-left" classes="size-icon-normal"></SvgIcon>
-            </span>
-        </div>
+        <button v-if="hasBack" type="button" class="shrink-0 cursor-pointer grid place-items-center size-11 text-lab-pr"
+            :aria-label="$t('pages.back')" @click="goBack">
+            <SvgIcon name="arrow-left" classes="size-icon-normal" aria-hidden="true" />
+        </button>
         <div class="flex-1">
             <h1 class="text-title-3 2xl:text-title-2 font-bold text-lab-pr2 leading-tight">
                 {{ titleText }}
@@ -14,7 +13,7 @@
 </template>
 
 <script>
-    import { defineComponent, ref } from 'vue';
+    import { defineComponent } from 'vue';
     import { useRouter } from 'vue-router';
 
     export default defineComponent({
@@ -49,6 +48,9 @@
                     if(props.navigateBack) {
                         if(props.backHome) {
                             router.push({ name: 'home_index' });
+                        }
+                        else if (!window.history.state?.back && router.currentRoute.value.meta.sectionName === 'settings') {
+                            router.push({ name: 'settings_index' });
                         }
                         else {
                             router.go(-props.backStep);

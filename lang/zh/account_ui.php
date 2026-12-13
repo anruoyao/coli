@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'signed_in' => '登录成功',
+    'password_reset' => '密码已重置',
     'story_title' => '为热爱而创作',
     'story_description' => '发现同好、分享你的作品，也可以把下一个创意交给喜欢的创作者。',
     'show_password' => '显示密码',

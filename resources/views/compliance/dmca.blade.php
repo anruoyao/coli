@@ -51,7 +51,8 @@
                     </label>
                     @error('good_faith')<p class="account-error" id="dmca-good-faith-error" role="alert">{{ $message }}</p>@enderror
                 </div>
-                <div data-account-slide data-label="{{ __('account_ui.dmca_slide') }}" data-pending="{{ __('account_ui.dmca_pending') }}"></div>
+                <div data-account-slide data-label="{{ __('account_ui.dmca_slide') }}" data-pending="{{ __('account_ui.dmca_pending') }}"
+                    data-error="{{ __('account_ui.dmca_errors') }}"></div>
                 <details class="account-submit-options">
                     <summary>{{ __('account_ui.dmca_confirm') }}</summary>
                     <button class="account-button account-button-primary" type="submit" data-confirm-button>{{ __('compliance.submit_complaint') }}</button>

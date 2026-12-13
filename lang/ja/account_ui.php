@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'signed_in' => 'ログインしました',
+    'password_reset' => 'パスワードを再設定しました',
     'story_title' => '好きなものを、かたちに',
     'story_description' => '仲間を見つけ、作品を共有し、好きなクリエイターに制作を依頼できます。',
     'show_password' => 'パスワードを表示',

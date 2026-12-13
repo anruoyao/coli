@@ -6,5 +6,5 @@ defineProps({ status: { type: String, required: true } });
 </script>
 
 <template>
-    <GlassBadge :text="statusLabel(status)" class="ios-badge" :class="`ios-badge--${statusTone(status) || 'neutral'}`" />
+    <GlassBadge :text="statusLabel(status)" :speed="0" class="ios-badge" :class="`ios-badge--${statusTone(status) || 'neutral'}`" />
 </template>

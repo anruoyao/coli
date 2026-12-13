@@ -4,7 +4,7 @@
 @section('bodyClass', 'account-page-age')
 
 @section('content')
-    <div class="account-age-fallback account-glass" data-age-fallback>
+    <div class="account-age-fallback" data-age-fallback>
         <x-account.heading :title="__('compliance.age_title')" :description="__('compliance.age_description')" />
         <form class="account-form" method="POST" action="{{ route('age-gate.confirm') }}">
             @csrf

@@ -1,21 +1,15 @@
 <template>
 	<div class="night-profile-metrics flex flex-wrap gap-4">
 		<button type="button" v-if="profileData.followers_count" v-on:click="openFollowers" class="cursor-pointer text-lab-sc text-par-n">
-			<span class="text-lab-pr2 font-mono">
-				{{ profileData.followers_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.followers_count.formatted)" :speed="0" />
 			{{ $t('labels.followers_count', profileData.followers_count.raw) }}
 		</button>
 		<button type="button" v-if="profileData.following_count" v-on:click="openFollowings" class="cursor-pointer text-lab-sc text-par-n">
-			<span class="text-lab-pr2 font-mono">
-				{{ profileData.following_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.following_count.formatted)" :speed="0" />
 			{{ $t('labels.following_count', profileData.following_count.raw) }}
 		</button>
 		<span v-if="profileData.publications_count" class="text-lab-sc text-par-n">
-			<span class="text-lab-pr2 font-mono">
-				{{ profileData.publications_count.formatted }}
-			</span>
+			<GlassBadge class="ios-badge" :text="String(profileData.publications_count.formatted)" :speed="0" />
 			{{ $t('labels.posts_count', profileData.publications_count.raw) }}
 		</span>
 	</div>
@@ -29,6 +23,7 @@
 
 <script>
 	import { defineComponent, reactive, inject } from 'vue';
+	import { GlassBadge } from '@thegw/liquidglass-vue';
 	import ProfileFollowersModal from '@D/views/profile/parts/modals/ProfileFollowersModal.vue';
 	import ProfileFollowingsModal from '@D/views/profile/parts/modals/ProfileFollowingsModal.vue';
 	import { useAuthGate } from '@D/core/composables/useAuthGate.js';
@@ -55,6 +50,7 @@
 			}
 		},
 		components: {
+			GlassBadge,
 			ProfileFollowersModal: ProfileFollowersModal,
 			ProfileFollowingsModal: ProfileFollowingsModal
 		}
