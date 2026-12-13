@@ -25,7 +25,7 @@ load();
         <div v-else-if="error" class="night-feedback night-feedback--error" role="alert"><span>{{ $t('tag.error') }}</span> <DsButton size="sm" variant="ghost" @click="load">{{ $t('tag.retry') }}</DsButton></div>
         <div v-else class="night-tag-cloud">
             <RouterLink v-for="tag in tags" :key="tag.id" :to="{ name: 'tag_show', params: { slug: tag.slug } }" class="night-tag-chip" :class="{ 'night-tag-chip--featured': tag.is_featured }" :title="$t('tag.recent', { count: tag.recent_posts_count })">
-                #{{ tag.name }} <small>{{ tag.posts_count }}</small>
+                <span>#{{ tag.name }}</span><small>{{ tag.posts_count }}</small>
             </RouterLink>
             <span v-if="!tags.length" class="text-par-s text-lab-sc">{{ $t('tag.empty') }}</span>
         </div>

@@ -5,6 +5,7 @@ const useAuthStore = defineStore('mobile_auth_store', {
     state: function() {
 		return {
             user: null,
+            initialized: false,
             // 访客能力矩阵（由 guest bootstrap 下发；null 表示尚未初始化）
             guestCapabilities: null,
             guestVisibleNav: [],
@@ -15,6 +16,9 @@ const useAuthStore = defineStore('mobile_auth_store', {
         authCheck: function() {
             return this.user !== null;
         },
+        isInitialized: function() {
+            return this.initialized;
+        },
         userData: function(state) {
             return this.user;
         },
@@ -24,6 +28,12 @@ const useAuthStore = defineStore('mobile_auth_store', {
         },
     },
     actions: {
+        beginInitialization: function() {
+            this.initialized = false;
+        },
+        finishInitialization: function() {
+            this.initialized = true;
+        },
         setUser: function(userData) {
            this.user = userData;
         },

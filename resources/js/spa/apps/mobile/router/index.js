@@ -465,11 +465,11 @@ const GUEST_ALLOWED_ROUTES = new Set([
 ]);
 
 Router.beforeEach(async (to) => {
-	if (appBootPromise) {
+	const authStore = useAuthStore();
+
+	if (!authStore.isInitialized && appBootPromise) {
 		await appBootPromise;
 	}
-
-	const authStore = useAuthStore();
 
     if (window.BackendEmbeds?.public_events_only && authStore.isGuest && !to.meta.publicEvent) {
         window.location.assign(to.fullPath);

@@ -1,5 +1,6 @@
-import '@thegw/liquidglass-vue/style.css';
 import '../../../../../css/design/ios.css';
+import { installGlassToaster } from '@/kernel/services/liquid-glass/toast.js';
+import { liquidGlassDirective } from '@/kernel/services/liquid-glass/islands.js';
 import { initializeTheme } from '@/kernel/services/theme/index.js';
 import '@M/bootstrap/initialization/index.js';
 
@@ -20,8 +21,10 @@ import globalHelpers from '@M/core/global/global.helpers.js';
 import LanguageMessages from '@/lang/index.js';
 
 initializeTheme();
+installGlassToaster();
 
 const Application = createApp(ColibriPlusMobile);
+Application.directive('glass', liquidGlassDirective);
 
 Application.directive('outside-click', outsideClickDirective);
 Application.directive('longpress', longPressDirective);

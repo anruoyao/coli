@@ -1,33 +1,66 @@
 <script setup>
-import { nextTick, ref } from 'vue';
-import { MenuTrigger } from '@ui-sdk/vue/menu';
-import { GlassMenu, GlassMenuContent, GlassMenuItem } from '@thegw/liquidglass-vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { createElement } from 'react';
+import {
+    GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuTrigger,
+} from '@glass/glass-menu.tsx';
+import { mountGlassTree } from '@/kernel/services/liquid-glass/islands.js';
 
-defineProps({ label: String, icon: String, items: Array });
-defineEmits(['select']);
-const open = ref(false);
+const props = defineProps({ label: String, icon: String, items: Array });
+const emit = defineEmits(['select']);
+const host = ref(null);
 const trigger = ref(null);
-function close() {
-    open.value = false;
-    nextTick(() => {
-        if (document.activeElement === document.body) trigger.value?.focus({ preventScroll: true });
-    });
+const open = ref(false);
+let island;
+
+function renderMenu() {
+    const icon = createElement('svg', {
+        viewBox: '0 0 24 24', width: 20, height: 20, fill: 'currentColor', 'aria-hidden': true,
+    }, props.icon === 'circle-dots'
+        ? createElement('circle', { cx: 12, cy: 12, r: 10, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7 }) : null,
+    ...[7, 12, 17].map(cx => createElement('circle', { key: cx, cx, cy: 12, r: 1.5 })));
+
+    return createElement(GlassMenu, {
+        tempo: 'quick',
+        open: true,
+        onOpenChange: value => { if (!value) open.value = false; },
+    },
+        createElement(GlassMenuTrigger, {
+            className: 'ios-icon-button action-menu-trigger',
+            'aria-label': props.label,
+        }, icon),
+        createElement(GlassMenuContent, { align: 'end', 'aria-label': props.label },
+            ...(props.items || []).map(item => createElement(GlassMenuItem, {
+                key: item.value,
+                disabled: item.disabled,
+                destructive: item.destructive || undefined,
+                onSelect: () => emit('select', item.value),
+            }, item.label))));
 }
+
+async function mountMenu() {
+    await nextTick();
+    if (open.value && host.value) island = mountGlassTree(host.value, renderMenu);
+}
+
+watch(open, (visible) => {
+    if (visible) {
+        mountMenu();
+    } else {
+        island?.unmount();
+        island = null;
+        nextTick(() => trigger.value?.focus({ preventScroll: true }));
+    }
+});
+
+watch(() => [props.label, props.icon, props.items], () => island?.update(renderMenu), { deep: true });
+onBeforeUnmount(() => island?.unmount());
 </script>
 
 <template>
-    <GlassMenu v-if="open" :open="true" mode="dropdown" tempo="quick"
-        @update:open="!$event && close()" @action="$emit('select', $event)">
-        <MenuTrigger class="ios-icon-button" :aria-label="label"><SvgIcon :name="icon" classes="size-5" /></MenuTrigger>
-        <Teleport to="body">
-            <GlassMenuContent align="end" :aria-label="label">
-                <GlassMenuItem v-for="item in items" :key="item.value" :value="item.value" :disabled="item.disabled"
-                    :data-destructive="item.destructive || undefined">{{ item.label }}</GlassMenuItem>
-            </GlassMenuContent>
-        </Teleport>
-    </GlassMenu>
-    <button v-else ref="trigger" type="button" class="ios-icon-button" :aria-label="label" aria-haspopup="menu" aria-expanded="false"
-        @click="open = true" @keydown.down.prevent="open = true">
-        <SvgIcon :name="icon" classes="size-5" />
+    <button v-if="!open" ref="trigger" type="button" class="ios-icon-button action-menu-trigger"
+        :aria-label="label" aria-haspopup="menu" :aria-expanded="false" @click="open = true" @keydown.down.prevent="open = true">
+        <SvgIcon :name="icon || 'dots-horizontal'" type="line" classes="size-5" />
     </button>
+    <div v-else ref="host" class="contents"></div>
 </template>

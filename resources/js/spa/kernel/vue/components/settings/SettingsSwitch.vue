@@ -1,25 +1,32 @@
 <script setup>
-import { useId } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Switch } from '@glass/controls/Switch.tsx';
+import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 
 const model = defineModel({ type: Boolean, default: false });
-defineProps({ title: String, description: String, disabled: Boolean });
-const id = useId();
+const props = defineProps({ title: String, description: String, disabled: Boolean });
+const host = ref(null);
+let island;
+
+function sync() {
+    const config = {
+        checked: model.value,
+        onChange: value => { model.value = value; },
+        label: props.title,
+        description: props.description,
+        labelSide: 'left',
+        disabled: props.disabled,
+        color: getComputedStyle(host.value).getPropertyValue('--ds-accent-solid').trim() || '#1766cf',
+        lensScale: 1.2,
+    };
+    if (island) island.update(config);
+    else island = mountGlassIsland(host.value, Switch, config);
+}
+onMounted(sync);
+watch(() => [model.value, props.title, props.description, props.disabled], sync, { flush: 'post' });
+onBeforeUnmount(() => island?.unmount());
 </script>
 
 <template>
-    <div class="settings-switch">
-        <label :for="id"><span>{{ title }}</span><span v-if="description">{{ description }}</span></label>
-        <button :id="id" type="button" role="switch" :aria-checked="model" :disabled="disabled" @click="model = !model" />
-    </div>
+    <div ref="host" class="settings-switch glass-switch"></div>
 </template>
-
-<style scoped>
-.settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
-button { flex: none; width: 44px; height: 44px; position: relative; }
-button::before, button::after { content: ''; position: absolute; border-radius: 20px; }
-button::before { inset: 9px 0; background: var(--ds-text-secondary); }
-button::after { inset: 12px auto auto 3px; width: 20px; height: 20px; background: white; }
-button[aria-checked=true]::before { background: var(--ds-accent-solid); }
-button[aria-checked=true]::after { left: 21px; }
-button:disabled { opacity: .65; }
-</style>

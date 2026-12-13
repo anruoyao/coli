@@ -1,11 +1,9 @@
 <template>
 	<ActionSheet v-on:close="$emit('close')" v-bind:isMuted="true">
 		<div v-on:click.stop="$emit('close')">
-			<!-- 访客：仅登录 / 注册 -->
 			<template v-if="authStore.isGuest">
 				<div class="mb-4">
 					<ActionSheetGroup>
-						<ActionSheetItem v-bind:notLast="true" v-on:click="goLogin" iconName="log-in-02" v-bind:textLabel="$t('buttons.login')"></ActionSheetItem>
 						<ActionSheetItem v-on:click="goSignup" iconName="user-plus-01" v-bind:textLabel="$t('buttons.signup')"></ActionSheetItem>
 					</ActionSheetGroup>
 				</div>
@@ -60,9 +58,6 @@
 				currentYear: new Date().getFullYear(),
 				logoutUser: () => {
 					colibriEventBus.emit('auth:logout');
-				},
-				goLogin: () => {
-					window.location.href = '/auth/login';
 				},
 				goSignup: () => {
 					window.location.href = '/auth/signup';

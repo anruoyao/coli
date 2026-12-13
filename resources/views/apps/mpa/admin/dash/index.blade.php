@@ -7,7 +7,7 @@
 @section('pageContent')
     <x-admin.title :titleText="__('admin/dashboard.title')" :plain="true" />
 
-    <section class="admin-monitor-hero" data-admin-glass="hero" aria-labelledby="admin-today">
+    <section class="admin-monitor-hero" aria-labelledby="admin-today">
         <div class="admin-monitor-inner">
             <h2 id="admin-today">Today</h2>
             <dl class="admin-monitor-metrics">
@@ -47,7 +47,7 @@
                     </div>
                 @endforeach
             </div>
-            <div data-admin-glass="accordion">
+            <div>
                 <details>
                     <summary class="text-brand-900">Daily totals by date</summary>
                     <x-admin.table label="Daily trends by date">

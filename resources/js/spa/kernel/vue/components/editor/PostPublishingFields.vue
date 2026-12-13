@@ -1,7 +1,8 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlassDateReel } from '@thegw/liquidglass-vue';
+import { GlassDateReel } from '@glass/glass-date-reel.tsx';
+import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 
 const props = defineProps({ postData: { type: Object, required: true }, disabled: Boolean });
 const { locale } = useI18n();
@@ -31,6 +32,35 @@ const scheduleEnabled = computed({
         scheduledAt.value = enabled ? localTime(date) : null;
     }
 });
+const reelHost = ref(null);
+let reelIsland;
+function updateReel() {
+    if (!scheduleEnabled.value) return;
+    const min = localTime(new Date());
+    const pickerProps = {
+        value: scheduledAt.value,
+        mode: 'datetime',
+        hourCycle: 24,
+        intro: false,
+        locale: locale.value,
+        min,
+        disabled: props.disabled,
+        'aria-label': scheduleLabel.value,
+        className: 'ios-editor-date-reel',
+        onValueChange: value => { scheduledAt.value = value; },
+    };
+    if (reelIsland) reelIsland.update(pickerProps);
+    else reelIsland = mountGlassIsland(reelHost.value, GlassDateReel, pickerProps);
+}
+onMounted(updateReel);
+watch(() => [scheduleEnabled.value, scheduledAt.value, props.disabled, locale.value], updateReel, { flush: 'post' });
+watch(scheduleEnabled, enabled => {
+    if (!enabled) {
+        reelIsland?.unmount();
+        reelIsland = null;
+    }
+});
+onBeforeUnmount(() => reelIsland?.unmount());
 </script>
 
 <template>
@@ -40,9 +70,7 @@ const scheduleEnabled = computed({
                 <input type="checkbox" v-model="scheduleEnabled" :disabled="disabled">
                 {{ scheduleLabel }}
             </label>
-            <GlassDateReel v-if="scheduleEnabled" v-model="scheduledAt" mode="datetime" :hour-cycle="24"
-                :intro="false" :locale="locale" :min="localTime(new Date())" :disabled="disabled"
-                :label="scheduleLabel" class="ios-editor-date-reel" />
+            <div v-show="scheduleEnabled" ref="reelHost" class="ios-editor-date-reel-host"></div>
         </div>
         <label class="ios-editor-field">
             {{ zh ? '授权许可' : 'License' }}

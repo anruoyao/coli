@@ -129,7 +129,7 @@
 
 <script>
     import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
-    import { toast } from '@thegw/liquidglass-vue';
+    import { toast } from '@/kernel/services/liquid-glass/toast.js';
     import PostComplianceBadges from '@/kernel/vue/components/posts/PostComplianceBadges.vue';
     import PostMetadataPanel from '@/kernel/vue/components/posts/PostMetadataPanel.vue';
     import AgeLockedPost from '@/kernel/vue/components/posts/AgeLockedPost.vue';

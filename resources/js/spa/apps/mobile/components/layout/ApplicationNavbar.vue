@@ -1,20 +1,24 @@
 <template>
-    <nav class="app-mobile-navbar ios-mobile-tabbar" :class="{ 'ios-mobile-tabbar--standalone': $isStandalone() }">
+    <nav class="app-mobile-navbar ios-mobile-tabbar">
         <ToastNotification />
         <StoryFileUploader v-if="!authStore.isGuest" />
 
-        <div class="mobile-tab-material" aria-hidden="true"></div>
-        <div class="ios-mobile-tabbar__items">
+        <div v-glass="{ live: true, blur: 10, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
+        <div class="ios-mobile-tabbar__items" :class="{ 'ios-mobile-tabbar__items--guest': authStore.isGuest }">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
                 <span>{{ $t('labels.home') }}</span>
             </RouterLink>
-            <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }" :aria-label="$t('labels.explore')">
+            <RouterLink v-if="!authStore.isGuest" :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }">
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
-            <button class="mobile-create" :class="{ 'mobile-create-secondary': ['commissions_index', 'commissions_dashboard'].includes($route.name) }"
-                type="button" :aria-label="$t('editor.new_post')" :title="$t('editor.new_post')" aria-haspopup="dialog" @click="openCreate">
+            <button v-else type="button" class="ios-mobile-tab" @click="requestExplore">
+                <SvgIcon name="hash-02" classes="size-icon-normal" />
+                <span>{{ $t('labels.explore') }}</span>
+            </button>
+            <button v-if="!authStore.isGuest" class="ios-mobile-tab ios-mobile-tab--create"
+                type="button" :aria-label="$t('editor.new_post')" :title="$t('editor.new_post')" aria-haspopup="dialog" @click="state.mainMenu.open">
                 <SvgIcon name="plus" classes="size-icon-normal" />
             </button>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab" :aria-label="$t('labels.search')">
@@ -44,6 +48,7 @@
 
 <script>
 import { defineComponent, computed, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuthStore } from '@M/store/auth/auth.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useMenu } from '@/kernel/vue/composables/menu/index.js';
@@ -60,6 +65,7 @@ import StoryFileUploader from '@M/views/editors/stories/StoryFileUploader.vue';
 export default defineComponent({
     setup() {
         const authStore = useAuthStore();
+        const router = useRouter();
         const inboxStore = useInboxStore();
         const state = reactive({ mainMenu: useMenu() });
 
@@ -81,50 +87,11 @@ export default defineComponent({
             userData: computed(() => authStore.userData),
             state,
             requestGate: () => colibriEventBus.emit('auth-gate:request', {}),
+            requestExplore: () => colibriEventBus.emit('auth-gate:request', { returnTo: router.resolve({ name: 'explore_posts' }).fullPath }),
             openEditor: () => colibriEventBus.emit('post-editor:open', {}),
-            openCreate: () => authStore.isGuest ? colibriEventBus.emit('auth-gate:request', {}) : state.mainMenu.open(),
             createStory: () => colibriEventBus.emit('story:create')
         };
     },
     components: { ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
 });
 </script>
-
-<style scoped>
-#colibriplus-mobile-app .app-mobile-navbar.ios-mobile-tabbar {
-    isolation: isolate;
-    padding: 0 8px env(safe-area-inset-bottom);
-    background: transparent;
-    border: 0;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-.ios-mobile-tabbar > .mobile-tab-material {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    color: var(--ds-text-primary);
-    --glass-card-shadow: none;
-}
-#colibriplus-mobile-app .app-mobile-navbar.ios-mobile-tabbar--standalone { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-.ios-mobile-tabbar__items { min-height: 56px; align-items: center; }
-.ios-mobile-tab > span:last-child { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ios-mobile-tabbar__items > .mobile-create {
-    position: relative;
-    display: grid;
-    place-items: center;
-    justify-self: center;
-    width: 48px;
-    height: 48px;
-    padding: 0 !important;
-    color: var(--ds-on-accent);
-    background: var(--ds-accent-solid) !important;
-    border-radius: 50%;
-}
-.ios-mobile-tabbar__items > .mobile-create-secondary { color: var(--ds-text-primary); background: var(--ds-bg-2) !important; }
-.ios-mobile-tabbar__items > :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
-</style>

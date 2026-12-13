@@ -1,7 +1,7 @@
 @props(['label', 'options' => null, 'value' => '', 'type' => 'text'])
 
 @php($fieldId = $attributes->get('id', 'filter-'.$attributes->get('name')))
-<div class="admin-filter-field" @if($options !== null || in_array($type, ['text', 'search'], true)) data-admin-glass="field" @endif>
+<div class="admin-filter-field">
     <label for="{{ $fieldId }}">{{ $label }}</label>
     @if($options !== null)
         <select id="{{ $fieldId }}" {{ $attributes->except('id')->class('admin-ops-input') }}>

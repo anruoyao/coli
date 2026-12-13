@@ -136,8 +136,6 @@
             const bootWork = appStore.bootstrapApplication();
 
             setAppBootPromise(bootWork.then(() => {
-                return new Promise((resolve) => setTimeout(resolve, 500));
-            }).then(() => {
                 appLoading.value = false;
             }));
 

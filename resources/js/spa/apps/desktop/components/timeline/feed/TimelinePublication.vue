@@ -191,7 +191,7 @@
 <script>
     import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
     import { defineComponent, defineAsyncComponent, reactive, computed, ref, onUnmounted } from 'vue';
-    import { toast } from '@thegw/liquidglass-vue';
+    import { toast } from '@/kernel/services/liquid-glass/toast.js';
     import PostMenu from '@/kernel/vue/components/timeline/PostMenu.vue';
     import { usePostActions } from '@/kernel/vue/components/timeline/usePostActions.js';
     import { useRoute } from 'vue-router';

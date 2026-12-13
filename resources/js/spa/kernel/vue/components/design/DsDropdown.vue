@@ -1,6 +1,7 @@
 <script setup>
 import { Menu, MenuButton, MenuItems, MenuItem } from '@headlessui/vue';
 import DsButton from './DsButton.vue';
+import { liquidGlassDirective as vGlass } from '@/kernel/services/liquid-glass/islands.js';
 
 defineProps({
     label: { type: String, required: true },
@@ -19,8 +20,10 @@ const emit = defineEmits(['select']);
                 <slot name="trigger" :open="open">{{ label }}</slot>
             </DsButton>
         </MenuButton>
-        <MenuItems class="ds-dropdown-menu" :class="{ 'ds-dropdown-menu--end': align === 'end' }">
-            <MenuItem v-for="item in items" :key="item.value" v-slot="{ active }" as="template" :disabled="disabled || item.disabled">
+        <MenuItems as="template" v-if="open">
+            <div v-glass="{ blur: 20, tint: 0.86, pull: false, swell: false }"
+                class="ds-dropdown-menu glass-chrome" :class="{ 'ds-dropdown-menu--end': align === 'end' }">
+                <MenuItem v-for="item in items" :key="item.value" v-slot="{ active }" as="template" :disabled="disabled || item.disabled">
                 <button
                     type="button"
                     class="ds-menu-item"
@@ -30,7 +33,8 @@ const emit = defineEmits(['select']);
                 >
                     <slot name="item" :item="item">{{ item.label }}</slot>
                 </button>
-            </MenuItem>
+                </MenuItem>
+            </div>
         </MenuItems>
     </Menu>
 </template>

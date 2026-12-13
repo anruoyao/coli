@@ -11,9 +11,8 @@
 
         <div v-if="state.mainMenu.status" v-on:click.stop="state.mainMenu.close" v-outside-click="state.mainMenu.close" class="absolute top-full left-6 z-50">
             <DropdownMenu>
-                <!-- 访客：仅登录 / 注册 -->
+                <!-- 登录入口由侧栏底部的访客 CTA 提供，More 菜单保留注册入口。 -->
                 <template v-if="authStore.isGuest">
-                    <a href="/auth/login" class="block"><DropdownMenuItem iconName="log-in-02" :textLabel="$t('buttons.login')" /></a>
                     <a href="/auth/signup" class="block"><DropdownMenuItem iconName="user-plus-01" :textLabel="$t('buttons.signup')" /></a>
                 </template>
 

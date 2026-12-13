@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Dialog, DialogPanel, DialogTitle, DialogDescription } from '@headlessui/vue';
 import DsIconButton from './DsIconButton.vue';
+import { liquidGlassDirective as vGlass } from '@/kernel/services/liquid-glass/islands.js';
 
 const props = defineProps({
     modelValue: Boolean,
@@ -9,7 +10,9 @@ const props = defineProps({
     description: { type: String, default: '' },
     closeLabel: { type: String, default: 'Close dialog' },
     initialFocus: { type: Object, default: null },
-    disabled: Boolean
+    disabled: Boolean,
+    alert: Boolean,
+    hideClose: Boolean,
 });
 const panel = ref(null);
 const emit = defineEmits(['update:modelValue', 'close']);
@@ -21,7 +24,7 @@ function close() {
 </script>
 
 <template>
-    <Dialog :open="modelValue" :initial-focus="initialFocus || panel" class="ds-modal" @close="close">
+    <Dialog :open="modelValue" :role="alert ? 'alertdialog' : 'dialog'" :initial-focus="initialFocus" class="ds-modal" @close="close">
         <div class="ds-modal-backdrop" aria-hidden="true"></div>
         <div class="ds-modal-viewport">
             <DialogPanel as="template">
@@ -31,10 +34,12 @@ function close() {
                             <DialogTitle as="h2" class="ds-h3">{{ title }}</DialogTitle>
                             <DialogDescription v-if="description" class="ds-modal-description">{{ description }}</DialogDescription>
                         </div>
-                        <DsIconButton :label="closeLabel" icon="x" :disabled="disabled" @click="close" />
+                        <DsIconButton v-if="!hideClose" :label="closeLabel" icon="x" variant="secondary" :disabled="disabled" @click="close" />
                     </div>
                     <slot />
-                    <div v-if="$slots.footer" class="ds-modal-footer"><slot name="footer" :close="close" /></div>
+                    <div v-if="$slots.footer" v-glass="{ blur: 16, tint: 0.9, pull: false, swell: false }" class="ds-modal-footer glass-chrome">
+                        <slot name="footer" :close="close" />
+                    </div>
                 </div>
             </DialogPanel>
         </div>

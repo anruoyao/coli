@@ -1,20 +1,5 @@
-@font-face {
-    font-family: "Feed SC";
-    src: local("Noto Sans CJK SC"), local("Noto Sans SC"),
-        url("https://unpkg.com/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2"),
-        url("https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/files/noto-sans-sc-chinese-simplified-400-normal.woff2") format("woff2");
-    font-display: swap;
-    unicode-range: U+2010-2027, U+2030-205E, U+2E80-30FF, U+31C0-31EF, U+3400-9FFF, U+F900-FAFF, U+FE10-FE6F, U+FF00-FFEF;
-}
-
-@font-face {
-    font-family: "Feed Emoji";
-    src: local("Noto Emoji"),
-        url("https://unpkg.com/@fontsource/noto-emoji@5.3.3/files/noto-emoji-emoji-400-normal.woff2") format("woff2"),
-        url("https://cdn.jsdelivr.net/npm/@fontsource/noto-emoji@5.3.3/files/noto-emoji-emoji-400-normal.woff2") format("woff2");
-    font-display: swap;
-    unicode-range: U+200D, U+20E3, U+2190-21FF, U+2300-23FF, U+25A0-27BF, U+2B00-2BFF, U+FE0F, U+1F000-1FAFF, U+E0020-E007F;
-}
+@import "@fontsource/noto-sans-sc/chinese-simplified-400.css";
+@import "@fontsource/noto-emoji/emoji-400.css";
 
 body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-search-page) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Droid Sans Fallback", "PingFang TC", "Noto Sans CJK TC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
@@ -73,9 +58,9 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
     .ios-desktop-sidebar > .flex > :first-child button { pointer-events: auto; }
     .ios-desktop-sidebar > .flex > .flex-1 { min-width: 0; }
     .ios-desktop-sidebar__inner { height: auto; min-height: 100%; padding: 0 16px; }
-    .ios-desktop-sidebar__inner > :first-child { margin: 0 5px; padding-top: env(safe-area-inset-top); min-height: var(--header-offset); display: flex; }
-    .ios-desktop-sidebar__inner > :first-child a { display: grid; place-items: center; min-width: 44px; height: 44px; }
-    .ios-desktop-sidebar__inner > .pl-6 { padding-inline: 0; }
+    .ios-desktop-sidebar__brand { margin: 0 5px; padding-top: env(safe-area-inset-top); min-height: var(--header-offset); display: flex; }
+    .ios-desktop-sidebar__brand a { display: grid; place-items: center; min-width: 44px; height: 44px; }
+    .ios-desktop-sidebar__nav { padding-inline: 0; }
     .ios-desktop-sidebar__bottom { padding: 8px 0; margin-bottom: 0; gap: 4px; grid-template-columns: minmax(0, 1fr); }
     .ios-desktop-sidebar__bottom > .flex { margin: 0; gap: 0 8px; }
     .ios-desktop-sidebar__bottom > div:not(.sidebar-account) a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; margin-right: 0; font-size: 13px; }
@@ -185,7 +170,7 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
     .ios-mobile-header__home, .ios-mobile-header__title { font: 600 20px/24px var(--ds-font-sans); }
     .ios-mobile-header--hidden { transform: none; }
     .ios-mobile-content { padding-bottom: var(--tab-clearance); }
-    .ios-mobile-tabbar { padding: 0 8px env(safe-area-inset-bottom); border-color: var(--ds-border); background: var(--ds-bg-1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .ios-mobile-tabbar { padding: 0 8px env(safe-area-inset-bottom); border-color: var(--ds-border); background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
     .ios-mobile-tab { height: 55px; font-size: 11px; line-height: 14px; }
     .ios-mobile-tab > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ios-mobile-tab:is(.active, .router-link-active) { color: var(--ds-accent); font-weight: 600; }
@@ -204,11 +189,11 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
     @media (max-width: 767px) {
         --nav-width: 64px;
         .ios-desktop-sidebar__inner { padding: 0 6px; }
-        .ios-desktop-sidebar__inner > :first-child { margin: 0; }
+        .ios-desktop-sidebar__brand { margin: 0; }
         .ios-desktop-sidebar__bottom > :not(.ios-sidebar-user-card, .sidebar-account) { display: none; }
         .sidebar-account { flex-direction: column; }
         .ios-sidebar-user-card { padding: 0; justify-content: center; }
-        .ios-desktop-sidebar__inner > .pl-6 { width: 100%; }
+        .ios-desktop-sidebar__nav { width: 100%; padding-inline: 8px; }
         .app-desktop-navigation > .pl-icon-normal { padding: 0; }
         .feed-publish { max-width: 100%; padding-inline: 0; }
         .sidebar-more > button { justify-content: center; padding: 0; }
@@ -230,8 +215,8 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
             backdrop-filter: none;
             overflow: visible;
         }
-        .ios-desktop-sidebar__inner { display: block; padding: 0; }
-        .ios-desktop-sidebar__inner > :first-child { display: none; }
+        .ios-desktop-sidebar__inner { display: block; height: auto; padding: 0; }
+        .ios-desktop-sidebar__brand { display: none; }
         .ios-desktop-sidebar:not(.sidebar-expanded) :is(.app-desktop-navigation, .ios-desktop-sidebar__bottom) { display: none; }
         .compact-navigation { display: block; }
         .sidebar-expanded .ios-desktop-sidebar__inner {
@@ -836,9 +821,14 @@ body [data-glass-toast]:not([data-glass-ready]), [data-theme] body [data-glass-p
 }
 body:has(.night-editor) .feed-publish { visibility: hidden; }
 body:has(.night-editor, [data-glass-popup], [data-glass-toast], .ds-modal, .mobile-sheet, dialog[open]) {
-    :is(.ios-desktop-global-bar, .search-header) [data-slot="command"] > [data-glass-host], #colibriplus-mobile-app .ios-mobile-header {
+    :is(.ios-desktop-global-bar, .search-header) [data-slot="command"] > [data-glass-host] {
         background: var(--ds-bg-2) !important;
         color: var(--ds-text-primary);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    #colibriplus-mobile-app .ios-mobile-header .glass-nav-material:not([data-glass-ready]) {
+        background: var(--ds-bg-2);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }

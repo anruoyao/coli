@@ -134,13 +134,15 @@
 :is(.settings-page, .settings-danger-actions) .settings-button.settings-primary { background: var(--ds-accent-solid); color: var(--ds-on-accent); border-color: var(--ds-accent-solid); }
 :is(.settings-page, .settings-danger-actions) .settings-button.settings-danger { background: var(--ds-danger-solid); color: var(--ds-on-danger); border-color: var(--ds-danger-solid); }
 :is(.settings-page, .settings-danger-actions) .settings-button:disabled { opacity: .7; cursor: default; }
-.settings-page :is(.settings-choices, .settings-select button)[data-glass-host] { background: var(--ds-bg-2) !important; border-color: var(--ds-border) !important; }
-.settings-page [data-glass-accordion-item][data-glass-host] { background: var(--ds-bg-0) !important; border-color: var(--ds-border) !important; }
-.settings-page .settings-button[data-glass-host] { background: var(--ds-surface) !important; }
-.settings-page .settings-button.settings-primary[data-glass-host] { background: var(--ds-accent-solid) !important; }
-.settings-page .settings-button.settings-danger[data-glass-host] { background: var(--ds-danger-solid) !important; }
-.settings-page [data-glass-host]:not([data-glass-toast]) { backdrop-filter: none; box-shadow: none; }
-.settings-page [data-glass-host]:not([data-glass-toast]) > canvas { display: none; }
+.settings-page :is(.settings-choices, .settings-select button)[data-glass-host]:not([data-glass-ready]) {
+    background: var(--ds-bg-2) !important;
+    border-color: var(--ds-border) !important;
+}
+.settings-page .settings-button[data-glass-host]:not([data-glass-ready]) { background: var(--ds-surface) !important; }
+.settings-page .settings-button.settings-primary[data-glass-host]:not([data-glass-ready]) { background: var(--ds-accent-solid) !important; }
+.settings-page .settings-button.settings-danger[data-glass-host]:not([data-glass-ready]) { background: var(--ds-danger-solid) !important; }
+.settings-page [data-glass-host]:not([data-glass-toast]):not([data-glass-ready]) { backdrop-filter: none; box-shadow: none; }
+.settings-page [data-glass-host]:not([data-glass-toast]):not([data-glass-ready]) > canvas { display: none; }
 .settings-content :is(button, [role='button'], [role='radio']) { min-height: 44px; min-width: 44px; }
 .settings-content [role='radio'] > span { display: flex; align-items: center; min-height: 44px; }
 .settings-page-mobile [role='radiogroup'] { gap: 0; }

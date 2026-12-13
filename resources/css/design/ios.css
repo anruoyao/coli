@@ -437,8 +437,23 @@
     border-right: 1px solid var(--ds-border);
 }
 
-.ios-desktop-sidebar__inner { padding-top: 24px; }
-.ios-desktop-sidebar__inner > div:first-child img { max-width: 190px; object-fit: contain; }
+.ios-desktop-sidebar__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: 24px;
+    isolation: isolate;
+}
+.ios-desktop-sidebar__brand img { max-width: 190px; object-fit: contain; }
+.ios-desktop-sidebar__nav { padding-left: 24px; }
+.ios-sidebar-footer__links a,
+.ios-sidebar-footer__credit {
+    color: var(--ds-text-secondary);
+    opacity: 1;
+}
+.ios-sidebar-footer__links a:hover,
+.ios-sidebar-footer__credit a:hover { color: var(--ds-accent); }
 .app-desktop-navigation { gap: 5px !important; padding-right: 16px; }
 .app-desktop-navigation > div > :is(a, button) > div,
 .app-desktop-navigation > div > button {
@@ -488,7 +503,7 @@
     gap: 24px;
     min-height: 76px;
     padding: 12px 28px;
-    background: var(--ds-bg-0);
+    background: transparent;
     border-bottom: 1px solid var(--ds-border);
 }
 .ios-desktop-global-bar__search { width: min(100%, 680px); min-width: 0; }
@@ -517,8 +532,31 @@
 .ios-desktop-rail-section > h2 { margin: 0 0 12px; color: var(--ds-text-primary); font-size: 16px; font-weight: 650; }
 .ios-desktop-rail-section .night-trending-tags { padding: 0; border: 0; background: transparent; }
 .ios-desktop-rail-section .night-trending-tags > h2 { display: block; margin-bottom: 12px; font-size: 16px; font-weight: 650; }
-.ios-desktop-rail-section .night-tag-cloud { display: flex; flex-wrap: wrap; gap: 7px; }
-.ios-desktop-rail-section .night-tag-chip { min-height: 36px; padding: 6px 9px; font-size: 12px; }
+.ios-desktop-rail-section .night-tag-cloud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+}
+.ios-desktop-rail-section .night-tag-cloud .night-tag-chip {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    gap: 8px;
+    padding: 0 10px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.ios-desktop-rail-section .night-tag-chip > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ios-desktop-rail-section .night-tag-chip > small {
+    flex: none;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+}
 .ios-desktop-context-rail .follow-list-item { min-height: 56px; }
 
 .night-home.night-page--desktop { width: min(100%, 720px); margin-inline: auto; }
@@ -591,10 +629,10 @@
 
 #colibriplus-mobile-app .ios-mobile-header {
     padding-top: env(safe-area-inset-top);
-    background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
+    background: transparent;
     border-bottom: 1px solid var(--ios-glass-edge);
-    backdrop-filter: blur(24px) saturate(1.2);
-    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: inset 0 -1px var(--ios-glass-edge), var(--ios-floating-shadow);
     transition: transform 220ms var(--ios-easing);
 }
@@ -611,7 +649,7 @@
     inset: auto 0 0;
     z-index: 50;
     padding: 5px 8px max(5px, env(safe-area-inset-bottom));
-    background: var(--ds-bg-1);
+    background: transparent;
     border-top: 1px solid var(--ds-border);
 }
 .ios-mobile-tabbar--standalone { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -733,9 +771,9 @@
     .ios-desktop-sidebar > .flex { width: 72px; }
     .ios-desktop-sidebar > .flex > :first-child { display: none; }
     .ios-desktop-sidebar__inner { align-items: center; }
-    .ios-desktop-sidebar__inner > div:first-child { margin-inline: 0; }
-    .ios-desktop-sidebar__inner > div:first-child img { width: 40px; height: 40px; object-fit: contain; }
-    .ios-desktop-sidebar__inner > .pl-6 { width: 100%; padding-inline: 8px; }
+    .ios-desktop-sidebar__brand { margin-inline: 0; }
+    .ios-desktop-sidebar__brand img { width: 40px; height: 40px; object-fit: contain; }
+    .ios-desktop-sidebar__nav { width: 100%; padding-inline: 8px; }
     .ios-desktop-sidebar__bottom { padding-inline: 8px; }
     .ios-desktop-sidebar__bottom > .ios-sidebar-user-card { justify-content: center; padding-inline: 4px; }
     .ios-sidebar-user-card__copy,

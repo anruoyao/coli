@@ -1,5 +1,6 @@
 <template>
     <header class="ios-desktop-global-bar" :aria-label="$t('labels.search')">
+        <div v-glass="{ live: true, blur: 10, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
         <div v-if="titleKey" class="feed-heading">
             <h1>{{ $t(titleKey) }}</h1>
             <ScrollTopButton v-if="route.name === 'home_index'" inline />
@@ -21,9 +22,6 @@
             <RouterLink v-if="!authStore.isGuest" class="ios-desktop-avatar" :to="{ name: 'profile_index', params: { id: userData.username } }" :aria-label="$t('labels.my_profile')">
                 <img :src="userData.avatar_url" :alt="userData.username" width="40" height="40" loading="lazy" decoding="async">
             </RouterLink>
-            <button v-else class="ios-desktop-avatar ios-desktop-avatar--guest" type="button" :aria-label="$t('buttons.login')" @click="requestGate">
-                <SvgIcon name="user-01" type="line" classes="size-icon-normal" />
-            </button>
         </div>
     </header>
 </template>

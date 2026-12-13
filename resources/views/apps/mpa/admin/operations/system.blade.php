@@ -6,8 +6,8 @@
         <x-content width="w-full">
             <h2 class="font-bold mb-3">Cache and Redis</h2>
             <dl class="grid grid-cols-2 gap-3">
-                <dt>Cache ({{ config('cache.default') }})</dt><dd><span class="admin-badge" data-tone="{{ $cache ? 'success' : 'danger' }}" data-admin-glass="badge">{{ $cache ? 'Read/write OK' : 'Unavailable' }}</span></dd>
-                <dt>Redis</dt><dd><span class="admin-badge" data-tone="{{ $redis ? 'success' : 'danger' }}" data-admin-glass="badge">{{ $redis ? 'Reachable' : 'Unavailable' }}</span></dd>
+                <dt>Cache ({{ config('cache.default') }})</dt><dd><span class="admin-badge" data-tone="{{ $cache ? 'success' : 'danger' }}">{{ $cache ? 'Read/write OK' : 'Unavailable' }}</span></dd>
+                <dt>Redis</dt><dd><span class="admin-badge" data-tone="{{ $redis ? 'success' : 'danger' }}">{{ $redis ? 'Reachable' : 'Unavailable' }}</span></dd>
             </dl>
         </x-content>
         <x-content width="w-full">

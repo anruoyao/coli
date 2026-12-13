@@ -1,4 +1,4 @@
-import { toast } from '@thegw/liquidglass-vue';
+import { toast } from '@/kernel/services/liquid-glass/toast.js';
 
 const reloadKey = 'colibri-settings-saved';
 

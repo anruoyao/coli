@@ -1,4 +1,4 @@
-import { toast } from '@thegw/liquidglass-vue';
+import { toast } from '@/kernel/services/liquid-glass/toast.js';
 import { colibriSounds } from '@/kernel/services/sounds/index.js';
 
 const toastSuccess = (message = '', duration = 5000) => {

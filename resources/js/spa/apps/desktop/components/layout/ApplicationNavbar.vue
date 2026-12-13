@@ -36,7 +36,7 @@
                     </div>
                 </RouterLink>
             </template>
-            <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
+            <button v-else type="button" v-on:click="requestExplore" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
                 <span class="size-icon-normal shrink-0">
                     <SvgIcon name="hash-02"></SvgIcon>
                 </span>
@@ -115,57 +115,42 @@
             </RouterLink>
         </div>
         
-        <!-- 登录用户：我的资料；访客：登录引导 -->
-        <div class="block">
-            <template v-if="! authStore.isGuest">
-                <RouterLink v-bind:to="{ name: 'profile_index', params: { id: userData.username } }" v-slot="{ isActive }" class="block">
-                    <div  class="flex items-center sidenav-inactive">
-                        <span class="size-icon-normal shrink-0">
-                            <SvgIcon name="user-01" type="line"></SvgIcon>
-                        </span>
-                        <span class="ml-3 text-[19px]">
-                            {{ $t('labels.my_profile') }}
-                        </span>
-                    </div>
-                </RouterLink>
-            </template>
-            <button v-else type="button" v-on:click="requestGate" class="w-full text-left flex items-center sidenav-inactive cursor-pointer">
-                <span class="size-icon-normal shrink-0">
-                    <SvgIcon name="log-in-02" type="line"></SvgIcon>
-                </span>
-                <span class="ml-3 text-[19px]">
-                    {{ $t('buttons.login') }}
-                </span>
-            </button>
-        </div>
         <div class="block pl-icon-normal pr-6">
             <span class="block bg-bord-sc h-px mx-3"></span>
         </div>
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
-        <button v-if="!authStore.isGuest" type="button" class="feed-publish" :aria-label="$t('editor.new_post')" @click="openEditor">
+        <button v-if="!authStore.isGuest" v-glass="{ material: 'tinted' }" type="button" class="feed-publish" :aria-label="$t('editor.new_post')" @click="openEditor">
             <SvgIcon name="plus" classes="size-icon-normal" /><span>{{ $t('editor.new_post') }}</span>
         </button>
     </nav>
-    <nav v-if="$route.name === 'home_index' || $route.matched.some(record => record.name === 'explore_index')" class="compact-navigation ios-mobile-tabbar">
+    <nav class="compact-navigation ios-mobile-tabbar">
+        <div v-glass="{ live: true, blur: 10, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
         <div class="ios-mobile-tabbar__items">
             <RouterLink :to="{ name: 'home_index' }" class="ios-mobile-tab">
                 <SvgIcon name="home-smile" :type="$route.name === 'home_index' ? 'solid' : 'line'" classes="size-icon-normal" />
                 <span>{{ $t('labels.home') }}</span>
             </RouterLink>
-            <RouterLink :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }">
+            <RouterLink v-if="!authStore.isGuest" :to="{ name: 'explore_posts' }" class="ios-mobile-tab" :class="{ active: $route.name === 'explore_people' }">
                 <SvgIcon name="hash-02" classes="size-icon-normal" />
                 <span>{{ $t('labels.explore') }}</span>
             </RouterLink>
-            <button type="button" class="ios-mobile-tab ios-mobile-tab--create" @click="authStore.isGuest ? requestGate() : openEditor()">
-                <span class="ios-mobile-tab__create-icon"><SvgIcon name="plus" classes="size-icon-normal" /></span>
-                <span>{{ $t('editor.new_post') }}</span>
+            <button v-else type="button" class="ios-mobile-tab" @click="requestExplore">
+                <SvgIcon name="hash-02" classes="size-icon-normal" />
+                <span>{{ $t('labels.explore') }}</span>
+            </button>
+            <button v-if="!authStore.isGuest" type="button" class="ios-mobile-tab ios-mobile-tab--create" :aria-label="$t('editor.new_post')" @click="openEditor">
+                <SvgIcon name="plus" classes="size-icon-normal" />
             </button>
             <RouterLink :to="{ name: 'search_index' }" class="ios-mobile-tab">
                 <SvgIcon name="search-lg" classes="size-icon-normal" />
                 <span>{{ $t('labels.search') }}</span>
             </RouterLink>
+            <button v-if="authStore.isGuest" type="button" class="ios-mobile-tab" @click="requestGate">
+                <SvgIcon name="log-in-02" type="line" classes="size-icon-normal" />
+                <span>{{ $t('buttons.login') }}</span>
+            </button>
             <button type="button" class="ios-mobile-tab" :aria-expanded="expanded" @click.stop="$emit('toggle')">
                 <SvgIcon name="dots-horizontal" classes="size-icon-normal" />
                 <span>{{ $t('labels.more') }}</span>
@@ -176,6 +161,7 @@
 
 <script>
     import { defineComponent, computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
+    import { useRouter } from 'vue-router';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
     import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
     import { useInboxStore } from '@D/store/chats/inbox.store.js';
@@ -190,6 +176,7 @@
         emits: ['toggle'],
         setup: function() {
             const authStore = useAuthStore();
+            const router = useRouter();
             const notificationsStore = useNotificationsStore();
             const inboxStore = useInboxStore();
             const notificationsCount = computed(() => {
@@ -243,10 +230,10 @@
             return {
                 authStore: authStore,
                 requestGate: requestGate,
+                requestExplore: () => colibriEventBus.emit('auth-gate:request', { returnTo: router.resolve({ name: 'explore_posts' }).fullPath }),
                 openEditor: () => colibriEventBus.emit('post-editor:open', {}),
                 notificationsCount: notificationsCount,
                 inboxCount: inboxCount,
-                userData: authStore.userData,
                 openNotificationsModal: () => {
                     // 访客：登录引导
                     if (authStore.isGuest) {

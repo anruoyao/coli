@@ -4,8 +4,9 @@
         <div class="flex w-page-offset h-full">
             <ApplicationActionBar></ApplicationActionBar>
             <div class="flex-1 h-full shrink-0">
-                <div class="ios-desktop-sidebar__inner flex flex-col h-full pt-6">
-                    <div class="mb-4 mx-6">
+                <div class="ios-desktop-sidebar__inner">
+                    <div v-glass="{ live: true, blur: 12, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
+                    <div class="ios-desktop-sidebar__brand">
                         <div class="flex items-center gap-2">
                             <div class="block">
                                 <RouterLink v-bind:to="{ name: 'home_index' }">
@@ -14,10 +15,10 @@
                             </div>
                         </div>
                     </div>
-                    <div class="pl-6">
+                    <div class="ios-desktop-sidebar__nav">
                         <ApplicationNavbar :expanded="expanded" @toggle="expanded = !expanded" />
                     </div>
-                    <div class="ios-desktop-sidebar__bottom pl-6 mt-auto mb-4">
+                    <div class="ios-desktop-sidebar__bottom mt-auto mb-4">
                         <SidebarUserCard />
                         <ApplicationFooter></ApplicationFooter>
                     </div>

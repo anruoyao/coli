@@ -73,32 +73,38 @@
 
 <script>
 	import { defineComponent, ref, onMounted, onUnmounted } from 'vue';
+	import { useRoute, useRouter } from 'vue-router';
 
 	import ActionSheet from '@M/components/general/sheets/ActionSheet.vue';
 	import { AxiosAuth } from '@/kernel/services/axios/index.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
-	import { toastError } from '@M/core/services/toasts/index.js';
+	import { appendInternalReturnTo, sanitizeInternalReturnPath } from '@/kernel/services/auth/return-path.js';
 
 	export default defineComponent({
 		setup() {
 			const authStore = useAuthStore();
+			const route = useRoute();
+			const router = useRouter();
 
 			const open = ref(false);
 			const step = ref('gate');
+			const returnTo = ref('/');
 			const login = ref('');
 			const password = ref('');
 			const error = ref('');
 			const submitting = ref(false);
 
-			const openSheet = function() {
-				// 访客触发保护功能：提示需登录并跳转到独立登录页（不再弹内嵌遮罩）。
-				open.value = false;
-				toastError(__t('auth.gate_caption'), 4000);
+			const openSheet = function(payload = {}) {
+				returnTo.value = sanitizeInternalReturnPath(payload?.returnTo)
+					|| sanitizeInternalReturnPath(route.fullPath)
+					|| '/';
 
-				setTimeout(function() {
-					window.location.href = embedder('routes.user_auth_index');
-				}, 350);
+				// Navigate immediately; avoid leaving the guest waiting behind a toast timer.
+				window.location.assign(appendInternalReturnTo(
+					embedder('routes.user_auth_index'),
+					returnTo.value
+				));
 			};
 
 			const close = function() {
@@ -124,6 +130,7 @@
 					authStore.setLoginSucceeded(response.data.data.user);
 
 					open.value = false;
+					await router.push(returnTo.value).catch(() => {});
 
 					// 通知当前视图：已切换登录态，可重新拉取登录数据（无刷新）。
 					colibriEventBus.emit('auth:login-succeeded');

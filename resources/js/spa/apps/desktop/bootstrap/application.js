@@ -1,5 +1,6 @@
-import '@thegw/liquidglass-vue/style.css';
 import '../../../../../css/design/ios.css';
+import { installGlassToaster } from '@/kernel/services/liquid-glass/toast.js';
+import { liquidGlassDirective } from '@/kernel/services/liquid-glass/islands.js';
 import { initializeTheme } from '@/kernel/services/theme/index.js';
 import '@D/bootstrap/initialization/index.js';
 
@@ -18,8 +19,10 @@ import PrimeVue from 'primevue/config';
 import globalProperties from '@/kernel/vue/plugins/global.properties.js';
 
 initializeTheme();
+installGlassToaster();
 
 const Application = createApp(ColibriPlusDesktop);
+Application.directive('glass', liquidGlassDirective);
 
 async function initializeI18n() {
     const messages = await LanguageMessages.messages();

@@ -280,14 +280,14 @@ onBeforeUnmount(() => {
                     :layers="[{ value: 'suggestions', label: $t('pages.search_suggestion'), items: searchItems }]"
                     :label="$t('pages.search')"
                     :placeholder="$t('pages.search_placeholder')"
-                    :empty="$t('pages.search_suggestion')"
+                    :suggest="suggesting"
+                    :filter-locally="false"
                     class="search-glass-control"
-                    :class="{ 'search-collapsed': !suggesting }"
                     @update:model-value="setQuery"
                     @select="term => nextTick(() => useSearchTerm(term))"
                 />
                 <button v-if="draftQuery" type="button" class="search-clear" :aria-label="$i18n.locale.startsWith('zh') ? '清空搜索' : 'Clear search'" @click="clearQuery"><SvgIcon name="x" classes="size-5" /></button>
-                <button type="submit" class="search-submit">{{ $t('labels.search') }}</button>
+                <button v-glass="{ material: 'tinted', pull: false }" type="submit" class="search-submit"><span>{{ $t('labels.search') }}</span></button>
             </form>
         </header>
 

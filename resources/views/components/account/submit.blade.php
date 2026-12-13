@@ -1,6 +1,6 @@
 <fieldset class="account-submit" {{ $attributes }}>
-    <span class="account-button-native">
-        <button type="submit" class="account-button account-button-primary">{{ $slot }}</button>
-    </span>
-    <span data-account-button wire:ignore></span>
+    <button type="submit" class="account-button account-button-primary">
+        <span>{{ $slot }}</span>
+        <span class="account-button-material" data-account-button wire:ignore aria-hidden="true"></span>
+    </button>
 </fieldset>

@@ -1,5 +1,6 @@
 <template>
     <header class="ios-mobile-header sticky top-0 z-50" :class="{ 'ios-mobile-header--hidden': state.hideHeader }">
+        <div v-glass="{ live: true, blur: 8, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
         <div class="ios-mobile-header__row">
             <button
                 v-if="route.name !== 'home_index'"

@@ -1,5 +1,5 @@
 <template>
-	<div class="flex flex-wrap mb-2 leading-5">
+	<div class="ios-sidebar-footer__links flex flex-wrap mb-2 leading-5">
 		<a v-if="$config('features.business_accounts.enabled')" v-bind:href="$getRoute('business_dashboard_index')" class="hover:underline text-cap-s text-lab-sc mr-2">
 			{{ $t('labels.business_account') }}
 		</a>
@@ -29,7 +29,7 @@
 			{{ $t('labels.language') }}
 		</RouterLink>
 	</div>
-	<div class="leading-5">
+	<div class="ios-sidebar-footer__credit leading-5">
 		<span class="text-cap-s text-lab-sc">
 			{{ $config('app.name') }} &copy; {{ currentYear }}
 			<RouterLink v-if="! hideAuthorAttribution" v-bind:to="{ name: 'mtl_index' }">

@@ -45,11 +45,39 @@ body:is(.account-page, :has(.settings-page, .night-commissions, .events-page, .n
 :is([data-glass-host], [data-glass-popup], [data-glass-skip]) canvas,
 canvas[data-glass-skip], [data-glass-highlight], [data-glass-hold] { pointer-events: none !important; }
 
-/* GlassLayer clears the host fill with !important when WebGL is ready. Inline
-   controls keep their opaque fill in both renderers, including during swaps. */
+/* Decoration hosts are empty Vue-owned layers. Give the upstream canvas a real
+   measurement box, isolate its negative-z canvas, and keep controls above it. */
+.glass-nav-material {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    display: block;
+    border-radius: inherit;
+    color: var(--ds-text-primary);
+    pointer-events: none;
+}
+.glass-nav-material:not([data-glass-ready]) {
+    background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
+    -webkit-backdrop-filter: var(--bar-filter, blur(24px) saturate(1.15));
+    backdrop-filter: var(--bar-filter, blur(24px) saturate(1.15));
+}
+:is(.ios-desktop-sidebar__inner, .ios-mobile-tabbar) {
+    position: relative;
+    isolation: isolate;
+}
+.ios-desktop-global-bar,
+.ios-mobile-header { isolation: isolate; }
+:is(.ios-desktop-sidebar__inner, .ios-desktop-global-bar, .ios-mobile-header, .ios-mobile-tabbar)
+    > :not(.glass-nav-material) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Keep an accessible solid fallback only until the upstream canvas is ready.
+   Once ready, let LiquidGlass own the navigation/control material. */
 body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filter-drawer,
-    .ios-desktop-global-bar__search, .search-glass-control) [data-glass-host],
-.events-page .events-primary[data-glass-host] {
+    .ios-desktop-global-bar__search, .search-glass-control) [data-glass-host]:not([data-glass-ready]),
+.events-page .events-primary[data-glass-host]:not([data-glass-ready]) {
     background: var(--control-fill, var(--ds-surface)) !important;
     border-color: var(--ds-border) !important;
     -webkit-backdrop-filter: none;
@@ -57,8 +85,8 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
     box-shadow: none;
 }
 :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filter-drawer,
-    .ios-desktop-global-bar__search, .search-glass-control) [data-glass-host]:not(.ios-tabs) > canvas,
-.events-page .events-primary > canvas { display: none; }
+    .ios-desktop-global-bar__search, .search-glass-control) [data-glass-host]:not([data-glass-ready]):not(.ios-tabs) > canvas,
+.events-page .events-primary[data-glass-host]:not([data-glass-ready]) > canvas { display: none; }
 :is(.night-commissions, .events-filters) .ios-tabs { --control-fill: var(--ds-bg-2); }
 :is(.night-commissions, .night-profile-metrics) .ios-badge[data-glass-host] {
     --control-fill: var(--ios-badge-bg);
@@ -91,25 +119,43 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
+    .ios-desktop-sidebar { background: transparent; }
     .ios-desktop-context-rail { top: 53px; max-height: calc(100dvh - 53px); border-width: 0 0 0 1px; }
     .ios-desktop-global-bar { min-height: 53px; padding-block: 2px; }
     .ios-mobile-header__row { min-height: 52px; padding-inline: 16px; }
+    :is(.ios-desktop-global-bar, .ios-mobile-header) {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .ios-mobile-tabbar {
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
     .ios-mobile-content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
     .ios-mobile-header--hidden:focus-within { transform: none; }
     .ios-desktop-sidebar { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
     .ios-desktop-sidebar__inner { min-height: 100%; height: auto; }
-    .ios-desktop-sidebar__inner > div:first-child a, .ios-desktop-sidebar__bottom a, .ios-desktop-context-rail a {
+    .ios-desktop-sidebar__brand a, .ios-desktop-sidebar__bottom a, .ios-desktop-context-rail a {
         display: inline-flex;
         align-items: center;
         min-width: 44px;
         min-height: 44px;
     }
     :is(.ios-desktop-global-bar, .ios-mobile-header, .night-search-page .search-header) {
-        background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
         border-color: var(--ds-border);
+        box-shadow: inset 0 -1px var(--bar-highlight), 0 6px 12px -6px var(--bar-shadow);
+    }
+    :is(.ios-desktop-global-bar, .ios-mobile-header) .glass-nav-material:not([data-glass-ready]) {
+        background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
         -webkit-backdrop-filter: var(--bar-filter);
         backdrop-filter: var(--bar-filter);
-        box-shadow: inset 0 -1px var(--bar-highlight), 0 6px 12px -6px var(--bar-shadow);
+    }
+    .night-search-page .search-header {
+        background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
+        -webkit-backdrop-filter: var(--bar-filter);
+        backdrop-filter: var(--bar-filter);
     }
     :is(.ios-desktop-global-bar, .ios-mobile-header, .search-header)::after,
     .ios-mobile-tabbar::before {
@@ -129,7 +175,7 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
     .ios-mobile-tab:is(.active, .router-link-active) { color: var(--ds-accent); background: var(--ds-accent-subtle); }
     :is(input, button, a, [tabindex]) { scroll-margin-block: 64px calc(76px + env(safe-area-inset-bottom)); }
 }
-.ios-mobile-tabbar .mobile-tab-material {
+.ios-mobile-tabbar .glass-nav-material:not([data-glass-ready]) {
     background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
     -webkit-backdrop-filter: var(--bar-filter, blur(24px));
     backdrop-filter: var(--bar-filter, blur(24px));
@@ -169,20 +215,23 @@ body:has(.night-commissions, .events-page, .night-profile, .settings-page) [data
 }
 body:has(.night-commissions, .events-page, .night-profile, .settings-page) [data-glass-popup] > canvas { visibility: hidden; }
 body:has([data-glass-popup][data-open], [data-glass-toast], .mobile-sheet, .ios-filter-drawer, .notification-dialog, .popup-background-tr) {
-    :is(.ios-desktop-global-bar, .ios-mobile-header, .ios-mobile-tabbar .mobile-tab-material, .night-search-page .search-header) {
+    :is(.ios-desktop-global-bar, .ios-mobile-header) .glass-nav-material:not([data-glass-ready]),
+    .ios-mobile-tabbar .glass-nav-material:not([data-glass-ready]) {
         background: var(--ds-bg-1) !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }
-    .mobile-tab-material > canvas { display: none; }
+    :is(.ios-desktop-global-bar, .ios-mobile-header, .ios-mobile-tabbar)
+        .glass-nav-material:not([data-glass-ready]) > canvas { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce), (update: slow) {
-    .ios-mobile-tabbar .mobile-tab-material {
+    .ios-mobile-tabbar .glass-nav-material:not([data-glass-ready]) {
         background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent) !important;
         -webkit-backdrop-filter: var(--bar-filter, blur(24px)) !important;
         backdrop-filter: var(--bar-filter, blur(24px)) !important;
     }
-    .mobile-tab-material > canvas, :is(.night-commissions, .events-page) .ios-tabs > canvas { display: none; }
+    .ios-mobile-tabbar .glass-nav-material:not([data-glass-ready]) > canvas,
+    :is(.night-commissions, .events-page) .ios-tabs > canvas { display: none; }
     :is(.night-commissions, .events-page) [data-glass-highlight] { opacity: 1; }
 }

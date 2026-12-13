@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
+import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import tailwindcss from "@tailwindcss/vite";
 
@@ -16,6 +17,7 @@ export default defineConfig({
                 }
             }
         }),
+        react(),
         laravel({
             input: [
                 'resources/js/spa/apps/desktop/bootstrap/application.js',
@@ -64,6 +66,7 @@ export default defineConfig({
             '@': '/resources/js/spa',
             '@D': '/resources/js/spa/apps/desktop',
             '@M': '/resources/js/spa/apps/mobile',
+            '@glass': '/resources/js/vendor/liquid-glass',
         }
     },
     server: {

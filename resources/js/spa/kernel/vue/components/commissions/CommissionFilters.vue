@@ -1,6 +1,9 @@
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue';
-import { GlassDialog } from '@thegw/liquidglass-vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue';
+import { RangeSlider } from '@glass/controls/RangeSlider.tsx';
+import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
+import DsModal from '../design/DsModal.vue';
+import DsButton from '../design/DsButton.vue';
 import SolidSelect from '../design/SolidSelect.vue';
 import SolidTabs from '../design/SolidTabs.vue';
 import { budgetOptions, categoryOptions, currencyOptions, deadlineOptions, defaultFilters, queryFilters, sortOptions } from './presentation.js';
@@ -8,6 +11,8 @@ import { budgetOptions, categoryOptions, currencyOptions, deadlineOptions, defau
 const filters = defineModel({ type: Object, required: true });
 const open = ref(false);
 const trigger = ref(null);
+const sliderHost = ref(null);
+const formId = `commission-filters-${useId()}`;
 const draft = reactive({ ...defaultFilters });
 const draftError = ref('');
 const groups = [
@@ -16,10 +21,26 @@ const groups = [
     { key: 'sort', label: '排序', options: sortOptions },
 ];
 const budgetStep = computed({
-    get: () => budgetOptions.findIndex(option => option.value === draft.budget),
+    get: () => Math.max(0, budgetOptions.findIndex(option => option.value === draft.budget)),
     set: index => Object.assign(draft, { budget: budgetOptions[index].value, min: '', max: '' }),
 });
 const budgetText = computed(() => draft.min !== '' || draft.max !== '' ? '自定预算' : budgetOptions[budgetStep.value].label);
+let slider;
+watch([sliderHost, budgetStep, budgetText], ([host]) => {
+    if (!host) {
+        slider?.unmount();
+        slider = null;
+        return;
+    }
+    const config = {
+        value: budgetStep.value, max: budgetOptions.length - 1,
+        label: `预算 · ${budgetText.value}`, showValue: false, size: 'lg',
+        onChange: value => { budgetStep.value = value; },
+    };
+    if (slider) slider.update(config);
+    else slider = mountGlassIsland(host, RangeSlider, config);
+}, { flush: 'post' });
+onBeforeUnmount(() => slider?.unmount());
 const params = computed(() => queryFilters(filters.value));
 const count = computed(() => Number(!!params.value.listed_budget) + Number(!!filters.value.deadline)
     + Number(filters.value.sort !== 'latest') + Number(!!filters.value.currency));
@@ -60,9 +81,9 @@ function apply() {
 <template>
     <section class="commission-filter" aria-label="筛选委托需求">
         <div class="commission-filter-scroll">
-            <button ref="trigger" type="button" class="commission-button commission-filter-trigger" aria-haspopup="dialog" @click="openDrawer">
+            <button v-glass="{ material: 'tinted', pull: false }" ref="trigger" type="button" class="commission-button commission-filter-trigger" aria-haspopup="dialog" @click="openDrawer">
                 <SvgIcon name="filter-lines" classes="size-4 shrink-0" />
-                高级筛选<span v-if="count" class="commission-filter-count">{{ count }}</span>
+                <span>高级筛选</span><span v-if="count" class="commission-filter-count">{{ count }}</span>
             </button>
             <SolidTabs :model-value="filters.category" :options="categoryOptions" label="委托类型"
                 class="ios-tabs commission-category-tabs"
@@ -71,18 +92,14 @@ function apply() {
         <p v-if="summary" class="commission-caption" aria-live="polite">{{ summary }}</p>
     </section>
 
-    <GlassDialog v-if="open" :model-value="open" title="高级筛选" :dim=".5" :blur="0"
-        :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
-        @update:model-value="$event ? openDrawer() : closeDrawer()">
-        <form class="ios-filter-drawer commission-form" @submit.prevent="apply">
+    <DsModal :model-value="open" title="高级筛选" close-label="关闭筛选" @close="closeDrawer">
+        <form :id="formId" class="ios-filter-drawer commission-form" @submit.prevent="apply">
             <div class="commission-two-columns commission-selects">
                 <SolidSelect v-model="draft.deadline" label="交付期限" :options="deadlineOptions" />
                 <SolidSelect v-model="draft.sort" label="排序" :options="sortOptions" />
             </div>
             <div class="commission-budget-slider">
-                <label>预算 · {{ budgetText }}
-                    <input v-model.number="budgetStep" type="range" min="0" :max="budgetOptions.length - 1" :aria-valuetext="budgetText">
-                </label>
+                <div ref="sliderHost" class="glass-range"></div>
                 <div class="commission-caption flex justify-between" aria-hidden="true">
                     <span>{{ budgetOptions[0].label }}</span><span>{{ budgetOptions.at(-1).label }}</span>
                 </div>
@@ -99,12 +116,11 @@ function apply() {
                 </div>
             </fieldset>
             <p v-if="draftError" class="commission-form-error" role="alert">{{ draftError }}</p>
-            <div class="commission-actions">
-                <button type="button" class="commission-button" @click="Object.assign(draft, { ...defaultFilters, category: draft.category }); draftError = ''">重置</button>
-                <button type="button" class="commission-button" @click="closeDrawer">取消</button>
-                <button type="submit" class="commission-button commission-primary">应用筛选</button>
-            </div>
         </form>
-        <template #actions><span hidden></span></template>
-    </GlassDialog>
+        <template #footer>
+            <DsButton variant="ghost" @click="Object.assign(draft, { ...defaultFilters, category: draft.category }); draftError = ''">重置</DsButton>
+            <DsButton variant="secondary" @click="closeDrawer">取消</DsButton>
+            <DsButton type="submit" :form="formId">应用筛选</DsButton>
+        </template>
+    </DsModal>
 </template>

@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { GlassDateReel } from '@thegw/liquidglass-vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { GlassDateReel } from '@glass/glass-date-reel.tsx';
+import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 import { DsButton, DsEmptyState, DsSkeleton } from '@/kernel/vue/components/design';
 import { eventRequest, labels, timeZone } from './eventApi';
 
@@ -23,6 +24,8 @@ const days = computed(() => new Date(month.value.getFullYear(), month.value.getM
 const selectedDate = computed(() => new Date(month.value.getFullYear(), month.value.getMonth(), selected.value));
 const reelOpen = ref(false);
 const reelToggle = ref(null);
+const reelHost = ref(null);
+let reelIsland;
 const dateKey = computed({
     get: () => `${monthKey.value}-${pad(selected.value)}`,
     set(value) {
@@ -37,6 +40,36 @@ const forDay = day => {
     return items.value.filter(item => item.starts_on <= key && item.ends_on >= key);
 };
 const selectedItems = computed(() => forDay(selected.value));
+
+function closeReel() {
+    reelOpen.value = false;
+    reelIsland?.unmount();
+    reelIsland = null;
+    nextTick(() => reelToggle.value?.focus({ preventScroll: true }));
+}
+
+watch([reelOpen, dateKey], ([visible]) => {
+    if (!visible) {
+        reelIsland?.unmount();
+        reelIsland = null;
+        return;
+    }
+    const config = {
+        value: dateKey.value,
+        mode: 'date',
+        locale,
+        min: '2000-01-01',
+        max: '2099-12-31',
+        intro: false,
+        'aria-label': labels.calendar,
+        className: 'ios-events-date-reel',
+        onValueChange: value => { dateKey.value = value; },
+    };
+    if (reelIsland) reelIsland.update(config);
+    else reelIsland = mountGlassIsland(reelHost.value, GlassDateReel, config);
+}, { flush: 'post' });
+
+onBeforeUnmount(() => reelIsland?.unmount());
 
 function move(offset) {
     selected.value = 1;
@@ -65,16 +98,14 @@ watch([monthKey, retry], async ([value], _, onCleanup) => {
         <header class="events-calendar-header">
             <DsButton variant="secondary" :aria-label="labels.previous_month" :disabled="monthKey === '2000-01'" @click="move(-1)">←</DsButton>
             <h2>
-                <button ref="reelToggle" type="button" class="events-month" :aria-expanded="reelOpen" @click="reelOpen = !reelOpen">
-                    {{ monthFormat.format(month) }}
+                <button v-glass="{ material: 'tinted', pull: false }" ref="reelToggle" type="button" class="events-month" :aria-expanded="reelOpen" @click="reelOpen = !reelOpen">
+                    <span>{{ monthFormat.format(month) }}</span>
                     <SvgIcon :name="reelOpen ? 'chevron-up' : 'chevron-down'" classes="size-4" aria-hidden="true" />
                 </button>
             </h2>
             <DsButton variant="secondary" :aria-label="labels.next_month" :disabled="monthKey === '2099-12'" @click="move(1)">→</DsButton>
         </header>
-        <div v-if="reelOpen" class="events-reel" @keydown.esc.stop="reelOpen = false; reelToggle.focus()">
-            <GlassDateReel v-model="dateKey" mode="date" :label="labels.calendar" :locale="locale" :intro="false"
-                min="2000-01-01" max="2099-12-31" :start-year="2000" :end-year="2099" />
+        <div v-if="reelOpen" ref="reelHost" class="events-reel" @keydown.esc.stop="closeReel">
         </div>
         <div class="events-calendar-grid">
             <span v-for="weekday in weekdays" :key="weekday" class="events-meta">{{ weekday }}</span>

@@ -1,10 +1,8 @@
 <script setup>
-import { onMounted, ref } from 'vue';
-import { GlassToaster, createToaster } from '@thegw/liquidglass-vue';
+import { onMounted } from 'vue';
+import { toast } from '@/kernel/services/liquid-glass/toast.js';
 
 const props = defineProps({ authenticated: Boolean });
-const visible = ref(false);
-const toast = createToaster();
 
 onMounted(() => {
     let message;
@@ -15,13 +13,11 @@ onMounted(() => {
         return;
     }
     if (message && props.authenticated) {
-        visible.value = true;
-        toast.success({ title: message, onDismiss: () => { visible.value = false; } });
+        toast.success({ title: message });
     }
 });
 </script>
 
 <template>
-    <GlassToaster v-if="visible" :toaster="toast" side="top" align="end" :offset="68" :gather="false" :max-visible="1"
-        :tint=".48" :blur="24" :optics="{ refraction: 0, dispersion: 0, cursorLight: false }" />
+    <!-- Toast rendering is shared by the application bootstrap. -->
 </template>

@@ -9,8 +9,8 @@
         </RouterLink>
         <SidebarAccountMenu v-if="$route.name === 'home_index' || $route.matched.some(record => record.name === 'explore_index')" />
     </div>
-    <button v-else class="ios-sidebar-user-card" type="button" :aria-label="$t('buttons.login')" @click="requestGate">
-        <span class="ios-sidebar-user-card__guest"><SvgIcon name="user-01" type="line" classes="size-icon-normal" /></span>
+    <button v-else class="ios-sidebar-user-card ios-sidebar-user-card--guest" type="button" :aria-label="$t('buttons.login')" @click="requestGate">
+        <span class="ios-sidebar-user-card__guest"><SvgIcon name="log-in-02" type="line" classes="size-icon-normal" /></span>
         <span class="ios-sidebar-user-card__copy"><strong>{{ $t('buttons.login') }}</strong></span>
         <SvgIcon name="arrow-up-right" type="line" classes="size-icon-small" />
     </button>
