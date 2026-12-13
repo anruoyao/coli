@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
             <p v-else-if="failed" class="ds-field-error" role="alert">{{ $t('tag.error') }}</p>
             <ul v-else-if="suggestions.length" :id="listId" role="listbox" :aria-label="$t('tag.suggestions')">
                 <li v-for="(tag, index) in suggestions" :key="tag.id" :id="`${listId}-${index}`" role="option" :aria-selected="index === active">
-                    <button type="button" :class="{ 'is-active': index === active }" tabindex="-1" @pointerdown.prevent="select(tag)"><span>#{{ tag.name }}</span><small>{{ $t('tag.posts', { count: tag.posts_count }) }}</small></button>
+                    <button type="button" :class="{ 'is-active': index === active }" tabindex="-1" @pointerdown.prevent @click="select(tag)"><span>#{{ tag.name }}</span><small>{{ $t('tag.posts', { count: tag.posts_count }) }}</small></button>
                 </li>
             </ul>
             <p v-else class="text-par-s text-lab-sc" role="status">{{ $t('tag.no_matches') }}</p>

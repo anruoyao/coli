@@ -3,6 +3,31 @@ import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from
 const databaseName = 'mariawk-editor-drafts';
 const storeName = 'drafts';
 
+// Media endpoints only update attachments. Read the other fields at response time
+// so typing during an upload survives the round trip as well.
+export async function fetchDraftPost({ initial = false } = {}) {
+    const current = this.draftPost;
+    const api = (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
+    let data;
+    try {
+        const response = await api.postEditor().params({ quoted_post_id: this.quotePostId }).getFrom('draft');
+        data = response.data.data;
+    } catch (error) {
+        if (this.draftPost !== current) return;
+        if (!initial) throw error;
+        this.draftPost = this.getDraftPostDefaultValue();
+        toastError(error.response?.data?.message || __t('pages.draft_failed'));
+        return;
+    }
+    if (this.draftPost !== current) return;
+    if (!initial) {
+        const { content, license, scheduled_at, shot_metadata } = current;
+        this.preservedPostData = { content, license, scheduled_at, shot_metadata };
+    }
+    this.draftPost = { ...(data.draft || this.getDraftPostDefaultValue()), ...this.preservedPostData };
+    if (data.quoted_post) this.quotedPost = data.quoted_post;
+}
+
 function normalizeDraft(draft) {
     if (draft.payload) return draft;
     const { key, savedAt, ...payload } = draft;
@@ -54,6 +79,8 @@ export function useEditorDraft(editorStore, authStore) {
     let saveTimer = null;
     let localSaveTimer = null;
     let latestDraft = null;
+    let disposed = false;
+    let restoring = false;
 
     const canUseServer = () => typeof window !== 'undefined' && Boolean(authStore.userData?.id);
     const getApi = async () => (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
@@ -102,7 +129,8 @@ export function useEditorDraft(editorStore, authStore) {
     }
 
     async function snapshotDraft() {
-        const draftPayload = payload();
+        // Vue proxies cannot be stored via IndexedDB's structured clone.
+        const draftPayload = JSON.parse(JSON.stringify(payload()));
         const draft = { payload: draftPayload, savedAt: new Date().toISOString() };
         await writeLocalDraft(draft);
         status.value = 'pages.draft_saved';
@@ -111,10 +139,12 @@ export function useEditorDraft(editorStore, authStore) {
     }
 
     function scheduleSave() {
+        if (disposed || restoring) return;
         clearTimeout(localSaveTimer);
         localSaveTimer = setTimeout(async () => {
             try {
                 const draft = await snapshotDraft();
+                if (disposed) return;
                 clearTimeout(saveTimer);
                 saveTimer = setTimeout(() => saveServerDraft(draft), 20000);
             } catch {
@@ -158,13 +188,27 @@ export function useEditorDraft(editorStore, authStore) {
         try {
             const local = JSON.parse(localStorage.getItem(storageKey.value) || 'null');
             if (local) candidates.push(normalizeDraft(local));
-        } catch { /* Ignore malformed local storage data. */ }
+        } catch {
+            if (!candidates.length) error.value = 'pages.draft_failed';
+        }
         return candidates.sort((a, b) => Date.parse(b.savedAt || 0) - Date.parse(a.savedAt || 0))[0] || null;
     }
 
     async function restoreDraft() {
-        if (editorStore.mentionName || editorStore.quotePostId) return;
+        if (disposed || restoring || editorStore.mentionName || editorStore.quotePostId) return;
+        restoring = true;
+        clearTimeout(localSaveTimer);
+        try {
+            await restoreSavedPost();
+        } finally {
+            restoring = false;
+        }
+    }
+
+    async function restoreSavedPost() {
+        const post = editorStore.draftPost;
         const localDraft = await readLocalDraft();
+        if (disposed || post !== editorStore.draftPost) return;
         if (localDraft) {
             latestDraft = localDraft;
             applyPayload(localDraft.payload || localDraft);
@@ -174,6 +218,7 @@ export function useEditorDraft(editorStore, authStore) {
 
         try {
             const response = await (await getApi()).contentTools().getFrom('post/drafts');
+            if (disposed || post !== editorStore.draftPost) return;
             const serverDraft = response.data.data.find((item) => item.key === String(authStore.userData.id));
             if (!serverDraft?.payload) return;
             const localTime = Date.parse(localDraft?.savedAt || 0);
@@ -193,6 +238,7 @@ export function useEditorDraft(editorStore, authStore) {
     }
 
     async function clearDraft() {
+        disposed = true;
         clearTimeout(saveTimer);
         clearTimeout(localSaveTimer);
         let removed = false;
@@ -219,11 +265,12 @@ export function useEditorDraft(editorStore, authStore) {
         license: editorStore.draftPost?.license,
         shot_metadata: editorStore.draftPost?.shot_metadata,
         scheduled_at: editorStore.draftPost?.scheduled_at,
-    }), scheduleSave, { deep: true });
+    }), scheduleSave, { deep: true, flush: 'sync' });
 
     if (getCurrentInstance()) {
         onMounted(() => window.addEventListener('online', syncWhenOnline));
         onUnmounted(() => {
+            disposed = true;
             clearTimeout(saveTimer);
             clearTimeout(localSaveTimer);
             window.removeEventListener('online', syncWhenOnline);

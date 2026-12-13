@@ -1,13 +1,12 @@
 <template>
     <div class="night-editor night-editor--desktop"
+        @keydown.esc="closeMenu"
         v-on:drop.prevent="handleFileDrop"
 		v-on:dragenter.prevent="state.isDragging = true"
 		v-on:dragover.prevent="state.isDragging = true">
         <div v-if="state.isLoading" class="p-5"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
         <form v-else class="block" :aria-busy="state.postSubmitting" @submit.prevent>
-            <header class="night-editor-header"><p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p><h1>{{ $t('pages.create_title') }}</h1></header>
             <section class="night-editor-section">
-                <h2>{{ $t('pages.story_section') }}</h2>
                 <div class="flex gap-2.5">
                     <div class="shrink-0">
                         <AvatarSmall v-bind:avatarSrc="userData.avatar_url"></AvatarSmall>
@@ -43,7 +42,7 @@
                         </template>
                     </div>
                     <div class="shrink-0 opacity-90">
-                        <EmojisPickerButton :aria-label="$t('dd.add_reaction')" v-on:click.stop="state.emojisMenu.open"></EmojisPickerButton>
+                        <EmojisPickerButton :aria-label="$t('dd.add_reaction')" :aria-expanded="state.emojisMenu.status" @click.stop="toggleMenu(state.emojisMenu)"></EmojisPickerButton>
                     </div>
                 </div>
                 <EditorTabs v-model="section" />
@@ -96,7 +95,7 @@
                         </template>
                     </div>
                     <div v-else-if="postHasPoll" class="block mb-3">
-                        <PostPollForm v-on:remove="deletePostPoll"></PostPollForm>
+                        <PostPollForm :is-loading="!!state.postMediaUploadProgress" @remove="deletePostPoll" />
                     </div>
                     <div v-else-if="postHasLinkSnapshot" class="block mb-3">
                         <PostLinkSnapshotPreview
@@ -118,11 +117,11 @@
                 <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
             </div>
             <div class="pb-4 px-5 pt-3">
-                <div class="flex items-center mb-5 gap-2.5">
+                <div class="night-editor-tools flex items-center mb-5 gap-2.5">
                     <div class="shrink-0 inline-flex relative">
-                        <MediaCreateButton :aria-label="$t('pages.media_section')" v-on:click.stop="state.mainMenu.open" iconName="plus" iconType="solid"></MediaCreateButton>
+                        <MediaCreateButton :aria-label="$t('pages.media_section')" :aria-expanded="state.mainMenu.status" @click.stop="toggleMenu(state.mainMenu)" iconName="plus" iconType="solid"></MediaCreateButton>
 
-                        <div class="absolute w-96 top-full left-0 z-50" v-if="state.mainMenu.status">
+                        <div class="absolute w-96 bottom-full left-0 z-50" v-if="state.mainMenu.status">
                             <RichMenu v-outside-click="state.mainMenu.close" v-on:click="state.mainMenu.close">
                                 <RichMenuItem
                                     v-on:click="selectImage"
@@ -172,13 +171,13 @@
                             </RichMenu>
                         </div>
                         <template v-if="state.recorderMenu.status">
-                            <div class="absolute top-full left-0 w-80">
+                            <div class="absolute bottom-full left-0 w-80 z-50">
                                 <PostRecordingForm v-on:uploaded="onAudioRecorded" v-on:close="state.recorderMenu.close"></PostRecordingForm>
                             </div>
                         </template>
 
                         <template v-if="state.gifMenu.status">
-                            <div class="absolute top-full left-0 w-80 z-50">
+                            <div class="absolute bottom-full left-0 w-80 z-50">
                                 <PostGifForm v-outside-click="state.gifMenu.close" v-on:select="selectGif"></PostGifForm>
                             </div>
                         </template>
@@ -189,9 +188,9 @@
                     </div>
                     <span class="w-px h-4 bg-bord-sc"></span>
                     <div class="shrink-0 inline-flex relative">
-                        <MediaCreateButton :aria-label="$t('pages.post_actions')" v-on:click.stop="state.moreMenu.open" iconName="circle-dots"></MediaCreateButton>
+                        <MediaCreateButton :aria-label="$t('pages.post_actions')" :aria-expanded="state.moreMenu.status" @click.stop="toggleMenu(state.moreMenu)" iconName="circle-dots"></MediaCreateButton>
 
-                        <div class="absolute top-full left-0 z-50" v-if="state.moreMenu.status">
+                        <div class="absolute bottom-full left-0 z-50" v-if="state.moreMenu.status">
                             <DropdownMenu v-outside-click="state.moreMenu.close" v-on:click="state.moreMenu.close">
                                 <Border/>
                                 <a v-bind:href="$link('guide_links.publication_rules')" target="_blank">
@@ -231,6 +230,7 @@
             </div>
         </form>
         <SensitivePostTape v-if="isSensitivePost"></SensitivePostTape>
+        <CheatSheetsPanel />
     </div>
 </template>
 
@@ -250,6 +250,7 @@
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
     import { imagePasteHandler } from '@/kernel/events/image-paste/index.js';
     import { useCheatSheet } from '@D/core/composables/cheat-sheet/index.js';
+    import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
     import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
     import { useTimelineStore } from '@D/store/timeline/timeline.store.js';
@@ -347,26 +348,21 @@
                     }
                 }
 
-                if(postTextInputField.value.value.length <= 10) {
-                    postEditorStore.preservedPostData = {};
-                }
-
                 autoResize(postTextInputField.value);
             }
 
             const resetFileInputTags = () => {
-                postImageFileInput.value.value = '';
-                postDocumentFileInput.value.value = '';
-                postVideoFileInput.value.value = '';
-                postAudioFileInput.value.value = '';
+                for (const input of [postImageFileInput, postDocumentFileInput, postVideoFileInput, postAudioFileInput]) {
+                    if (input.value) input.value.value = '';
+                }
             }
 
             onMounted(async function() {
                 try {
-                    await postEditorStore.fetchDraftPost();
-                    restoreDraft();
+                    await postEditorStore.fetchDraftPost({ initial: true });
+                    await restoreDraft();
                 } catch (error) {
-                    console.error('post editor init failed', error);
+                    toastError(error.response?.data?.message || __t('pages.draft_failed'));
                 } finally {
                     state.isLoading = false;
                 }
@@ -376,37 +372,34 @@
                 if (typeof selector === 'string') document.querySelector(`.night-editor--desktop ${selector}`)?.focus();
             });
 
-            const uploadPostMedia = (mediaFile, type = 'image') => {
-                if (!mediaFile || state.postSubmitting || state.postMediaUploadProgress) return;
+            const updateMedia = async (request, failure = 'pages.upload_failed') => {
+                if (state.isLoading || state.postSubmitting || state.postMediaUploadProgress) return;
+                section.value = 'image';
                 state.postMediaUploadProgress = 1;
                 validationError.value = '';
+                const post = postData.value;
+                try {
+                    await request();
+                    if (post !== postData.value) return;
+                    await postEditorStore.fetchDraftPost();
+                } catch (error) {
+                    validationError.value = error.response?.data?.message || __t(failure);
+                    toastError(validationError.value);
+                } finally {
+                    state.postMediaUploadProgress = 0;
+                    resetFileInputTags();
+                }
+            };
+
+            const uploadPostMedia = (mediaFile, type = 'image') => {
+                if (!mediaFile) return;
                 const formData = new FormData();
                 formData.append(type, mediaFile);
-
-                colibriAPI().postEditor().with(formData).withHeaders({
+                return updateMedia(() => colibriAPI().postEditor().with(formData).withHeaders({
                     'Content-Type': 'multipart/form-data'
-                }).uploadProgress((progressEvent) => {
-                    state.postMediaUploadProgress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-                }).sendTo(`media/${type}/upload`).then(async (response) => {
-
-                    // Preserve the user's typed content: fetchDraftPost()
-                    // would otherwise overwrite it with the server draft
-                    postEditorStore.preservedPostData = {
-                        content: postData.value.content
-                    };
-
-                    await postEditorStore.fetchDraftPost();
-
-                    state.postMediaUploadProgress = 0;
-
-                    resetFileInputTags();
-                }).catch((error) => {
-                    validationError.value = error.response?.data?.message || __t('pages.upload_failed');
-
-                    state.postMediaUploadProgress = 0;
-
-                    resetFileInputTags();
-                });
+                }).uploadProgress(({ loaded, total }) => {
+                    if (total) state.postMediaUploadProgress = Math.max(1, Math.round(loaded / total * 100));
+                }).sendTo(`media/${type}/upload`));
             }
 
             const getFormSubmitData = () => {
@@ -479,33 +472,27 @@
                 postVideoFileInput.value.click();
             }
 
-            const createPoll = () => {
-                colibriAPI().postEditor().sendTo('poll/create').then((response) => {
-                    postEditorStore.preservedPostData = {
-                        content: postData.value.content
-                    };
-
-                    postEditorStore.fetchDraftPost();
-                });
+            const createPoll = () => updateMedia(() => colibriAPI().postEditor().sendTo('poll/create'));
+            const selectGif = ({ id }) => {
+                state.gifMenu.close();
+                return updateMedia(() => colibriAPI().postEditor().with({ id }).sendTo('gif/create'));
             };
 
-            const selectGif = (gifItem) => {
-                colibriAPI().postEditor().with({
-                    id: gifItem.id
-                }).sendTo('gif/create').then((response) => {
-                    postEditorStore.preservedPostData = {
-                        content: postData.value.content
-                    };
-
-                    postEditorStore.fetchDraftPost();
-                }).catch((error) => {
-                    validationError.value = error.response?.data?.message || __t('pages.upload_failed');
-                });
-
-                state.gifMenu.close();
+            const menus = [state.mainMenu, state.moreMenu, state.emojisMenu, state.gifMenu, state.recorderMenu];
+            const closeMenu = event => {
+                if (!menus.some(menu => menu.status)) return;
+                event?.preventDefault();
+                event?.stopPropagation();
+                menus.forEach(menu => menu.close());
             };
 
             return {
+                closeMenu,
+                toggleMenu: menu => {
+                    const open = menu.status;
+                    closeMenu();
+                    if (!open) menu.open();
+                },
                 marks: postEditorStore.marks,
                 section, draftStatus, draftError, validationError, fieldErrors, contentErrorId,
                 saveDraftWithToast: async () => {
@@ -546,38 +533,16 @@
                     });
                 },
                 submitForm: submitForm,
-                deletePostMedia: (mediaItem) => {
-                    mediaItem.deleted = true;
-
-                    colibriAPI().postEditor().with({
-                        id: mediaItem.id
-                    }).delete('media/delete').then((response) => {
-                        postEditorStore.preservedPostData = {
-                            content: postData.value.content
-                        };
-
-                        postEditorStore.fetchDraftPost();
-                    }).catch(error => {
-                        mediaItem.deleted = false;
-                        validationError.value = error.response?.data?.message || __t('pages.media_delete_failed');
-                    });
-                },
+                deletePostMedia: ({ id }) => updateMedia(() => colibriAPI().postEditor().with({ id }).delete('media/delete'), 'pages.media_delete_failed'),
                 deletePostLinkSnapshot: () => {
                     ignoredLinkSnapshots.value.push(postData.value.relations.link_snapshot.url);
 
                     colibriAPI().postEditor().delete('link/delete').then(() => {
                         postEditorStore.deleteLinkSnapshot();
                         state.isLinkPreviewing = false;
-                    });
+                    }).catch(error => toastError(error.response?.data?.message || __t('pages.media_delete_failed')));
                 },
-                deletePostPoll: () => {
-                    colibriAPI().postEditor().delete('poll/delete').then(() => {
-                        postEditorStore.fetchDraftPost();
-                    });
-                },
-                deletePostGif: () => {
-                    postEditorStore.resetDraftPost();
-                },
+                deletePostPoll: () => updateMedia(() => colibriAPI().postEditor().delete('poll/delete'), 'pages.media_delete_failed'),
                 postHasMedia: computed(() => {
                     return postData.value.relations?.media?.length;
                 }),
@@ -681,7 +646,7 @@
             };
         },
         components: {
-            EditorTabs, PublishControls, TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton,
+            EditorTabs, PublishControls, TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsButton, DsSkeleton, CheatSheetsPanel,
             PrimaryTextButton: PrimaryTextButton,
             MediaCreateButton: MediaCreateButton,
             DropdownButton: DropdownButton,

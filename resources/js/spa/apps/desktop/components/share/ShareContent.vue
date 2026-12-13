@@ -12,6 +12,7 @@
 
 <script>
 	import { defineComponent } from 'vue';
+	import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
 
 	import ShareMediaItem from '@D/components/share/ShareMediaItem.vue';
 	import MarginalTextButton from '@D/components/inter-ui/buttons/MarginalTextButton.vue';
@@ -30,11 +31,7 @@
 		setup: function(props, context) {
 
 			return {
-				copyLink: () => {
-					navigator.clipboard.writeText(props.link).then(() => {
-                        toastSuccess(__t('toast.share_copied'), 1000);
-                    });
-				}
+				copyLink: () => copyPostText(props.link, 'toast.share_copied')
 			};
 		},
 		components: {

@@ -127,11 +127,11 @@
             }
 
 			onMounted(async () => {
-				await fetchComments();
-
-				debounce(() => {
+				try {
+					await fetchComments();
+				} finally {
 					state.isLoading = false;
-				}, 100);
+				}
 			});
 			
 

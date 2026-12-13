@@ -49,7 +49,7 @@
                             </div>
                         </template>
                         <template v-if="PostTypeUtils.isGif(postData.type)">
-                            <PublicationGif v-on:click="lightboxImages" v-bind:postMedia="postMedia"></PublicationGif>
+                            <PublicationGif @preview="lightboxImages" :post-media="postMedia" />
                         </template>
                         <template v-else-if="PostTypeUtils.isVideo(postData.type)">
                             <PublicationVideo v-bind:postMedia="postMedia" v-bind:key="postData.id"></PublicationVideo>
@@ -111,7 +111,7 @@
                             <div class="shrink-0 relative leading-zero">
                                 <PrimaryIconButton
                                     iconSize="icon-normal"
-                                    :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" v-on:click.stop="toggleLike"
+                                    :disabled="reacting" :aria-pressed="postLiked" :aria-label="$t('pages.like')" :title="$t('pages.like')" @click.stop="toggleLike"
                                     v-bind:buttonColor="postLiked ? 'text-brand-900' : 'text-lab-pr'"
                                     iconName="heart-rounded"
                                     v-bind:iconType="postLiked ? 'solid' : 'line'">
@@ -163,8 +163,8 @@
                                     </div>
                                 </div>
                             </div>
-                            <PrimaryIconButton class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
-                                :aria-pressed="postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
+                            <PrimaryIconButton :disabled="bookmarking" class="ios-bookmark" iconName="bookmark" :iconType="postData.meta?.activity?.bookmarked ? 'solid' : 'line'"
+                                :aria-pressed="!!postData.meta?.activity?.bookmarked" :aria-label="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')"
                                 :title="$t(postData.meta?.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark')" @click.stop="bookmarkPost" />
                             <button type="button" class="ios-post-views shrink-0" @click="showViews" :title="$t('story.views_number', { n: postData.views_count.raw }, postData.views_count.raw)">
                                 <ViewsCounter v-bind:counterValue="postData.views_count.formatted"></ViewsCounter>
@@ -176,12 +176,8 @@
         </div>
 
         <div class="feed-more absolute top-2 right-2.5" :title="$t('pages.post_actions')">
-            <GlassMenu mode="dropdown" align="end" :items="menuItems" @select="selectAction">
-                <template #trigger>
-                    <SvgIcon name="dots-horizontal" classes="size-5" />
-                    <span class="sr-only">{{ $t('pages.post_actions') }}</span>
-                </template>
-            </GlassMenu>
+            <PostMenu :post="postData" :detail="isOnPostPage" quote :translated="state.isTranslated" :translating="state.isTranslating"
+                :pin-pending="!!pinPending[postData.id]" :bookmark-pending="bookmarking" @select="selectAction" />
         </div>
     </div>
 
@@ -196,7 +192,9 @@
 <script>
     import { copyPostText } from '@/kernel/vue/components/timeline/copyPostText.js';
     import { defineComponent, defineAsyncComponent, reactive, computed, ref, onUnmounted } from 'vue';
-    import { GlassMenu, GlassPopover, toast } from '@thegw/liquidglass-vue';
+    import { GlassPopover, toast } from '@thegw/liquidglass-vue';
+    import PostMenu from '@/kernel/vue/components/timeline/PostMenu.vue';
+    import { usePostActions } from '@/kernel/vue/components/timeline/usePostActions.js';
     import { useRoute } from 'vue-router';
     import { PostTypeUtils } from '@/kernel/enums/post/post.type.js';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
@@ -266,26 +264,6 @@
                 default: {}
             }
         },
-        computed: {
-            menuItems() {
-                const { meta, id, relations } = this.postData;
-                const item = (value, key, extra) => ({ value, label: this.$t(key), ...extra });
-                return [
-                    item('reaction', 'dd.add_reaction'),
-                    this.postHasContent && this.isTranslatable && item('translate', this.state.isTranslated ? 'labels.show_untranslated' : 'dd.translate'),
-                    !this.isOnPostPage && item('open', 'dd.post.open_post'),
-                    item('quote', 'dd.post.quote_post'),
-                    { value: 'mention', label: this.$t('dd.post.mention_author', { name: `@${relations.user.name}` }) },
-                    item('collection', 'collection.add_to_collection'),
-                    item('bookmark', meta.activity?.bookmarked ? 'dd.post.unbookmark' : 'dd.post.bookmark'),
-                    meta.permissions?.can_pin && item('pin', meta.profile_pinned ? 'dd.post.profile_unpin' : 'dd.post.profile_pin', { disabled: this.pinPending[id] }),
-                    item('share', 'dd.post.share'), item('link', 'dd.post.copy_link'),
-                    this.postHasContent && item('content', 'dd.copy_text'),
-                    this.canReportPost && item('report', 'dd.post.report_post', { destructive: true }),
-                    this.canDeletePost && item('delete', 'dd.post.delete_post', { destructive: true })
-                ].filter(Boolean);
-            }
-        },
         methods: {
             selectAction(value) {
                 const actions = {
@@ -328,8 +306,6 @@
             const cancelHide = () => clearTimeout(hoverTimer);
             onUnmounted(cancelHide);
 
-            const likeUnifiedId = '2764-fe0f';
-
             const openReactionsPicker = function() {
                 if (! guard()) return;
 
@@ -349,6 +325,7 @@
             });
 
             return {
+                ...usePostActions(props, guard, closeReactionsPicker),
                 pinPending,
                 toggleProfilePin,
                 cancelHide,
@@ -362,7 +339,10 @@
                     hoverTimer = setTimeout(() => { state.authorOpen = false; }, 350);
                 },
                 focusComments: () => {
-                    if (guard()) document.getElementById('post-comment-input')?.focus();
+                    if (!guard()) return;
+                    const input = document.getElementById('post-comment-input');
+                    input?.focus({ preventScroll: true });
+                    input?.scrollIntoView({ block: 'center' });
                 },
                 postContent: postContent,
                 openReactionsPicker: openReactionsPicker,
@@ -386,20 +366,6 @@
 
                     return embedder('locale_name');
                 }),
-                addReaction: (reactionId) => {
-                    if (! guard()) return;
-
-                    closeReactionsPicker();
-
-                    colibriAPI().userTimeline().with({
-                        unified_id: reactionId,
-                        post_id: postData.value.id
-                    }).sendTo('post/reaction/add').then((response) => {
-                        postData.value.relations.reactions = response.data.data;
-                    }).catch((error) => {
-                        toastError(error.response?.data?.message || __t('pages.error'));
-                    });
-                },
                 postHasMedia: computed(() => {
                     return postData.value.relations.media?.length;
                 }),
@@ -415,9 +381,6 @@
                 quotedPost: computed(() => {
                     return postData.value.relations.quoted_post;
                 }),
-                isTranslatable: computed(() => {
-                    return postData.value.meta.is_translatable;
-                }),
                 sourceLanguage: computed(() => state.sourceLanguage),
                 postMedia: computed(() => {
                     return postData.value.relations.media;
@@ -426,28 +389,6 @@
                     return postData.value.relations.poll;
                 }),
 				postLink: postLink,
-                postReactions: computed(() => {
-                    const reactions = postData.value.relations.reactions;
-                    return props.compact ? reactions.filter(item => item.unified_id !== likeUnifiedId) : reactions;
-                }),
-                likeTotal: computed(() => postData.value.relations.reactions.find(item => item.unified_id === likeUnifiedId)?.total),
-                postLiked: computed(() => {
-                    return postData.value.relations.reactions.some((reaction) => {
-                        return reaction.unified_id === likeUnifiedId && reaction.has_reacted;
-                    });
-                }),
-                toggleLike: () => {
-                    if (! guard()) return;
-
-                    colibriAPI().userTimeline().with({
-                        unified_id: likeUnifiedId,
-                        post_id: postData.value.id
-                    }).sendTo('post/reaction/add').then((response) => {
-                        postData.value.relations.reactions = response.data.data;
-                    }).catch((error) => {
-                        toastError(error.response?.data?.message || __t('pages.error'));
-                    });
-                },
                 lightboxImages: () => {
                     lightboxStore.add({
                         albumName: `${postData.value.relations.user.name} ${postData.value.relations.user.caption}`,
@@ -463,12 +404,6 @@
                 adCta: computed(() => {
                     return postData.value.is_ad ? postData.value.ad : null;
                 }),
-                canDeletePost: computed(() => {
-                    return postData.value.meta.permissions.can_delete;
-                }),
-                canReportPost: computed(() => {
-                    return postData.value.meta.permissions.can_report;
-                }),
                 mentionAuthor: () => {
                     if (! guard()) return;
 
@@ -480,25 +415,6 @@
                     if (! guard()) return;
 
                     state.isAddToCollectionOpen = true;
-                },
-                bookmarkPost: () => {
-                    if (! guard()) return;
-
-                    colibriAPI().userTimeline().with({
-                        id: postData.value.id
-                    }).sendTo('post/bookmarks/add').then((response) => {
-                        postData.value.meta.activity ??= {};
-                        postData.value.meta.activity.bookmarked = response.data.data.bookmarked;
-
-                        if(response.data.data.bookmarked) {
-                            toastSuccess(__t('toast.post.bookmarked'));
-                        }
-                        else {
-                            toastSuccess(__t('toast.post.unbookmarked'));
-                        }
-                    }).catch((error) => {
-                        toastError(error.response?.data?.message || __t('pages.error'));
-                    });
                 },
                 translate: async () => {
                     if (! guard()) return;
@@ -554,7 +470,7 @@
         },
         components: {
             AvatarSmall: AvatarSmall,
-            GlassMenu, GlassPopover,
+            PostMenu, GlassPopover,
             PostComplianceBadges,
             PostMetadataPanel,
             AgeLockedPost,

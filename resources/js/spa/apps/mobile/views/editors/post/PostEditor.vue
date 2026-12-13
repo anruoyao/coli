@@ -1,15 +1,11 @@
 <template>
-    <div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" :class="{ 'pb-5': $isStandalone() }">
+    <div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" :inert="!!postHasPoll || state.isGifPickerOpen" :class="{ 'pb-5': $isStandalone() }">
         <div class="shrink-0">
             <Toolbar :title="$t('editor.new_post')" @close="leaveEditor" />
         </div>
         <Border height="h-2" opacity="opacity-60" />
         <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
         <div v-else class="night-editor-scroll flex-1 overflow-y-auto">
-            <header class="night-editor-header">
-                <p class="night-eyebrow">{{ $t('pages.creator_studio') }}</p>
-                <h1>{{ $t('pages.create_title') }}</h1>
-            </header>
             <section id="editor-content" class="night-editor-section">
                 <h2>{{ $t('pages.story_section') }}</h2>
                 <label class="night-editor-label" :for="contentId">{{ $t('pages.post_story') }}</label>
@@ -67,15 +63,11 @@
             </section>
 
             <section v-if="activeEditorSection === 'compliance'" id="editor-compliance" class="night-editor-section">
-                <ViewportMount class="ios-editor-deferred">
-                    <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
-                </ViewportMount>
+                <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
             </section>
 
             <section v-if="activeEditorSection === 'schedule'" id="editor-schedule" class="night-editor-section">
-                <ViewportMount class="ios-editor-deferred">
-                    <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
-                </ViewportMount>
+                <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
             </section>
         </div>
 
@@ -84,16 +76,20 @@
         </div>
         <div class="ios-editor-footer shrink-0 px-6 pt-4 pb-4 mb-safe-bottom">
             <div class="night-editor-tools mb-2">
-                <ViewportMount class="ios-editor-action-group">
-                    <GlassButtonGroup :options="mediaActionOptions" :label="$t('pages.media_section')" size="md" @select="handleMediaAction" />
-                </ViewportMount>
+                <div class="ios-editor-action-group" role="group" :aria-label="$t('pages.media_section')">
+                    <button v-for="option in mediaActionOptions" :key="option.value" type="button"
+                        :aria-label="option.label" :title="option.label" :disabled="option.disabled"
+                        @click="handleMediaAction(option.value)">
+                        <SvgIcon :name="option.icon" :type="option.type || 'solid'" classes="size-5" />
+                    </button>
+                </div>
                 <PrimaryIconButton :aria-label="$t('labels.text_formatting')" @click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3" />
             </div>
 
             <div class="night-editor-actions">
-                <GlassButton type="button" class="ios-editor-save-button" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraftWithToast">
+                <DsButton variant="secondary" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraftWithToast">
                     {{ $t('pages.save_draft') }}
-                </GlassButton>
+                </DsButton>
                 <PublishControls :submit="submitForm" :disabled="state.isLoading || !!state.uploadProgress || state.postSubmitting" />
                 <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
                 <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
@@ -109,25 +105,20 @@
             <input ref="videoFileInput" type="file" accept="video/*" @change="onVideoSelect">
             <input ref="audioFileInput" type="file" accept="audio/*" @change="onAudioSelect">
         </div>
-        <GlassDialog v-model="state.isCheatSheetOpen" :title="$t('labels.text_formatting')" :modal="true" class="ios-editor-dialog">
+        <DsModal v-model="state.isCheatSheetOpen" :title="$t('labels.text_formatting')" :close-label="$t('pages.close')">
             <MarkdownCheatSheet />
-            <template #actions>
-                <GlassButton type="button" @click="toggleCheatSheet">{{ $t('pages.close') }}</GlassButton>
-            </template>
-        </GlassDialog>
+        </DsModal>
     </div>
 
     <GIFPicker v-if="state.isGifPickerOpen" @select="selectGif" @close="state.isGifPickerOpen = false" />
-    <PollEditor v-if="postHasPoll" @leave="leaveEditor" />
+    <PollEditor v-if="postHasPoll && !state.isLoading" :submit="submitForm" :error="validationError" />
 </template>
 
 
 <script>
     import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
-    import { DsSkeleton } from '@/kernel/vue/components/design/index.js';
-    import ViewportMount from '@/kernel/vue/components/general/ViewportMount.vue';
-    import { GlassButton, GlassButtonGroup, GlassDialog } from '@thegw/liquidglass-vue';
+    import { DsButton, DsModal, DsSkeleton } from '@/kernel/vue/components/design/index.js';
     import EditorTabs from '@/kernel/vue/components/editor/EditorTabs.vue';
     import PublishControls from '@/kernel/vue/components/editor/PublishControls.vue';
     import { useI18n } from 'vue-i18n';
@@ -177,11 +168,11 @@
 			});
             const postCollectionsStorageKey = computed(() => `mariawk:post-editor:collections:${userData.value?.id || 'guest'}`);
             const mediaActionOptions = computed(() => [
-                { value: 'image', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
-                { value: 'video', label: t('editor.main_menu.video.title'), disabled: postMediaButtonStatus(PostType.VIDEO) },
-                { value: 'audio', label: t('editor.main_menu.audio.title'), disabled: postMediaButtonStatus(PostType.AUDIO) },
-                { value: 'poll', label: t('editor.main_menu.poll.title'), disabled: postMediaButtonStatus(PostType.POLL) },
-                { value: 'gif', label: t('editor.main_menu.gif.title'), disabled: postMediaButtonStatus(PostType.GIF) }
+                { value: 'image', icon: 'image-01', type: 'line', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
+                { value: 'video', icon: 'video-recorder', label: t('editor.main_menu.video.title'), disabled: postMediaButtonStatus(PostType.VIDEO) },
+                { value: 'audio', icon: 'music-note-01', label: t('editor.main_menu.audio.title'), disabled: postMediaButtonStatus(PostType.AUDIO) },
+                { value: 'poll', icon: 'bar-chart-12', label: t('editor.main_menu.poll.title'), disabled: postMediaButtonStatus(PostType.POLL) },
+                { value: 'gif', icon: 'gif', type: 'line', label: t('editor.main_menu.gif.title'), disabled: postMediaButtonStatus(PostType.GIF) }
             ]);
 
 			const state = reactive({
@@ -192,7 +183,7 @@
 				isCheatSheetOpen: false,
 			});
             const postMediaButtonStatus = postType => {
-                if (state.postSubmitting || state.uploadProgress) return true;
+                if (state.isLoading || state.postSubmitting || state.uploadProgress) return true;
                 if (PostTypeUtils.isText(postData.value.type)) return false;
                 if (PostTypeUtils.isImage(postData.value.type) && PostTypeUtils.isImage(postType)) return false;
                 return Boolean(postData.value.type);
@@ -219,10 +210,10 @@
 
 			onMounted(async function() {
                 try {
-                    await postEditorStore.fetchDraftPost();
-                    restoreDraft();
+                    await postEditorStore.fetchDraftPost({ initial: true });
+                    await restoreDraft();
                 } catch (error) {
-                    console.error('post editor init failed', error);
+                    toastError(error.response?.data?.message || __t('pages.draft_failed'));
                 } finally {
                     state.isLoading = false;
                 }
@@ -232,58 +223,42 @@
                 if (typeof selector === 'string') document.querySelector(`.night-editor--mobile ${selector}`)?.focus();
             });
 
-			const uploadMedia = async (mediaFile, type = 'image') => {
-                if (!mediaFile || state.uploadProgress || state.postSubmitting) return;
+            const updateMedia = async (request, failure = 'pages.upload_failed') => {
+                if (state.isLoading || state.uploadProgress || state.postSubmitting) return;
+                const post = postData.value;
                 validationError.value = '';
                 state.uploadProgress = 1;
-				// 本地预检测：超出后台配置的上传大小限制时立即提示，避免无谓上传
-				const sizeCheck = await checkFileSize(mediaFile, type);
-				if (! sizeCheck.ok) {
-                    state.uploadProgress = 0;
-					validatePost(sizeCheck.message);
-					return;
-				}
-
-                const formData = new FormData();
-                formData.append(type, mediaFile);
-
-                colibriAPI().postEditor().with(formData).withHeaders({
-                    'Content-Type': 'multipart/form-data'
-                }).uploadProgress((progressEvent) => {
-                    state.uploadProgress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-                }).sendTo(`media/${type}/upload`).then(async (response) => {
-
-                    // Preserve the user's typed content: fetchDraftPost()
-                    // would otherwise overwrite it with the server draft
-                    postEditorStore.preservedPostData = {
-                        content: postData.value.content
-                    };
-
-                    await postEditorStore.fetchDraftPost();
-
-                    state.uploadProgress = 0;
-
-                    resetFileInputTags();
-
-                }).catch((error) => {
-                    validatePost(error.response?.data?.message || __t('pages.upload_failed'));
-
-                    state.uploadProgress = 0;
-
-                    resetFileInputTags();
-                });
-            }
-
-            const selectImage = () => imageFileInput.value.click();
-            const createPoll = async () => {
                 try {
-                    await colibriAPI().postEditor().sendTo('poll/create');
-                    postEditorStore.preservedPostData = { content: postData.value.content };
+                    if (await request() === false || post !== postData.value) return;
                     await postEditorStore.fetchDraftPost();
                 } catch (error) {
-                    validatePost(error.response?.data?.message || __t('pages.upload_failed'));
+                    validatePost(error.response?.data?.message || __t(failure));
+                } finally {
+                    state.uploadProgress = 0;
+                    resetFileInputTags();
                 }
             };
+
+            const uploadMedia = (mediaFile, type = 'image') => {
+                if (!mediaFile) return;
+                return updateMedia(async () => {
+                    const sizeCheck = await checkFileSize(mediaFile, type);
+                    if (!sizeCheck.ok) {
+                        validatePost(sizeCheck.message);
+                        return false;
+                    }
+                    const formData = new FormData();
+                    formData.append(type, mediaFile);
+                    return colibriAPI().postEditor().with(formData).withHeaders({
+                        'Content-Type': 'multipart/form-data'
+                    }).uploadProgress(({ loaded, total }) => {
+                        if (total) state.uploadProgress = Math.max(1, Math.round(loaded / total * 100));
+                    }).sendTo(`media/${type}/upload`);
+                });
+            };
+
+            const selectImage = () => imageFileInput.value.click();
+            const createPoll = () => updateMedia(() => colibriAPI().postEditor().sendTo('poll/create'));
 
             const handleMediaAction = action => {
                 activeEditorSection.value = 'image';
@@ -303,13 +278,18 @@
                 else toastSuccess(__t(draftStatus.value || 'pages.draft_saved'));
             };
 
-            const submitForm = async () => {
+            const submitForm = async (poll = null) => {
                 if (state.postSubmitting || state.uploadProgress || state.isLoading) return false;
                 state.postSubmitting = true;
                 validationError.value = '';
                 fieldErrors.value = {};
                 try {
-                    const response = await colibriAPI().postEditor().with(getFormSubmitData()).sendTo('create');
+                    const data = getFormSubmitData();
+                    if (poll) {
+                        data.content = poll.question;
+                        data.poll_options = poll.options;
+                    }
+                    const response = await colibriAPI().postEditor().with(data).sendTo('create');
                     clearDraft();
 					postEditorStore.finishEditing();
 
@@ -331,13 +311,14 @@
             }
 
 			const resetFileInputTags = () => {
-                imageFileInput.value.value = '';
-                videoFileInput.value.value = '';
-                audioFileInput.value.value = '';
+                for (const input of [imageFileInput, videoFileInput, audioFileInput]) {
+                    if (input.value) input.value.value = '';
+                }
             }
 
 			const leaveEditor = () => {
-                router.go(-1);
+                if (window.history.state?.back) router.back();
+                else router.replace({ name: 'home_index' });
             }
 
             return {
@@ -382,49 +363,20 @@
 				postMedia: computed(() => {
 					return postData.value.relations.media;
 				}),
-				selectGif: (gifItem) => {
-				colibriAPI().postEditor().with({
-					id: gifItem.id
-				}).sendTo('gif/create').then((response) => {
-					postEditorStore.preservedPostData = {
-						content: postData.value.content
-					};
-
-					postEditorStore.fetchDraftPost();
-				}).catch((error) => {
-					validatePost(error.response?.data?.message || __t('pages.upload_failed'));
-				});
-
-				state.isGifPickerOpen = false;
-			},
-				submitButtonStatus: computed(() => {
-					return state.postSubmitting || state.uploadProgress;
-				}),
+                selectGif: ({ id }) => {
+                    state.isGifPickerOpen = false;
+                    return updateMedia(() => colibriAPI().postEditor().with({ id }).sendTo('gif/create'));
+                },
 				postMediaButtonStatus: postMediaButtonStatus,
-				deletePostMedia: (mediaItem) => {
-					mediaItem.deleted = true;
-
-					colibriAPI().postEditor().with({
-						id: mediaItem.id
-					}).delete('media/delete').then((response) => {
-						postEditorStore.preservedPostData = {
-							content: postData.value.content
-						};
-
-                        postEditorStore.fetchDraftPost();
-                    }).catch(error => {
-                        mediaItem.deleted = false;
-                        validationError.value = error.response?.data?.message || __t('pages.media_delete_failed');
-                    });
-				},
+                deletePostMedia: ({ id }) => updateMedia(() => colibriAPI().postEditor().with({ id }).delete('media/delete'), 'pages.media_delete_failed'),
 				toggleGifPicker: () => {
 					state.isGifPickerOpen = ! state.isGifPickerOpen;
 				}
 			};
 		},
 		components: {
-            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsSkeleton, ViewportMount,
-            GlassButton, GlassButtonGroup, GlassDialog, EditorTabs, PublishControls,
+            TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsSkeleton,
+            DsButton, DsModal, EditorTabs, PublishControls,
 			Toolbar: Toolbar,
 			PrimaryIconButton: PrimaryIconButton,
 			Border: Border,

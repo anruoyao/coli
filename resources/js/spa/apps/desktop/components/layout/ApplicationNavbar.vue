@@ -144,7 +144,7 @@
         <div class="block">
             <NavbarDropdown></NavbarDropdown>
         </div>
-        <GlassActionButton v-if="!authStore.isGuest" class="feed-publish" size="lg" :action="openEditor"
+        <GlassActionButton v-if="!authStore.isGuest" class="feed-publish" size="lg" material="tinted" :tint="0.45" :action="openEditor"
             :label="$t('editor.new_post')" :success-label="$t('editor.new_post')" :reset-after="250">
             <template #icon><SvgIcon name="plus" classes="size-icon-normal" /></template>
         </GlassActionButton>

@@ -18,14 +18,14 @@
 				</div>
 			</div>
 			<div class="ml-auto shrink-0">
-				<PrimaryIconButton v-bind:disabled="state.isSubmitting || ! commentInputText.length" v-on:click="submitComment" iconName="send-03" iconSize="icon-normal" buttonColor="text-brand-900"></PrimaryIconButton>
+				<PrimaryIconButton :aria-label="$t('labels.leave_comment')" v-bind:disabled="state.isSubmitting || ! commentInputText.length" v-on:click="submitComment" iconName="send-03" iconSize="icon-normal" buttonColor="text-brand-900"></PrimaryIconButton>
 			</div>
 		</div>
 	</form>
 </template>
 
 <script>
-	import { defineComponent, ref, defineAsyncComponent, reactive, onMounted } from 'vue';
+	import { defineComponent, ref, reactive, onMounted, onUnmounted } from 'vue';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
     import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
@@ -61,11 +61,12 @@
                 autoResize(commentTextInputField.value);
             }
 
-			onMounted(() => {
-				colibriEventBus.on('publication-comment:reply', (event) => {
-					repliedComment.value = event.commentData;
-				});
-			});
+			function reply(event) {
+				repliedComment.value = event.commentData;
+				commentTextInputField.value?.focus();
+			}
+			onMounted(() => colibriEventBus.on('publication-comment:reply', reply));
+			onUnmounted(() => colibriEventBus.off('publication-comment:reply', reply));
 
 			return {
 				state: state,
@@ -75,7 +76,7 @@
 				commentInputHandler: commentInputHandler,
 				commentTextInputField: commentTextInputField,
 				submitComment: async () => {
-                    if(commentInputText.value.length > 0) {
+                    if (!state.isSubmitting && commentInputText.value.length > 0) {
                         
                         state.isSubmitting = true;
                         let parentId = null;
@@ -96,9 +97,7 @@
 
                             repliedComment.value = null;
                         }).catch((error) => {
-                            if (error.response) {
-                                toastError(error.response.data.message);
-                            }
+                            toastError(error.response?.data?.message || __t('pages.error'));
                         });
 
                         state.isSubmitting = false;

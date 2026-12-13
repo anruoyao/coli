@@ -10,6 +10,7 @@
             </button>
             <GlassSearch
                 v-model="query"
+                :blur="24" :tint="0.45" :optics="{ refraction: 0, dispersion: 0, cursorLight: false }"
                 :items="searchItems"
                 :label="$t('labels.search')"
                 :placeholder="$t('pages.search_placeholder')"
