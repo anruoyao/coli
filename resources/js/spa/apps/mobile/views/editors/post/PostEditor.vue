@@ -260,9 +260,14 @@
             }
 
 			onMounted(async function() {
-                await postEditorStore.fetchDraftPost();
-                restoreDraft();
-                state.isLoading = false;
+                try {
+                    await postEditorStore.fetchDraftPost();
+                    restoreDraft();
+                } catch (error) {
+                    console.error('post editor init failed', error);
+                } finally {
+                    state.isLoading = false;
+                }
                 await nextTick();
                 const section = route.query.section;
                 const selector = { image: '.ios-editor-image:not(:disabled)', collection: '.ios-editor-collection input[type="search"]' }[section];
