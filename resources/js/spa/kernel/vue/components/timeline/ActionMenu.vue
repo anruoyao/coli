@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { createElement } from 'react';
 import {
     GlassMenu, GlassMenuContent, GlassMenuItem, GlassMenuTrigger,
@@ -12,6 +12,7 @@ const host = ref(null);
 const trigger = ref(null);
 const open = ref(false);
 let island;
+const triggerIconType = computed(() => props.icon === 'circle-dots' ? 'line' : 'solid');
 
 function renderMenu() {
     const icon = createElement('svg', {
@@ -21,7 +22,9 @@ function renderMenu() {
     ...[7, 12, 17].map(cx => createElement('circle', { key: cx, cx, cy: 12, r: 1.5 })));
 
     return createElement(GlassMenu, {
-        tempo: 'quick',
+        // Keep the menu's measured, default motion. The quick preset makes a
+        // dense timeline menu feel like it flashed into place.
+        tempo: 'default',
         open: true,
         onOpenChange: value => { if (!value) open.value = false; },
     },
@@ -29,7 +32,11 @@ function renderMenu() {
             className: 'ios-icon-button action-menu-trigger',
             'aria-label': props.label,
         }, icon),
-        createElement(GlassMenuContent, { align: 'end', 'aria-label': props.label },
+        createElement(GlassMenuContent, {
+            align: 'end',
+            'aria-label': props.label,
+            className: 'timeline-more-menu',
+        },
             ...(props.items || []).map(item => createElement(GlassMenuItem, {
                 key: item.value,
                 disabled: item.disabled,
@@ -60,7 +67,7 @@ onBeforeUnmount(() => island?.unmount());
 <template>
     <button v-if="!open" ref="trigger" type="button" class="ios-icon-button action-menu-trigger"
         :aria-label="label" aria-haspopup="menu" :aria-expanded="false" @click="open = true" @keydown.down.prevent="open = true">
-        <SvgIcon :name="icon || 'dots-horizontal'" type="line" classes="size-5" />
+        <SvgIcon :name="icon || 'dots-horizontal'" :type="triggerIconType" classes="size-5" />
     </button>
     <div v-else ref="host" class="contents"></div>
 </template>
