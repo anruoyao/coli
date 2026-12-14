@@ -56,8 +56,45 @@
             {{ state.search ? $t('collection.no_search_results') : $t('collection.no_collections') }}
         </div>
         <div v-else class="space-y-2">
-            <SolidSelect v-model="choice" :disabled="disabled || state.isSaving || selectedIds.length >= 10" :label="$t('collection.add_to_collection')"
-                :placeholder="$t('collection.add_to_collection')" :options="options" />
+            <div ref="collectionSelect" class="collection-select">
+                <button
+                    ref="collectionSelectTrigger"
+                    type="button"
+                    class="collection-select__trigger"
+                    :disabled="disabled || state.isSaving || selectedIds.length >= 10"
+                    aria-haspopup="listbox"
+                    :aria-expanded="state.selectOpen"
+                    :aria-label="$t('collection.add_to_collection')"
+                    @click="toggleCollectionSelect"
+                    @keydown="onCollectionTriggerKeydown"
+                >
+                    <span>{{ $t('collection.add_to_collection') }}</span>
+                    <SvgIcon name="chevron-down" classes="size-4" aria-hidden="true" />
+                </button>
+                <Transition name="collection-select">
+                    <div
+                        v-if="state.selectOpen"
+                        class="collection-select__menu"
+                        role="listbox"
+                        :aria-label="$t('collection.add_to_collection')"
+                        @keydown="onCollectionListKeydown"
+                    >
+                        <button
+                            v-for="item in filteredCollections"
+                            :key="item.id"
+                            type="button"
+                            role="option"
+                            class="collection-select__option"
+                            :disabled="disabled || state.isSaving || selectedIds.length >= 10 || isSelected(item.id)"
+                            :aria-selected="isSelected(item.id)"
+                            @click="chooseCollection(item.id)"
+                        >
+                            <span class="collection-select__option-title">{{ item.title }}</span>
+                            <span class="collection-select__option-count">{{ item.posts_count || 0 }} {{ $t('collection.posts') }}</span>
+                        </button>
+                    </div>
+                </Transition>
+            </div>
         </div>
         <div v-if="selectedIds.length" class="space-y-2">
             <button
@@ -88,12 +125,10 @@
 </template>
 
 <script>
-    import SolidSelect from "@/kernel/vue/components/design/SolidSelect.vue";
-    import { computed, defineComponent, onMounted, reactive, watch } from 'vue';
+    import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
     import { useCollectionsApi } from '@/kernel/vue/composables/collections/index.js';
 
     export default defineComponent({
-        components: { SolidSelect },
         emits: ['update:modelValue'],
         props: {
             modelValue: {
@@ -108,6 +143,8 @@
         },
         setup: function(props, context) {
             const api = useCollectionsApi();
+            const collectionSelect = ref(null);
+            const collectionSelectTrigger = ref(null);
             const state = reactive({
                 collections: [],
                 search: '',
@@ -115,6 +152,7 @@
                 isLoading: false,
                 isSaving: false,
                 isCreating: false,
+                selectOpen: false,
                 error: false,
                 message: ''
             });
@@ -158,6 +196,63 @@
                 }
             };
 
+            const focusCollectionOption = index => {
+                const options = [...(collectionSelect.value?.querySelectorAll('[role="option"]:not(:disabled)') || [])];
+                if (!options.length) return;
+                options[Math.max(0, Math.min(index, options.length - 1))].focus();
+            };
+            const openCollectionSelect = () => {
+                if (props.disabled || state.isSaving || selectedIds.value.length >= 10) return;
+                state.selectOpen = true;
+                nextTick(() => focusCollectionOption(0));
+            };
+            const closeCollectionSelect = (restoreFocus = false) => {
+                state.selectOpen = false;
+                if (restoreFocus) nextTick(() => collectionSelectTrigger.value?.focus({ preventScroll: true }));
+            };
+            const toggleCollectionSelect = () => {
+                if (state.selectOpen) closeCollectionSelect();
+                else openCollectionSelect();
+            };
+            const chooseCollection = id => {
+                if (props.disabled || state.isSaving || selectedIds.value.length >= 10 || isSelected(id)) return;
+                choice.value = String(id);
+                closeCollectionSelect(true);
+            };
+            const onCollectionTriggerKeydown = event => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    openCollectionSelect();
+                } else if (event.key === 'Escape' && state.selectOpen) {
+                    event.preventDefault();
+                    closeCollectionSelect(true);
+                }
+            };
+            const onCollectionListKeydown = event => {
+                const options = [...(collectionSelect.value?.querySelectorAll('[role="option"]:not(:disabled)') || [])];
+                const current = options.indexOf(document.activeElement);
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    focusCollectionOption(current + 1);
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    focusCollectionOption(current < 0 ? options.length - 1 : current - 1);
+                } else if (event.key === 'Home') {
+                    event.preventDefault();
+                    focusCollectionOption(0);
+                } else if (event.key === 'End') {
+                    event.preventDefault();
+                    focusCollectionOption(options.length - 1);
+                } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeCollectionSelect(true);
+                }
+            };
+            const closeOnOutsidePointer = event => {
+                if (collectionSelect.value && !collectionSelect.value.contains(event.target)) closeCollectionSelect();
+            };
+
             const isSelected = (id) => selectedIds.value.includes(Number(id));
             const toggle = function(id) {
                 if (props.disabled || state.isSaving) return;
@@ -198,16 +293,90 @@
             };
 
             watch(selectedIds, (ids) => persist(ids));
-            onMounted(loadCollections);
+            onMounted(() => {
+                document.addEventListener('pointerdown', closeOnOutsidePointer);
+                loadCollections();
+            });
+            onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutsidePointer));
 
-            const options = computed(() => filteredCollections.value.map(item => ({
-                value: String(item.id), label: item.title, disabled: isSelected(item.id) || selectedIds.value.length >= 10
-            })));
             const choice = computed({
                 get: () => null,
                 set: id => { if (id && !isSelected(id)) toggle(id); }
             });
-            return { state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection, options, choice };
+            return {
+                state, selectedIds, filteredCollections, isSelected, toggle, loadCollections, createCollection,
+                collectionSelect, collectionSelectTrigger, toggleCollectionSelect, onCollectionTriggerKeydown,
+                onCollectionListKeydown, chooseCollection
+            };
         }
     });
 </script>
+
+<style>
+.collection-select { position: relative; min-width: 0; }
+.collection-select__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.collection-select__trigger:hover { background: var(--ds-bg-2); }
+.collection-select__trigger:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: 2px; }
+.collection-select__trigger:disabled { cursor: not-allowed; opacity: .55; }
+.collection-select__trigger[aria-expanded="true"] { border-color: var(--ds-accent); }
+.collection-select__menu {
+    position: absolute;
+    z-index: 80;
+    inset: calc(100% + 6px) 0 auto;
+    max-height: min(280px, 42dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 12px;
+    box-shadow: var(--ds-shadow-2);
+    transform-origin: top center;
+}
+.collection-select__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 10px;
+    color: var(--ds-text-primary);
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+}
+.collection-select__option:hover,
+.collection-select__option:focus-visible { background: var(--ds-bg-2); outline: none; }
+.collection-select__option:disabled { color: var(--ds-text-muted); cursor: not-allowed; opacity: .58; }
+.collection-select__option-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collection-select__option-count { flex: none; color: var(--ds-text-secondary); font-size: 12px; }
+.collection-select-enter-active,
+.collection-select-leave-active { transition: opacity 150ms ease, transform 150ms cubic-bezier(.2, 0, 0, 1); }
+.collection-select-enter-from,
+.collection-select-leave-to { opacity: 0; transform: translateY(-4px) scale(.985); }
+@media (prefers-reduced-motion: reduce) {
+    .collection-select__trigger,
+    .collection-select-enter-active,
+    .collection-select-leave-active { transition-duration: .01ms; }
+}
+</style>

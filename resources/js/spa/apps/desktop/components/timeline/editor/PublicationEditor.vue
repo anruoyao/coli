@@ -46,6 +46,71 @@
                     </div>
                 </div>
                 <EditorTabs v-model="section" />
+                <div v-if="section === 'image'" class="night-editor-media-tools" role="group" :aria-label="$t('pages.media_section')">
+                    <MediaCreateButton
+                        :aria-label="$t('editor.main_menu.image.title')"
+                        :title="$t('editor.main_menu.image.title')"
+                        :disabled="postMediaButtonStatus(PostType.IMAGE)"
+                        @click="selectImage"
+                        class="ios-editor-image"
+                        iconName="image-05"
+                    />
+                    <MediaCreateButton
+                        :aria-label="$t('editor.main_menu.video.title')"
+                        :title="$t('editor.main_menu.video.title')"
+                        :disabled="postMediaButtonStatus(PostType.VIDEO)"
+                        @click="selectVideo"
+                        iconName="video-recorder"
+                    />
+                    <MediaCreateButton
+                        :aria-label="$t('editor.main_menu.poll.title')"
+                        :title="$t('editor.main_menu.poll.title')"
+                        :disabled="postMediaButtonStatus(PostType.POLL)"
+                        @click="createPoll"
+                        iconName="bar-chart-12"
+                    />
+                    <MediaCreateButton
+                        :aria-label="$t('editor.main_menu.audio.title')"
+                        :title="$t('editor.main_menu.audio.title')"
+                        :disabled="postMediaButtonStatus(PostType.AUDIO)"
+                        @click="selectAudio"
+                        iconName="music-note-01"
+                    />
+                    <MediaCreateButton
+                        :aria-label="$t('editor.main_menu.document.title')"
+                        :title="$t('editor.main_menu.document.title')"
+                        :disabled="postMediaButtonStatus(PostType.DOCUMENT)"
+                        @click="selectDocument"
+                        iconName="sticker-square"
+                    />
+                    <div class="relative inline-flex">
+                        <MediaCreateButton
+                            :aria-label="$t('editor.main_menu.recording.title')"
+                            :title="$t('editor.main_menu.recording.title')"
+                            :aria-expanded="state.recorderMenu.status"
+                            :disabled="postMediaButtonStatus(PostType.RECORDING)"
+                            @click.stop="toggleMenu(state.recorderMenu)"
+                            iconName="recording-02"
+                        />
+                        <div v-if="state.recorderMenu.status" class="absolute bottom-full left-0 z-50 w-80 max-w-[75vw]">
+                            <PostRecordingForm @uploaded="onAudioRecorded" @close="state.recorderMenu.close" />
+                        </div>
+                    </div>
+                    <div class="relative inline-flex">
+                        <MediaCreateButton
+                            :aria-label="$t('editor.main_menu.gif.title')"
+                            :title="$t('editor.main_menu.gif.title')"
+                            :aria-expanded="state.gifMenu.status"
+                            :disabled="postMediaButtonStatus(PostType.GIF)"
+                            @click.stop="toggleMenu(state.gifMenu)"
+                            iconName="gif"
+                            iconType="line"
+                        />
+                        <div v-if="state.gifMenu.status" class="absolute bottom-full left-0 z-50 w-80 max-w-[75vw]">
+                            <PostGifForm v-outside-click="state.gifMenu.close" @select="selectGif" />
+                        </div>
+                    </div>
+                </div>
                 <PostComplianceFields v-if="section === 'compliance'" v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
                 <PostPublishingFields v-if="section === 'schedule'" :post-data="postData" :disabled="state.postSubmitting" />
                 <CollectionSelector
@@ -59,8 +124,6 @@
                     v-on:select="selectMention"
                 classes="absolute top-0 left-0 w-80 z-50 border border-bord-pr rounded-lg popup-background-tr"></MentionsPicker>
                 <div v-show="section === 'image'">
-                <h2 class="night-editor-label">{{ $t('pages.media_section') }}</h2>
-                <button v-if="!postHasMedia" type="button" class="night-upload-trigger ios-editor-image" :disabled="state.postSubmitting || !!state.postMediaUploadProgress || postMediaButtonStatus(PostType.IMAGE)" @click="selectImage"><span>{{ $t('pages.upload_images') }}</span><span class="ds-muted">{{ $t('pages.upload_caption') }}</span></button>
                 <template v-if="state.isDragging">
                     <MediaFileDropper v-on:click="state.isDragging = false"></MediaFileDropper>
                 </template>
@@ -118,71 +181,6 @@
             </div>
             <div class="pb-4 px-5 pt-3">
                 <div class="night-editor-tools flex items-center mb-5 gap-2.5">
-                    <div class="shrink-0 inline-flex relative">
-                        <MediaCreateButton :aria-label="$t('pages.media_section')" :aria-expanded="state.mainMenu.status" @click.stop="toggleMenu(state.mainMenu)" iconName="plus" iconType="solid"></MediaCreateButton>
-
-                        <div class="absolute w-96 bottom-full left-0 z-50" v-if="state.mainMenu.status">
-                            <RichMenu v-outside-click="state.mainMenu.close" v-on:click="state.mainMenu.close">
-                                <RichMenuItem
-                                    v-on:click="selectImage"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.IMAGE)"
-                                    iconName="image-05"
-                                    v-bind:title="$t('editor.main_menu.image.title')"
-                                v-bind:description="$t('editor.main_menu.image.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click="selectVideo"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.VIDEO)"
-                                    iconName="video-recorder"
-                                    v-bind:title="$t('editor.main_menu.video.title')"
-                                v-bind:description="$t('editor.main_menu.video.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click="createPoll"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.POLL)"
-                                    iconName="bar-chart-12"
-                                    v-bind:title="$t('editor.main_menu.poll.title')"
-                                v-bind:description="$t('editor.main_menu.poll.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click="selectAudio"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.AUDIO)"
-                                    iconName="music-note-01"
-                                    v-bind:title="$t('editor.main_menu.audio.title')"
-                                v-bind:description="$t('editor.main_menu.audio.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click="selectDocument"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.DOCUMENT)"
-                                    iconName="sticker-square"
-                                    v-bind:title="$t('editor.main_menu.document.title')"
-                                v-bind:description="$t('editor.main_menu.document.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click="state.recorderMenu.open"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.RECORDING)"
-                                    iconName="recording-02"
-                                    iconType="line"
-                                    v-bind:title="$t('editor.main_menu.recording.title')"
-                                    trailingIconName="microphone-01"
-                                v-bind:description="$t('editor.main_menu.recording.description')"></RichMenuItem>
-                                <RichMenuItem
-                                    v-on:click.stop="state.gifMenu.open(); state.mainMenu.close();"
-                                    v-bind:disabled="postMediaButtonStatus(PostType.GIF)"
-                                    iconName="gif"
-                                    iconType="line"
-                                    v-bind:title="$t('editor.main_menu.gif.title')"
-                                v-bind:description="$t('editor.main_menu.gif.description')"></RichMenuItem>
-                            </RichMenu>
-                        </div>
-                        <template v-if="state.recorderMenu.status">
-                            <div class="absolute bottom-full left-0 w-80 z-50">
-                                <PostRecordingForm v-on:uploaded="onAudioRecorded" v-on:close="state.recorderMenu.close"></PostRecordingForm>
-                            </div>
-                        </template>
-
-                        <template v-if="state.gifMenu.status">
-                            <div class="absolute bottom-full left-0 w-80 z-50">
-                                <PostGifForm v-outside-click="state.gifMenu.close" v-on:select="selectGif"></PostGifForm>
-                            </div>
-                        </template>
-                    </div>
-                    <span class="w-px h-4 bg-bord-sc"></span>
                     <div class="shrink-0 inline-flex relative">
                         <MediaCreateButton :aria-label="$t('labels.text_formatting')" v-on:click="openCheatSheetPanel" iconName="type-01"></MediaCreateButton>
                     </div>
@@ -267,8 +265,6 @@
     import DropdownMenu from '@D/components/general/dropdowns/parts/DropdownMenu.vue';
     import DropdownMenuItem from '@D/components/general/dropdowns/parts/DropdownMenuItem.vue';
     import AvatarSmall from '@D/components/general/avatars/AvatarSmall.vue';
-    import RichMenu from '@D/components/general/rich-menu/RichMenu.vue';
-    import RichMenuItem from '@D/components/general/rich-menu/RichMenuItem.vue';
 
     export default defineComponent({
         props: { initialSection: String },
@@ -310,8 +306,7 @@
                 moreMenu: useMenu(),
                 emojisMenu: useMenu(),
                 recorderMenu: useMenu(),
-                gifMenu: useMenu(),
-                mainMenu: useMenu()
+                gifMenu: useMenu()
             });
 
             const textInputHandler = function() {
@@ -478,7 +473,7 @@
                 return updateMedia(() => colibriAPI().postEditor().with({ id }).sendTo('gif/create'));
             };
 
-            const menus = [state.mainMenu, state.moreMenu, state.emojisMenu, state.gifMenu, state.recorderMenu];
+            const menus = [state.moreMenu, state.emojisMenu, state.gifMenu, state.recorderMenu];
             const closeMenu = event => {
                 if (!menus.some(menu => menu.status)) return;
                 event?.preventDefault();
@@ -654,8 +649,6 @@
             AvatarSmall: AvatarSmall,
             DropdownMenuItem: DropdownMenuItem,
             MentionsPicker: MentionsPicker,
-            RichMenu: RichMenu,
-            RichMenuItem: RichMenuItem,
             EmojisPickerButton: EmojisPickerButton,
             MediaDeleteButton: defineAsyncComponent(() => {
                 return import('@D/components/timeline/editor/buttons/MediaDeleteButton.vue');

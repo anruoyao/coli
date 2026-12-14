@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { GlassButton } from '@glass/glass-button'
+import { GlassButtonGroup, GlassButtonGroupItem } from '@glass/glass-button-group'
 import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-} from '@glass/glass-dropdown-menu'
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from '@glass/glass-menu'
 
 type IconName =
   | 'home'
@@ -140,56 +141,60 @@ function MoreMenu({
   const admin = Boolean(props.user?.meta?.is_admin || props.user?.meta?.is_root)
 
   return (
-    <GlassDropdownMenu>
-      <GlassDropdownMenuTrigger asChild>
-        <GlassButton
-          size="lg"
-          material="tinted"
-          className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-trigger'}
-          aria-label={labels.more}
-        >
-          <Icon name="more" />
-          {mobile && <span>{labels.more}</span>}
-        </GlassButton>
-      </GlassDropdownMenuTrigger>
-      <GlassDropdownMenuContent side={side} align={align} className="react-desktop-menu">
+    <GlassMenu tempo="default">
+      <GlassButtonGroup
+        aria-label={labels.more}
+        size="lg"
+        className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-group'}
+      >
+        <GlassMenuTrigger asChild>
+          <GlassButtonGroupItem
+            aria-label={labels.more}
+            className={mobile ? 'react-desktop-mobile-more-item' : 'react-desktop-more-trigger'}
+          >
+            <Icon name="more" />
+            {mobile && <span>{labels.more}</span>}
+          </GlassButtonGroupItem>
+        </GlassMenuTrigger>
+      </GlassButtonGroup>
+      <GlassMenuContent side={side} align={align} aria-label={labels.more} className="react-desktop-menu">
         {isGuest ? (
-          <GlassDropdownMenuItem onSelect={() => window.location.assign('/auth/signup')}>
+          <GlassMenuItem onSelect={() => window.location.assign('/auth/signup')}>
             <Icon name="signup" />
             {labels.signup}
-          </GlassDropdownMenuItem>
+          </GlassMenuItem>
         ) : (
           <>
             {admin && props.user?.meta?.admin?.url && (
-              <GlassDropdownMenuItem onSelect={() => window.open(props.user?.meta?.admin?.url, '_blank', 'noopener,noreferrer')}>
+              <GlassMenuItem onSelect={() => window.open(props.user?.meta?.admin?.url, '_blank', 'noopener,noreferrer')}>
                 <Icon name="admin" />
                 {labels.adminPanel}
                 <Icon name="external" className="react-desktop-menu-trailing" />
-              </GlassDropdownMenuItem>
+              </GlassMenuItem>
             )}
-            <GlassDropdownMenuItem onSelect={() => props.navigate({ name: 'bookmarks_index' })}>
+            <GlassMenuItem onSelect={() => props.navigate({ name: 'bookmarks_index' })}>
               <Icon name="bookmarks" />
               {labels.bookmarks}
-            </GlassDropdownMenuItem>
+            </GlassMenuItem>
             {features.wallet && (
-              <GlassDropdownMenuItem onSelect={() => props.navigate({ name: 'wallet_index' })}>
+              <GlassMenuItem onSelect={() => props.navigate({ name: 'wallet_index' })}>
                 <Icon name="wallet" />
                 {labels.wallet}
-              </GlassDropdownMenuItem>
+              </GlassMenuItem>
             )}
-            <GlassDropdownMenuSeparator />
-            <GlassDropdownMenuItem onSelect={() => props.navigate({ name: 'settings_account' })}>
+            <GlassMenuSeparator />
+            <GlassMenuItem onSelect={() => props.navigate({ name: 'settings_account' })}>
               <Icon name="settings" />
               {labels.accountSettings}
-            </GlassDropdownMenuItem>
-            <GlassDropdownMenuItem onSelect={props.logout}>
+            </GlassMenuItem>
+            <GlassMenuItem onSelect={props.logout}>
               <Icon name="logout" />
               {labels.logout}
-            </GlassDropdownMenuItem>
+            </GlassMenuItem>
           </>
         )}
-      </GlassDropdownMenuContent>
-    </GlassDropdownMenu>
+      </GlassMenuContent>
+    </GlassMenu>
   )
 }
 
@@ -209,7 +214,6 @@ export default function DesktopShell(props: ShellProps) {
   const [expanded, setExpanded] = useState(false)
   const { labels, features } = props
   const guest = props.isGuest
-  const profilePath = props.user?.username ? `/@${props.user.username}` : ''
 
   const visitProfile = () => {
     if (props.user?.username) {

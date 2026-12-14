@@ -716,6 +716,43 @@
 .night-editor .ios-editor-footer { background: var(--ds-bg-1); border-top: 1px solid var(--ds-border); padding: 8px 16px max(8px, env(safe-area-inset-bottom)); max-height: 48dvh; overflow: auto; }
 .night-editor-tools { display: flex; align-items: center; gap: 8px; }
 .night-editor-tools > div > button > svg { width: 22px; height: 22px; margin: auto; }
+.night-editor-media-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 8px;
+    padding: 4px;
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+    background: var(--ds-bg-2);
+}
+.night-editor-media-tools > button,
+.night-editor-media-tools > div > button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--ds-text-secondary);
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+.night-editor-media-tools > button:hover:not(:disabled),
+.night-editor-media-tools > div > button:hover:not(:disabled) {
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+}
+.night-editor-media-tools > button:active:not(:disabled),
+.night-editor-media-tools > div > button:active:not(:disabled) { transform: scale(.96); }
+.night-editor-media-tools > button:disabled,
+.night-editor-media-tools > div > button:disabled { opacity: .45; cursor: not-allowed; }
+.night-editor-media-tools > button > svg,
+.night-editor-media-tools > div > button > svg { width: 22px; height: 22px; margin: auto; }
 .ios-editor-action-group { min-width: 0; flex: 1; display: flex; justify-content: space-between; overflow-x: auto; }
 .ios-editor-action-group button { display: grid; place-items: center; color: var(--ds-text-primary); cursor: pointer; }
 .ios-editor-action-group button:disabled { opacity: .45; cursor: default; }

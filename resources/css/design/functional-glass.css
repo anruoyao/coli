@@ -204,7 +204,8 @@ body:has(.account-age-form, .ios-filter-drawer, .settings-danger-actions) [data-
     -webkit-backdrop-filter: blur(24px);
     backdrop-filter: blur(24px);
 }
-body:has(.night-commissions, .events-page, .night-profile, .settings-page) [data-glass-popup][data-glass-skip] {
+body:has(.night-commissions, .events-page, .night-profile, .settings-page)
+    [data-glass-popup][data-glass-skip]:not(.timeline-more-menu):not(.react-desktop-menu) {
     color: var(--ds-text-primary);
     background: var(--ds-surface);
     border: 1px solid var(--ds-border-strong);
@@ -213,7 +214,8 @@ body:has(.night-commissions, .events-page, .night-profile, .settings-page) [data
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-body:has(.night-commissions, .events-page, .night-profile, .settings-page) [data-glass-popup] > canvas { visibility: hidden; }
+body:has(.night-commissions, .events-page, .night-profile, .settings-page)
+    [data-glass-popup]:not(.timeline-more-menu):not(.react-desktop-menu) > canvas { visibility: hidden; }
 body:has([data-glass-popup][data-open], [data-glass-toast], .mobile-sheet, .ios-filter-drawer, .notification-dialog, .popup-background-tr) {
     :is(.ios-desktop-global-bar, .ios-mobile-header) .glass-nav-material:not([data-glass-ready]),
     .ios-mobile-tabbar .glass-nav-material:not([data-glass-ready]) {
