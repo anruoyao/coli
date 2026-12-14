@@ -232,6 +232,13 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications` 跟随 HTTPS 重定向后均返回 200；`/build/manifest.json` 返回 200。
 - 部署结束磁盘约 `669M / 30G` 可用（98% 使用率）。本轮没有删除数据库备份、日志或未知临时目录；后续部署必须继续监控空间。
 
+### 浅色时间线与全站 Tabs 部署记录（2026-12-14）
+
+- 提交 `173717e` 已推送至 `origin/night/delivery`；测试站由 `4512104` fast-forward 到 `173717e`。
+- 部署前/后磁盘均约 `1.5G / 30G` 可用（96% 使用率）；本轮未清理服务器目录、备份或日志，并保留未跟踪 `.user.ini`。
+- 测试站 `npm run build` 成功：Vite 应用构建及五套暗色 CSS 产物校验均通过。使用 PHP 8.3 执行 `view:clear`、`view:cache` 并重载 PHP-FPM。
+- HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 均返回 200。未执行数据库迁移；未触碰正式环境。实际登录态验收和硬件 WebGL 帧率仍待用户验收。
+
 ## 继续工作时的操作顺序
 
 1. 先阅读本文件。
@@ -257,3 +264,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-14 | 首页时间线视觉与交互修补：修复更多按钮图标不可见，菜单改用官方默认 Liquid Glass 动画节奏，补齐圆角分段控件和帖子头部层级；本地构建通过，真实浏览器验收待部署后完成。 |
 | 2026-12-14 | 根据官方 Tabs/Button Group 文档重做共享 Vue tabs 和帖子更多控件：使用 `GlassTabs` 的移动镜片与 `GlassButtonGroup` 菜单展开/收回；去除全局圆角压平规则，并将桌面/移动 SPA 暂时切换为浅色材质。 |
 | 2026-12-14 | 统一 SPA 各 Vue fallback 与 React 页内分段控件；修正系统暗色媒体影响 Liquid Glass 的文字/镜片色；Chromium 覆盖 960/390/320px、点击/键盘/拖动、减少动态效果、13 项菜单及关闭焦点恢复。完整构建、暗色主题产物校验和 Blade view cache 均通过；本地没有实际 GPU 性能依据。 |
+| 2026-12-14 | 提交并推送 `173717e`，测试站 fast-forward 部署并完成完整构建、Blade view cache、PHP 8.3 FPM reload 和 HTTPS smoke；磁盘保持 1.5G 可用，正式环境未操作。 |
