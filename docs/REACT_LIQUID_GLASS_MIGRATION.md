@@ -249,6 +249,14 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 测试站最终磁盘约 1.4G 可用（96% 已用）；没有清理旧日志或其他备份。服务器 `.user.ini` 的 SHA-256 前后未变；未执行数据库迁移；正式环境未操作。
 - 本地浏览器交互验收仍未完成（无 Playwright 环境），实际登录态、玻璃动画帧率、媒体上传和合集动作待用户在测试站验收。
 
+### 生产构建跨环境 URL 修复部署记录（2026-12-14）
+
+- 提交 `f3f4608` 已推送至 `origin/night/delivery` 并部署到测试站。生产 bundle 的 API base 改为运行时当前页面 origin；Reverb 的 enabled/key 使用 Laravel 页面注入配置，host/port/scheme 从当前页面 origin 推导。Vite `.env` 地址仍只用于开发模式。
+- 修复前本地构建把 `http://172.17.0.1:8000` 与 `wss://172.17.0.1:13000` 编入生产 JS；修复后本次上传包只含 manifest 引用资源和五套暗色 CSS，共 505 个文件、约 10.1 MiB，扫描确认无容器网段地址。旧资源目录和代码快照保留在 `/root/mariawk-night/backup/codex-origin-fix-20261214-132001/`。
+- `npm run build` 成功：Vite 转换 1472 个模块，五套暗色 CSS 校验通过。HTTPS API `translations/app` 和 `guest/v1/bootstrap` 返回 200；Nginx/Reverb HTTPS WebSocket 握手返回 101；Laravel 注入的广播开关和 key 与运行时配置匹配。
+- HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 均返回 200。部署后磁盘约 1.4G 可用（96% 使用率）；未改 `.env`、未执行数据库迁移或清理旧备份；正式环境未操作。
+- 尚未使用真实浏览器完整跑完 Vue/Pinia bootstrap（本地无 Playwright）；用户刷新测试站后可验证原主页不再进入 bootstrap error。若仍复现，需收集刷新后的新控制台记录。
+
 ## 继续工作时的操作顺序
 
 1. 先阅读本文件。
