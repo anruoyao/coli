@@ -25,7 +25,7 @@
 - 仓库：`/home/zyb/code/coli`
 - 分支：`night/delivery`
 - 本阶段开始时 HEAD：`38a24de docs(deploy): record same-origin bootstrap fix`
-- 本阶段变更尚未提交、推送或部署；上一已部署基线为 `38a24de`。
+- 本阶段交付提交：`79a5f5b Migrate desktop shell and business pages to React`，已推送到 `origin/night/delivery` 并部署测试站；上一已部署基线为 `38a24de`。
 - 本地 `npm run build` 已通过（Vite 1482 modules，五套暗色 CSS 校验通过）；本阶段真实登录态和完整页面浏览器验收尚未完成。
 - 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
   - `.agents/`
@@ -190,7 +190,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 
 ## 当前实现进展 / 尚未完成
 
-- 2026-12-14 本阶段交付前状态：本地完整 `npm run build` 成功（Vite 转换 1482 个模块，五套暗色主题 CSS 校验通过）；`git diff --check` 通过。环境未安装 Playwright、Selenium 或 Puppeteer，本阶段新增页面和全局 shell 尚未完成浏览器验收。提交、推送与测试站部署待完成。
+- 2026-12-14 本阶段交付前状态：本地完整 `npm run build` 成功（Vite 转换 1482 个模块，五套暗色主题 CSS 校验通过）；`git diff --check` 通过。环境未安装 Playwright、Selenium 或 Puppeteer，本阶段新增页面和全局 shell 尚未完成浏览器验收。
 - 2026-12-14 新阶段：主桌面 SPA 的左侧导航由根级 React host 接管，右侧推荐关注／热门标签／广告改为统一 React rail；普通 Vue fallback 页面使用单一共享内容栏，不再渲染页面自带的重复侧栏。原 Vue Router、Pinia 推荐/广告 store、认证 gate、关注 API 和路由守卫继续复用。此阶段目前只有本地构建验证，未进行浏览器验收。
 - 2026-12-14 新阶段：帖子 ActionMenu 使用实际 React Liquid Glass 组件；关闭态只保留轻量 Vue 图标按钮，菜单按需挂载，关闭动画结束后延迟回收 island，短时间快速重开复用实例，避免每帖常驻 WebGL。鼠标打开不强制聚焦首项，键盘 ArrowDown 打开会聚焦首项；保留稳定的点阵标记，目标是解决收起/展开期间点阵消失。此实现仍需真实浏览器连续点击验证。
 - 2026-12-14 新阶段：桌面 SPA 弹出菜单 hover/highlight 改为浅灰选项底色，不再画矩形焦点框；输入控件不显示浏览器矩形 outline，键盘操作仍使用中性内描边反馈。完整构建已通过，但尚无浏览器/键盘可访问性验收。
@@ -198,7 +198,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 2026-12-14 新阶段：`settings_account` 已由 React 表单承载，沿用现有 `account/settings`、`account/update` API、后端最大长度与 validation errors；保存后更新现有 Pinia 用户字段并复用 Liquid Glass toast。重建 React 设置导航，其他设置页面继续走 Vue Router fallback。此阶段已构建，未做浏览器验收。
 - 2026-12-14 新阶段：统一 React shell frame 覆盖 MAIN/FLAT/MESSENGER/STORIES/INFO 桌面路由，左导航在桌面固定、窄平板收缩、手机变底部栏；MAIN 的 React 右侧 rail 统一推荐、热门标签和广告。职位及账号设置 React host 已与同一 shell 对齐。已构建，未做实际尺寸/路由浏览器验收。
 - 2026-12-14 新阶段：委托市场列表、详情和工作台代码已迁入 React，覆盖原 endpoint、过滤/预算转换、分页、发布需求、我的报价/需求、接单、托管 checkout、交付文件、验收、争议和评价；过滤控件用官方 GlassPopover/GlassSelect/GlassTabs，卡片保持普通白色材质。Vite 构建已通过；实际 API/付款流程未做浏览器验收。
-- 2026-12-14 委托路由最终复核：工作台仍由 Vue Router auth guard 保护；筛选 popover 由官方 trigger 控制，预算错误保留弹层；列表搜索候选仅来自当前已加载结果；发布查询由 Vue Router replace 消费；交付上传上限与后端 8 个文件、12 个链接一致。职位申请桥接原 Vue ChatLauncher。最终 Vite build 转换 1482 个模块成功，静态检查无重复 load/mutate/withdraw 声明；Playwright/Selenium 未安装，未做浏览器验收。没有提交、推送或部署。
+- 2026-12-14 委托路由最终复核：工作台仍由 Vue Router auth guard 保护；筛选 popover 由官方 trigger 控制，预算错误保留弹层；列表搜索候选仅来自当前已加载结果；发布查询由 Vue Router replace 消费；交付上传上限与后端 8 个文件、12 个链接一致。职位申请桥接原 Vue ChatLauncher。最终 Vite build 转换 1482 个模块成功，静态检查无重复 load/mutate/withdraw 声明；Playwright/Selenium 未安装，未做浏览器验收。随后已提交、推送并部署测试站。
 - 已完成结构、入口、核心 Vue 路由、认证 bootstrap、玻璃组件 API 与部分商城/职位/搜索/资料实现方式的勘察。
 - 已确认重复推荐栏的来源之一：`ApplicationMainLayout.vue` 的 `DesktopContextRail` 和商城／职位／个人资料页面各自都包含 `FollowRecommendationList`。React shell 接管后必须保证右栏只保留一份。
 - 已确认官方组件源代码已 vendor 化，且有 upstream commit 记录。
@@ -267,6 +267,15 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications` 跟随 HTTPS 重定向后均返回 200；`/build/manifest.json` 返回 200。
 - 部署结束磁盘约 `669M / 30G` 可用（98% 使用率）。本轮没有删除数据库备份、日志或未知临时目录；后续部署必须继续监控空间。
 
+### React 壳层与业务页面阶段部署记录（2026-12-14）
+
+- 提交 `79a5f5b` 已推送到 `origin/night/delivery`；测试站 `/www/wwwroot/mariawk.cn` 已通过 `git pull --ff-only` 从 `38a24de` fast-forward 到 `79a5f5b`。
+- 本地 `npm run build` 成功：Vite 转换 1482 个模块，五套暗色 CSS 产物校验通过；因测试机只有约 1.3G 可用空间，未在服务器重新构建。
+- 仅同步本地 manifest 引用的 504 个构建文件（解包约 10.01 MiB，上传包约 5.2 MiB），manifest SHA-256 为 `66943c4a90dc682fec20956ee01ad074014a1a78da5916fbaf94cd14cdc88e75`；资源引用检查 503 项、缺失 0 项。
+- 部署前已保存旧 manifest 至 `/root/mariawk-night/backup/codex-react-79a5f5b-20261214-183820/manifest.json`，并记录 `.user.ini` 校验值；未删除旧构建、日志、数据库备份或未知文件，未执行数据库迁移和正式环境操作。
+- HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 返回 200；带现有 `X-App-Key` 请求头的 `/api/translations/app?locale=zh` 和 `/api/guest/v1/bootstrap` 返回 200。无请求头时这两个 API 由测试站现有准入配置返回 Nginx 404，不影响客户端（生产 bundle 会携带 `X-App-Key`）。
+- 部署后磁盘约 `1.3G / 30G` 可用（96% 使用率）；本地和服务器本次临时压缩/解包文件已清理。实际登录态、真实设备 WebGL 帧率及完整浏览器交互仍待验收。
+
 ### 浅色时间线与全站 Tabs 部署记录（2026-12-14）
 
 - 提交 `173717e` 已推送至 `origin/night/delivery`；测试站由 `4512104` fast-forward 到 `173717e`。
@@ -318,4 +327,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-14 | 统一 SPA 各 Vue fallback 与 React 页内分段控件；修正系统暗色媒体影响 Liquid Glass 的文字/镜片色；Chromium 覆盖 960/390/320px、点击/键盘/拖动、减少动态效果、13 项菜单及关闭焦点恢复。完整构建、暗色主题产物校验和 Blade view cache 均通过；本地没有实际 GPU 性能依据。 |
 | 2026-12-14 | 提交并推送 `173717e`，测试站 fast-forward 部署并完成完整构建、Blade view cache、PHP 8.3 FPM reload 和 HTTPS smoke；磁盘保持 1.5G 可用，正式环境未操作。 |
 | 2026-12-14 | 修正 React 侧栏在各主布局页面的宽度/边距，侧栏更多改为由官方按钮组玻璃锚定的 GlassMenu；修复个人页更多菜单被旧全局实底规则压成空白；发帖器恢复媒体工具图标行，合集列表改为不透底且带轻量动画的普通选择控件。Vite 构建通过；本轮没有 Playwright 浏览器环境，真实交互待测试站验收。 |
-| 2026-12-14 | 接入根级 React 桌面导航、MAIN React 右栏、职位/委托/账号设置页面及 ActionMenu 修复；明确列出仍由 Vue fallback 承载的桌面和移动页面。完整本地构建与差异空白检查通过；尚未做浏览器验收，测试站部署待执行。 |
+| 2026-12-14 | 接入根级 React 桌面导航、MAIN React 右栏、职位/委托/账号设置页面及 ActionMenu 修复；明确列出仍由 Vue fallback 承载的桌面和移动页面。完整本地构建与差异空白检查通过；提交 `79a5f5b` 已推送并部署测试站，尚未做真实浏览器验收。 |
