@@ -5,18 +5,31 @@ window.ColibriBRConnected = false;
 window.Pusher = Pusher;
 window.Echo = Echo;
 Pusher.logToConsole = import.meta.env.PUSHER_DEBUG_CONSOLE;
-const REVERB_CONNECTION_STATUS = import.meta.env.VITE_REVERB_CONNECTION_STATUS;
+const isDevelopment = import.meta.env.DEV;
+const pageLocation = window.location;
+const reverbConfig = window.BackendEmbeds?.websockets?.reverb;
+const reverbEnabled = isDevelopment
+    ? import.meta.env.VITE_REVERB_CONNECTION_STATUS === 'on'
+    : Boolean(reverbConfig?.enabled);
+const reverbHost = isDevelopment ? import.meta.env.VITE_REVERB_HOST : pageLocation.hostname;
+const reverbScheme = isDevelopment
+    ? (import.meta.env.VITE_REVERB_SCHEME ?? 'http')
+    : pageLocation.protocol.replace(':', '');
+const reverbPort = isDevelopment
+    ? (import.meta.env.VITE_REVERB_PORT ?? (reverbScheme === 'https' ? 443 : 80))
+    : (pageLocation.port || (reverbScheme === 'https' ? 443 : 80));
+const reverbKey = isDevelopment ? import.meta.env.VITE_REVERB_APP_KEY : reverbConfig?.key;
 
 try {
-    if (REVERB_CONNECTION_STATUS == 'on') {
+    if (reverbEnabled && reverbKey) {
         window.ColibriBRD = new Echo({
             namespace: 'null',
             broadcaster: 'reverb',
-            key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: import.meta.env.VITE_REVERB_HOST,
-            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            key: reverbKey,
+            wsHost: reverbHost,
+            wsPort: reverbPort,
+            wssPort: reverbPort,
+            forceTLS: reverbScheme === 'https',
             enabledTransports: ['ws', 'wss'],
             cluster: false
         });

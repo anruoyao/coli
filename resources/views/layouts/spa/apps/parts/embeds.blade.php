@@ -65,6 +65,12 @@
 		locale: '{{ app()->getLocale() }}',
 		locale_name: '{{ $localeName }}',
 		available_locales: @json(available_locales()),
+		websockets: {
+			reverb: {
+				enabled: @json(config('broadcasting.default') === 'reverb'),
+				key: @json(config('broadcasting.connections.reverb.key'))
+			}
+		},
 		theme: 'light',
 		config: {
 			features: {...@json(config('features')), dark_theme: {...@json(config('features.dark_theme') ?? []), enabled: false}},

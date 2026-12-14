@@ -1,8 +1,13 @@
 import Axios from 'axios';
 
 
-const baseURL = import.meta.env.VITE_API_BASE_URL;
-const appApiPrefix = import.meta.env.VITE_APP_API_PREFIX;
+// Production assets may be built outside the target server (for example in CI
+// or on a developer machine). Keep first-party API traffic on the page origin
+// instead of freezing the build host into the public bundle.
+const baseURL = import.meta.env.DEV
+    ? import.meta.env.VITE_API_BASE_URL
+    : window.location.origin;
+const appApiPrefix = import.meta.env.VITE_APP_API_PREFIX || 'api';
 
 // 客户端请求密钥（X-App-Key）：随每个请求携带，服务端白名单校验（准入门槛，
 // 非机密——bundle 公开；泄露后可轮换踢掉，见后端 config/security.php）。
