@@ -240,6 +240,15 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 测试站 `npm run build` 成功：Vite 应用构建及五套暗色 CSS 产物校验均通过。使用 PHP 8.3 执行 `view:clear`、`view:cache` 并重载 PHP-FPM。
 - HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 均返回 200。未执行数据库迁移；未触碰正式环境。实际登录态验收和硬件 WebGL 帧率仍待用户验收。
 
+### 侧栏与发帖器修复部署记录（2026-12-14）
+
+- 代码提交 `63f250f` 已推送至 `origin/night/delivery`，测试站已从 `173717e` fast-forward 到 `63f250f`。
+- 本地 `npm run build` 成功：Vite 转换 1472 个模块，五套暗色 CSS 产物校验通过。考虑测试机磁盘仅约 1.5G 可用，本次在本地构建并同步产物，没有在服务器重新构建。
+- 部署前代码快照：`/root/mariawk-night/backup/codex-63f250f-20261214-124908/code.tgz`；旧构建目录保留在同目录的 `public-build-old/`，可用于回退静态资源。
+- Blade `view:clear` / `view:cache` 成功，PHP 8.3 FPM 重载成功。HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 均返回 200；构建 manifest SHA-256 与本地一致，3414 个文件。
+- 测试站最终磁盘约 1.4G 可用（96% 已用）；没有清理旧日志或其他备份。服务器 `.user.ini` 的 SHA-256 前后未变；未执行数据库迁移；正式环境未操作。
+- 本地浏览器交互验收仍未完成（无 Playwright 环境），实际登录态、玻璃动画帧率、媒体上传和合集动作待用户在测试站验收。
+
 ## 继续工作时的操作顺序
 
 1. 先阅读本文件。
