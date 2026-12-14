@@ -11,17 +11,20 @@
         <InstallPrompt></InstallPrompt>
     </template>
     <template v-else>
-        <ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
+        <div class="react-desktop-route-frame">
+            <ApplicationMainLayout v-if="isMainLayout"></ApplicationMainLayout>
 
-        <ApplicationMessengerLayout v-else-if="isMessengerLayout"></ApplicationMessengerLayout>
+            <ApplicationMessengerLayout v-else-if="isMessengerLayout"></ApplicationMessengerLayout>
 
-        <ApplicationFlatLayout v-else-if="isFlatLayout"></ApplicationFlatLayout>
+            <ApplicationFlatLayout v-else-if="isFlatLayout"></ApplicationFlatLayout>
 
-        <ApplicationStoriesLayout v-else-if="isStoriesLayout"></ApplicationStoriesLayout>
+            <ApplicationStoriesLayout v-else-if="isStoriesLayout"></ApplicationStoriesLayout>
 
-        <ApplicationInfoLayout v-else-if="isInfoLayout"></ApplicationInfoLayout> 
+            <ApplicationInfoLayout v-else-if="isInfoLayout"></ApplicationInfoLayout>
+        </div>
     </template>
 
+    <DesktopReactHost v-if="!appLoading && $route.matched.length"></DesktopReactHost>
     <DesktopNotificationsBridge />
     <NetworkStatusBar></NetworkStatusBar>
 
@@ -51,6 +54,7 @@
     import GuestAuthModal from '@D/components/auth/GuestAuthModal.vue';
     import { setAppBootPromise } from '@D/bootstrap/boot-state.js';
     import BRD from '@/kernel/websockets/brd/index.js';
+    import DesktopReactHost from '@D/react/DesktopReactHost.vue';
     import DesktopNotificationsBridge from '@D/react/DesktopNotificationsBridge.vue';
 
     previewSocialStart(document.getElementById('colibriplus-desktop-app'));
@@ -198,6 +202,7 @@
         },
         components: {
             InstallPrompt,
+            DesktopReactHost,
             DesktopNotificationsBridge,
             SocialStart,
             UserBlockedOverlay: UserBlockedOverlay,

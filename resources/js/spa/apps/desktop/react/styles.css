@@ -4,12 +4,18 @@
     --react-desktop-nav-width: 275px;
     --react-desktop-feed-width: 600px;
     --react-desktop-rail-width: 350px;
-    --react-desktop-gutter: max(0px, calc((100vw - var(--react-desktop-nav-width) - var(--react-desktop-feed-width) - var(--react-desktop-rail-width)) / 2));
+    --react-desktop-gutter: 0px;
     --header-offset: 53px;
 }
 
+#colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-route-frame {
+    min-width: 0;
+    min-height: 100dvh;
+    margin-inline-start: var(--react-desktop-nav-width);
+}
+
 #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar {
-    left: var(--react-desktop-gutter) !important;
+    left: 0 !important;
     width: var(--react-desktop-nav-width) !important;
 }
 
@@ -55,7 +61,41 @@
 }
 
 #colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-app {
-    margin-inline: calc(var(--react-desktop-gutter) + var(--react-desktop-nav-width)) var(--react-desktop-gutter) !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-app__body {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-page {
+    min-width: 0;
+    max-width: none;
+    margin-inline: 0;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) .react-context-rail-host {
+    min-width: 0;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) .w-sided-content {
+    width: 100% !important;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) .w-sided-content__main {
+    width: 100%;
+    min-width: 0;
+}
+
+#colibriplus-desktop-app:has(.react-desktop-host) :is(.w-content, .w-content-sm) {
+    max-width: 100%;
 }
 
 .react-desktop-sidebar {
@@ -217,6 +257,31 @@
     color: var(--ds-text-primary);
     box-shadow: var(--ds-shadow-2);
 }
+.react-menu-anchor {
+    position: relative;
+    min-width: 0;
+}
+.react-menu-trigger-mark {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 18px;
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    color: var(--ds-text-primary);
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+.react-menu-trigger-mark > .react-desktop-icon { width: 20px; height: 20px; }
+.react-menu-anchor [role="toolbar"] .react-desktop-icon { opacity: 0; }
+.react-menu-anchor > .react-menu-trigger-mark .react-desktop-icon { opacity: 1; }
+.react-menu-anchor.is-mobile .react-menu-trigger-mark {
+    top: 14px;
+    left: 16px;
+    transform: none;
+}
 .react-desktop-menu [role="menuitem"] { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ds-text-primary); }
 .react-desktop-menu [role="menuitem"] > .react-desktop-icon { width: 18px; height: 18px; flex-basis: 18px; }
 .react-desktop-menu-trailing { width: 15px !important; height: 15px !important; flex-basis: 15px !important; margin-left: auto; opacity: .6; }
@@ -266,8 +331,680 @@
 .react-desktop-mobile-more-item > .react-desktop-icon { width: 21px; height: 21px; }
 
 .react-desktop-sidebar :is(button, a):focus-visible {
-    outline: 2px solid var(--ds-focus-ring);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ds-text-primary) 28%, transparent);
+}
+
+.react-context-rail-host { display: contents; }
+.react-context-rail {
+    position: sticky;
+    top: var(--header-offset, 53px);
+    display: flex;
+    height: calc(100dvh - var(--header-offset, 53px));
+    min-width: 0;
+    flex-direction: column;
+    gap: 22px;
+    padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-0);
+    border-left: 1px solid var(--ds-border);
+    scrollbar-width: thin;
+}
+.react-context-section { min-width: 0; }
+.react-context-section > h2 {
+    margin: 0 0 12px;
+    color: var(--ds-text-primary);
+    font: 650 16px/1.3 var(--ds-font-sans);
+}
+.react-context-people { display: grid; gap: 8px; }
+.react-context-person {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 10px;
+    padding-block: 2px 8px;
+}
+.react-context-person__identity {
+    display: flex;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 9px;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.react-context-person__identity > img,
+.react-context-person__avatar {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-2);
+    border-radius: 50%;
+    object-fit: cover;
+}
+.react-context-person__avatar svg { width: 22px; height: 22px; }
+.react-context-person__copy { display: grid; min-width: 0; gap: 2px; }
+.react-context-person__copy strong,
+.react-context-person__copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.react-context-person__copy strong { font-size: 14px; font-weight: 650; }
+.react-context-person__copy small { color: var(--ds-text-secondary); font-size: 12px; }
+.react-context-verified { margin-inline-start: 4px; color: var(--ds-accent); }
+.react-context-follow {
+    min-width: 58px;
+    min-height: 40px;
+    padding: 0 12px;
+    color: var(--ds-accent);
+    background: var(--ds-bg-2);
+    border: 0;
+    border-radius: 999px;
+    font: 600 13px/1 var(--ds-font-sans);
+    cursor: pointer;
+}
+.react-context-follow:hover { background: color-mix(in srgb, var(--ds-bg-2) 72%, var(--ds-text-primary)); }
+.react-context-follow.is-following { color: var(--ds-text-secondary); }
+.react-context-follow:disabled { cursor: default; opacity: .72; }
+.react-context-person__bio {
+    grid-column: 1 / -1;
+    margin: 0 0 0 49px;
+    color: var(--ds-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+.react-context-more {
+    min-height: 36px;
+    padding: 0;
+    color: var(--ds-text-secondary);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.react-context-more:hover { color: var(--ds-text-primary); text-decoration: underline; }
+.react-context-tags { display: grid; gap: 4px; }
+.react-context-tag {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    color: var(--ds-accent);
+    text-align: left;
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+.react-context-tag:hover { background: var(--ds-bg-2); }
+.react-context-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.react-context-tag > small { flex: none; color: var(--ds-text-secondary); font-size: 12px; }
+.react-context-tag-skeleton,
+.react-context-empty,
+.react-context-feedback { color: var(--ds-text-secondary); font-size: 13px; }
+.react-context-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.react-context-feedback button { min-height: 36px; color: var(--ds-accent); background: transparent; border: 0; cursor: pointer; }
+.react-context-ad {
+    display: block;
+    overflow: hidden;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+    text-decoration: none;
+}
+.react-context-ad__image { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--ds-bg-2); }
+.react-context-ad__image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.react-context-ad__image > span {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 8px;
+    color: white;
+    background: rgb(0 0 0 / 55%);
+    border-radius: 999px;
+    font-size: 11px;
+}
+.react-context-ad__copy { display: grid; gap: 8px; padding: 14px; }
+.react-context-ad__copy > strong { font-size: 15px; }
+.react-context-ad__copy > span:not(.react-context-ad__cta) { color: var(--ds-text-secondary); font-size: 13px; line-height: 1.45; }
+.react-context-ad__cta {
+    display: grid;
+    min-height: 38px;
+    place-items: center;
+    color: var(--ds-bg-0);
+    background: var(--ds-text-primary);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.react-jobs-host { display: block; width: 100%; min-width: 0; }
+.react-jobs-page { width: 100%; min-width: 0; color: var(--ds-text-primary); }
+.react-jobs-header {
+    display: flex;
+    align-items: end;
+    justify-content: start;
+    gap: 20px;
+    padding: 28px 24px 22px;
+    border-bottom: 1px solid var(--ds-border);
+}
+.react-jobs-heading-back {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    align-self: center;
+    place-items: center;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    font-size: 28px;
+    cursor: pointer;
+}
+.react-jobs-heading-back:hover { color: var(--ds-text-primary); background: var(--ds-bg-2); }
+.react-jobs-heading { min-width: 0; }
+.react-jobs-eyebrow {
+    color: var(--ds-accent);
+    font: 600 11px/1.3 var(--ds-font-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.react-jobs-header h1 {
+    margin: 7px 0 4px;
+    color: var(--ds-text-primary);
+    font: 700 clamp(26px, 3vw, 36px)/1.12 var(--ds-font-sans);
+    letter-spacing: -.04em;
+}
+.react-jobs-header p { margin: 0; color: var(--ds-text-secondary); font-size: 14px; }
+.react-jobs-header__actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.react-jobs-create { color: var(--ds-bg-0); background: var(--ds-text-primary); }
+.react-jobs-saved { color: var(--ds-text-primary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); }
+.react-jobs-toolbar { display: grid; gap: 12px; padding: 16px 24px 12px; }
+.react-jobs-search { width: 100% !important; min-width: 0; }
+.react-jobs-categories { padding: 0 24px 16px; overflow: hidden; border-bottom: 1px solid var(--ds-border); }
+.react-jobs-category-tabs {
+    display: flex !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.react-jobs-category-tabs::-webkit-scrollbar { display: none; }
+.react-jobs-category-tabs [data-slot="segmented-control-item"] { flex: 0 0 auto; }
+.react-jobs-results__heading {
+    display: flex;
+    min-height: 54px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 24px;
+}
+.react-jobs-results__heading h2 { min-width: 0; margin: 0; overflow: hidden; color: var(--ds-text-primary); font-size: 16px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.react-jobs-results__heading > span { flex: none; color: var(--ds-text-muted); font-size: 12px; }
+.react-jobs-list { display: grid; }
+.react-job-card {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--ds-border);
+    background: var(--ds-bg-0);
+    transition: background-color 180ms var(--ios-easing);
+}
+.react-job-card:hover { background: var(--ds-bg-1); }
+.react-job-card__open {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--ds-text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.react-job-card__open:hover { color: var(--ds-text-primary); background: var(--ds-bg-2); }
+.react-job-card__avatar {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    place-items: center;
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-2);
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+}
+.react-job-card__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.react-jobs-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; }
+.react-job-card__body { display: grid; min-width: 0; gap: 7px; }
+.react-job-card__title-row { display: flex; min-width: 0; align-items: start; justify-content: space-between; gap: 10px; }
+.react-job-card__title {
+    min-width: 0;
+    padding: 0;
+    color: var(--ds-text-primary);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    font: 650 17px/1.3 var(--ds-font-sans);
+    cursor: pointer;
+}
+.react-job-card__title:hover { color: var(--ds-accent); }
+.react-job-urgent { flex: none; padding: 4px 8px; color: #a43d35; background: #fff0ed; border-radius: 999px; font-size: 11px; font-weight: 650; line-height: 1.2; }
+.react-job-card__income { color: var(--ds-text-primary); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.react-job-card__publisher { min-width: 0; padding: 0; color: var(--ds-text-secondary); background: transparent; border: 0; font: inherit; cursor: pointer; }
+.react-job-card__publisher:hover { color: var(--ds-accent); text-decoration: underline; }
+.react-job-card__overview { display: -webkit-box; overflow: hidden; color: var(--ds-text-secondary); font-size: 13px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.react-job-card__overview :is(p, ul, ol) { display: inline; margin: 0; }
+.react-job-card__overview a { color: var(--ds-accent); text-decoration: underline; }
+.react-job-card__metadata { color: var(--ds-text-muted); font-size: 12px; line-height: 1.4; }
+.react-job-card__type { color: var(--ds-text-secondary); font-size: 12px; font-weight: 550; }
+.react-jobs-saved-tabs { justify-self: start; }
+.react-jobs-sentinel { height: 1px; }
+.react-jobs-loading-more,
+.react-jobs-end { padding: 16px 24px; color: var(--ds-text-muted); text-align: center; font-size: 13px; }
+.react-jobs-retry-more { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; color: var(--ds-danger); font-size: 13px; }
+.react-jobs-retry-more button { min-height: 40px; padding: 0 12px; color: var(--ds-accent); background: transparent; border: 0; cursor: pointer; }
+.react-jobs-state { display: grid; justify-items: center; gap: 10px; padding: 56px 24px 72px; color: var(--ds-text-secondary); text-align: center; }
+.react-jobs-state > strong { color: var(--ds-text-primary); font-size: 16px; }
+.react-jobs-state p { max-width: 400px; margin: 0; font-size: 13px; line-height: 1.5; }
+.react-jobs-empty-mark { display: grid; width: 52px; height: 52px; place-items: center; color: var(--ds-text-secondary); background: var(--ds-bg-2); border-radius: 50%; }
+.react-jobs-skeleton-list { display: grid; }
+.react-job-skeleton { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 18px 24px; border-bottom: 1px solid var(--ds-border); }
+.react-job-skeleton > i { width: 64px; height: 64px; background: var(--ds-bg-2); border-radius: 14px; }
+.react-job-skeleton > span { display: grid; align-content: center; gap: 10px; }
+.react-job-skeleton b { display: block; width: 75%; height: 10px; background: var(--ds-bg-2); border-radius: 99px; }
+.react-job-skeleton b:first-child { width: 48%; height: 14px; }
+.react-job-skeleton b:last-child { width: 36%; }
+.react-jobs-menu-trigger { min-width: 44px; min-height: 44px; }
+.react-job-detail { width: 100%; min-height: calc(100dvh - var(--header-offset, 53px)); color: var(--ds-text-primary); }
+.react-job-detail__nav {
+    position: sticky;
+    z-index: 10;
+    top: var(--header-offset, 53px);
+    padding: 8px 16px;
+    background: color-mix(in srgb, var(--ds-bg-0) 90%, transparent);
+    border-bottom: 1px solid var(--ds-border);
+    backdrop-filter: blur(18px) saturate(1.15);
+}
+.react-job-detail__nav-title { display: flex; min-height: 44px; align-items: center; gap: 12px; }
+.react-job-detail__back {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    font-size: 28px;
+    cursor: pointer;
+}
+.react-job-detail__nav-title > div > span { color: var(--ds-text-muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.react-job-detail__nav-title h1 { margin: 1px 0 0; font-size: 15px; font-weight: 650; }
+.react-job-detail__publisher-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--ds-border); }
+.react-job-detail__publisher {
+    display: flex;
+    min-width: 0;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.react-job-detail__avatar { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; overflow: hidden; color: var(--ds-text-secondary); background: var(--ds-bg-2); border-radius: 50%; }
+.react-job-detail__avatar > img { width: 100%; height: 100%; object-fit: cover; }
+.react-job-detail__avatar > .react-jobs-icon { width: 21px; height: 21px; }
+.react-job-detail__publisher-copy { display: grid; align-content: center; gap: 3px; min-width: 0; }
+.react-job-detail__publisher strong,
+.react-job-detail__publisher small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.react-job-detail__publisher strong { font-size: 14px; font-weight: 650; }
+.react-job-detail__publisher small { max-width: 50vw; color: var(--ds-text-secondary); font-size: 12px; }
+.react-job-detail__bookmark {
+    display: grid;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-1);
+    padding: 0 !important;
+}
+.react-job-detail__bookmark.is-active { color: var(--ds-accent); background: var(--ds-accent-subtle); }
+.react-job-detail__bookmark:disabled { opacity: .55; cursor: wait; }
+.react-job-detail__content { padding: 24px; }
+.react-job-detail__heading h2 { margin: 0 0 10px; font-size: clamp(24px, 3.2vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: -.035em; }
+.react-job-detail__income { margin: 0 0 7px; color: var(--ds-text-primary); font-size: 16px; font-weight: 650; }
+.react-job-detail__metadata { margin: 0 0 12px; color: var(--ds-text-secondary); font-size: 13px; }
+.react-job-detail__overview { margin-top: 14px; color: var(--ds-text-secondary); font-size: 15px; line-height: 1.6; }
+.react-job-detail__overview :is(p, ul, ol) { margin-block: 0 8px; }
+.react-job-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-block: 22px; padding-block: 16px; border-block: 1px solid var(--ds-border); }
+.react-job-detail__action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.react-job-detail__apply { color: var(--ds-bg-0); background: var(--ds-text-primary); }
+.react-job-detail__profile { color: var(--ds-text-primary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); }
+.react-job-detail__views { margin-inline-start: auto; color: var(--ds-text-muted); font-size: 12px; }
+.react-job-description h3 { margin: 0 0 14px; font-size: 19px; font-weight: 650; }
+.react-job-description ul { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 20px; color: var(--ds-text-secondary); font-size: 13px; }
+.react-job-description li > strong { color: var(--ds-text-primary); }
+.react-job-description__body {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 12;
+}
+.react-job-description__body.is-expanded { display: block; overflow: visible; }
+.react-job-description__body :is(p, ul, ol) { margin-block: 0 10px; }
+.react-job-description__body a { color: var(--ds-accent); text-decoration: underline; }
+.react-job-description__toggle { min-height: 44px; padding: 0; color: var(--ds-accent); background: transparent; border: 0; font-weight: 600; cursor: pointer; }
+.react-job-detail-skeleton { display: grid; gap: 14px; padding: 24px; }
+.react-job-detail-skeleton > i { width: 44px; height: 44px; background: var(--ds-bg-2); border-radius: 50%; }
+.react-job-detail-skeleton > b { width: 80%; height: 14px; background: var(--ds-bg-2); border-radius: 99px; }
+.react-job-detail-skeleton > b:first-of-type { width: 52%; height: 28px; margin-top: 12px; }
+
+.react-account-settings-host { display: block; width: 100%; min-width: 0; }
+.react-account-settings-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
+    min-height: calc(100dvh - var(--header-offset, 53px));
+    background: var(--ds-bg-0);
+}
+.react-account-settings-nav {
+    position: sticky;
+    top: var(--header-offset, 53px);
+    align-self: start;
+    max-height: calc(100dvh - var(--header-offset, 53px));
+    padding: 24px 14px;
+    overflow-y: auto;
+    border-right: 1px solid var(--ds-border);
+}
+.react-account-settings-nav h2 { margin: 0 8px 12px; font-size: 15px; font-weight: 650; }
+.react-account-settings-nav nav { display: grid; gap: 3px; }
+.react-account-settings-nav__item {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    color: var(--ds-text-secondary);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.react-account-settings-nav__item:hover { color: var(--ds-text-primary); background: var(--ds-bg-1); }
+.react-account-settings-nav__item.is-active { color: var(--ds-text-primary); background: var(--ds-bg-2); font-weight: 650; }
+.react-account-settings-content { min-width: 0; }
+.react-account-settings { width: 100%; max-width: 900px; margin-inline: auto; padding-bottom: 60px; color: var(--ds-text-primary); }
+.react-account-settings__header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--ds-border);
+}
+.react-account-settings__back {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    font-size: 28px;
+    cursor: pointer;
+}
+.react-account-settings__eyebrow { color: var(--ds-accent); font: 600 10px/1.3 var(--ds-font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.react-account-settings__header h1 { margin: 5px 0 4px; font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -.035em; }
+.react-account-settings__header p { margin: 0; color: var(--ds-text-secondary); font-size: 13px; line-height: 1.5; }
+.react-account-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 26px 32px;
+}
+.react-account-field { display: grid; min-width: 0; align-content: start; gap: 7px; }
+.react-account-field.is-wide,
+.react-account-gender,
+.react-account-username-preview,
+.react-account-form__footer { grid-column: 1 / -1; }
+.react-account-field__label,
+.react-account-gender legend { color: var(--ds-text-primary); font-size: 13px; font-weight: 650; }
+.react-account-field__control {
+    display: block;
+    min-width: 0;
+    padding: 5px;
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+}
+.react-account-field__control:focus-within { border-color: var(--ds-border-strong); }
+.react-account-glass-input { width: 100% !important; }
+.react-account-field__control textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    resize: vertical;
+    color: var(--ds-text-primary);
+    background: transparent;
+    border: 0;
+    font: 14px/1.5 var(--ds-font-sans);
+}
+.react-account-field__control textarea::placeholder { color: var(--ds-text-muted); }
+.react-account-field__control.has-error { border-color: var(--ds-danger); }
+.react-account-field__foot { display: flex; justify-content: space-between; gap: 12px; color: var(--ds-text-muted); font-size: 11px; line-height: 1.4; }
+.react-account-field__foot small { flex: none; font-variant-numeric: tabular-nums; }
+.react-account-field__error { color: var(--ds-danger); }
+.react-account-gender { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.react-account-gender p { margin: 0 0 4px; color: var(--ds-text-secondary); font-size: 12px; line-height: 1.45; }
+.react-account-gender-tabs { max-width: 100%; }
+.react-account-username-preview { display: grid; gap: 6px; padding: 12px 14px; background: var(--ds-bg-1); border-radius: 12px; }
+.react-account-username-preview > span { color: var(--ds-text-muted); font-size: 11px; }
+.react-account-username-preview > strong { color: var(--ds-accent); font-size: 13px; overflow-wrap: anywhere; }
+.react-account-form__footer { display: flex; justify-content: end; padding-top: 8px; border-top: 1px solid var(--ds-border); }
+.react-account-save { min-width: 150px; color: var(--ds-bg-0); background: var(--ds-text-primary); }
+.react-account-settings__loading,
+.react-account-settings__state { display: grid; min-height: 320px; align-content: center; justify-items: center; gap: 12px; padding: 24px; color: var(--ds-text-secondary); text-align: center; }
+.react-account-settings__state > strong { color: var(--ds-text-primary); }
+
+.react-commissions-host { display: block; width: 100%; min-width: 0; }
+.react-commissions-page { display: grid; width: 100%; min-width: 0; gap: 16px; padding: 24px; color: var(--ds-text-primary); }
+.react-commissions-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.react-commissions-header h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); line-height: 1.15; font-weight: 700; letter-spacing: -.035em; }
+.react-commissions-header p { margin: 6px 0 0; color: var(--ds-text-secondary); font-size: 13px; }
+.react-commissions-back { min-height: 36px; padding: 0; color: var(--ds-accent); background: transparent; border: 0; cursor: pointer; }
+.react-commissions-header-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.react-commissions-primary { color: var(--ds-bg-0); background: var(--ds-text-primary); }
+.react-commissions-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; }
+.react-commissions-feedback.is-error { color: var(--ds-danger); background: var(--ds-danger-subtle); }
+.react-commissions-feedback.is-success { color: var(--ds-success); background: var(--ds-success-subtle); }
+.react-commissions-feedback button { min-height: 40px; color: currentColor; background: transparent; border: 0; cursor: pointer; }
+.react-commissions-filters { display: grid; gap: 12px; }
+.react-commission-search { width: 100% !important; min-width: 0; }
+.react-commission-filter-row { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.react-commission-filter-trigger { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 14px; color: var(--ds-text-primary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.react-commission-filter-trigger > small { display: grid; min-width: 20px; height: 20px; place-items: center; color: var(--ds-bg-0); background: var(--ds-text-primary); border-radius: 99px; font-size: 11px; }
+.react-commission-icon { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
+.react-commission-category-tabs { min-width: 0; overflow-x: auto; }
+.react-commission-filter-popover { display: grid; width: min(520px, calc(100vw - 24px)); gap: 14px; color: var(--ds-text-primary); }
+.react-commission-filter-popover [data-slot="popover-title"] { font-size: 17px; font-weight: 650; }
+.react-commission-filter-popover [data-slot="popover-description"] { color: var(--ds-text-secondary); font-size: 12px; }
+.react-commission-filter-grid,
+.react-commission-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.react-commission-filter-grid label,
+.react-commission-form label { display: grid; min-width: 0; gap: 6px; color: var(--ds-text-primary); font-size: 12px; font-weight: 600; }
+.react-commission-filter-grid input,
+.react-commission-form :is(input, select, textarea) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 11px;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 11px;
+    font: 400 14px/1.4 var(--ds-font-sans);
+}
+.react-commission-form textarea { min-height: 96px; resize: vertical; }
+.react-commission-form :is(input, select, textarea) { background: var(--ds-bg-0); }
+.react-commission-glass-select { width: 100% !important; }
+.react-commission-filter-actions { display: flex; justify-content: end; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ds-border); }
+.react-commission-filter-actions > button { min-height: 40px; padding: 0 12px; color: var(--ds-text-secondary); background: transparent; border: 0; cursor: pointer; }
+.react-commission-form-error { margin: 0; color: var(--ds-danger); font-size: 12px; }
+.react-commission-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.react-commission-card { display: grid; min-width: 0; gap: 12px; padding: 16px; background: var(--ds-bg-1); border: 1px solid var(--ds-border); border-radius: 16px; }
+.react-commission-market-card { align-content: start; min-height: 260px; transition: background-color 160ms var(--ios-easing), border-color 160ms var(--ios-easing); }
+.react-commission-market-card:hover { background: var(--ds-bg-2); border-color: var(--ds-border-strong); }
+.react-commission-card-head { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; }
+.react-commission-card-head > div { min-width: 0; }
+.react-commission-title { display: block; min-width: 0; padding: 0; overflow: hidden; color: var(--ds-text-primary); text-align: left; text-overflow: ellipsis; background: transparent; border: 0; font: 650 16px/1.35 var(--ds-font-sans); cursor: pointer; }
+.react-commission-title:hover { color: var(--ds-accent); }
+.react-commission-status { display: inline-flex; min-height: 24px; flex: 0 0 auto; align-items: center; padding: 2px 8px; color: var(--ds-text-secondary); background: var(--ds-bg-2); border-radius: 99px; font-size: 11px; font-weight: 600; }
+.react-commission-status.is-accent { color: var(--ds-accent); background: var(--ds-accent-subtle); }
+.react-commission-status.is-success { color: var(--ds-success); background: var(--ds-success-subtle); }
+.react-commission-status.is-warning { color: #80550a; background: #fff4d6; }
+.react-commission-status.is-danger { color: var(--ds-danger); background: var(--ds-danger-subtle); }
+.react-commission-budget { margin: 0; color: var(--ds-text-primary); font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.react-commission-caption { margin: 0; color: var(--ds-text-secondary); font-size: 12px; line-height: 1.45; }
+.react-commission-brief { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ds-text-primary); font-size: 13px; line-height: 1.55; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.react-commission-brief.is-detail { display: block; overflow: visible; }
+.react-commission-stack { display: grid; gap: 14px; }
+.react-commission-stack-tight { display: grid; gap: 8px; }
+.react-commission-market-card > .react-commission-caption:last-child { align-self: end; margin-top: auto; }
+.react-commission-more { display: flex; justify-content: center; padding: 12px; }
+.react-commissions-empty { display: grid; min-height: 240px; justify-items: center; align-content: center; gap: 12px; color: var(--ds-text-secondary); text-align: center; }
+.react-commissions-empty strong { color: var(--ds-text-primary); font-size: 15px; }
+.react-commissions-empty p { margin: 0; font-size: 13px; }
+.react-commission-skeleton { min-height: 230px; background: linear-gradient(105deg, var(--ds-bg-1), var(--ds-bg-2), var(--ds-bg-1)); background-size: 220% 100%; border: 1px solid var(--ds-border); border-radius: 16px; animation: react-commission-shimmer 1.3s linear infinite; }
+@keyframes react-commission-shimmer { to { background-position-x: -220%; } }
+.react-commission-form { display: grid; gap: 14px; }
+.react-commission-form h2,
+.react-commission-stack > h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.react-commission-form label:has(textarea) { grid-column: 1 / -1; }
+.react-commission-offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ds-border); }
+.react-commission-link { padding: 0; color: var(--ds-accent); background: transparent; border: 0; font-weight: 650; cursor: pointer; }
+.react-commission-message { margin: 8px 0 0; color: var(--ds-text-primary); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.react-commission-offer-actions { display: grid; justify-items: end; align-content: start; gap: 8px; }
+.react-commission-offer-actions > strong { font-size: 15px; }
+.react-commission-order { gap: 16px; }
+.react-commission-timeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.react-commission-timeline li { display: grid; gap: 5px; padding: 10px; color: var(--ds-text-muted); background: var(--ds-bg-0); border-radius: 11px; font-size: 12px; }
+.react-commission-timeline li.is-complete { color: var(--ds-success); }
+.react-commission-timeline time { color: var(--ds-text-secondary); font-size: 11px; }
+.react-commission-delivery { display: grid; gap: 6px; padding: 12px; background: var(--ds-bg-0); border-radius: 11px; font-size: 13px; }
+.react-commission-delivery time { color: var(--ds-text-muted); font-size: 11px; }
+.react-commission-delivery p { margin: 0; white-space: pre-wrap; }
+.react-commission-delivery a,
+.react-commission-reference a { color: var(--ds-accent); text-decoration: none; }
+.react-commission-delivery a:hover,
+.react-commission-reference a:hover { text-decoration: underline; }
+.react-commission-reference { display: flex; flex-wrap: wrap; gap: 8px; }
+.react-commission-reference a { padding: 8px 10px; background: var(--ds-bg-0); border: 1px solid var(--ds-border); border-radius: 10px; font-size: 12px; }
+.react-commission-dispute { padding-top: 10px; border-top: 1px solid var(--ds-border); }
+.react-commission-dispute summary { min-height: 40px; color: var(--ds-danger); cursor: pointer; }
+
+.timeline-action-menu-host { display: contents; }
+.timeline-menu-anchor {
+    position: relative;
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+}
+.timeline-more-mark {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--ds-text-primary);
+    pointer-events: none;
+}
+.timeline-more-mark svg { width: 20px; height: 20px; }
+.timeline-more-trigger svg { opacity: 0; }
+
+/* Focus feedback is neutral and follows each control's rounded shape.
+   Inputs and popup items never receive browser's rectangular focus outline. */
+body:has(#colibriplus-desktop-app .react-desktop-host) :is(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    outline: none !important;
+}
+body:has(#colibriplus-desktop-app .react-desktop-host) :is(button, a, [role="button"], [tabindex]):focus-visible:not([role="menuitem"]):not([role="option"]) {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ds-text-primary) 28%, transparent) !important;
+}
+body:has(#colibriplus-desktop-app .react-desktop-host) :is(input, select, textarea):focus-visible {
+    box-shadow: none !important;
+}
+body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-host]:has(:is(input, textarea, select):focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: var(--ds-border-strong) !important;
+}
+body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-popup] :is([role="menuitem"], [role="option"], [data-glass-item]):is(:focus-visible, [data-highlighted]) {
+    outline: none !important;
+    box-shadow: none !important;
+    background-color: color-mix(in srgb, var(--ds-text-primary) 8%, transparent) !important;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    #colibriplus-desktop-app:has(.react-desktop-host) {
+        --react-desktop-nav-width: 72px;
+    }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar__inner { padding-inline: 6px; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-brand { justify-content: center; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-brand img { width: 40px; height: 40px; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-navigation { align-items: center; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-navitem {
+        width: 48px;
+        min-height: 48px;
+        justify-content: center;
+        padding: 0;
+    }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-navitem > :is(.ml-3, .react-desktop-count),
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-publish,
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-account .ios-sidebar-user-card__copy,
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-account > .react-desktop-icon,
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-footer,
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-connection {
+        display: none;
+    }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-divider { width: 32px; margin-inline: auto; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-more-group { width: 48px; min-width: 48px; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-more-trigger { justify-content: center; padding: 0; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-menu-trigger-mark { left: 14px; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar__bottom { justify-items: center; padding: 0; }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-account { width: 48px; min-height: 48px; justify-content: center; padding: 4px; }
 }
 
 @media (max-width: 767px) {
@@ -277,10 +1014,6 @@
     }
     #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar {
         left: 0 !important;
-    }
-    #colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-app {
-        margin-inline-start: 64px !important;
-        margin-inline-end: 0 !important;
     }
     .react-desktop-sidebar__inner { padding-inline: 6px; }
     .react-desktop-sidebar__nav { padding-inline: 6px; }
@@ -312,6 +1045,10 @@
     #colibriplus-desktop-app:has(.react-desktop-host) {
         --react-desktop-nav-width: 0px;
     }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-route-frame {
+        margin-inline-start: 0;
+        padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
     #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar {
         inset: auto 0 0 !important;
         width: 100% !important;
@@ -319,9 +1056,6 @@
         border: 0;
         background: transparent;
         overflow: visible;
-    }
-    #colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-app {
-        margin: 0 !important;
     }
     #colibriplus-desktop-app:has(.react-desktop-host) .react-desktop-sidebar__inner {
         display: block;
@@ -345,6 +1079,53 @@
         animation-duration: 0s !important;
         transition-duration: 0s !important;
     }
+}
+
+@media (max-width: 1199px) {
+    #colibriplus-desktop-app:has(.react-desktop-host) .ios-desktop-app__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #colibriplus-desktop-app:has(.react-desktop-host) .react-context-rail {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .react-commissions-page { gap: 12px; padding: 16px; }
+    .react-commissions-header { align-items: start; flex-direction: column; gap: 12px; }
+    .react-commissions-header-actions { justify-content: start; }
+    .react-commission-filter-row { align-items: start; flex-direction: column; }
+    .react-commission-category-tabs { max-width: calc(100vw - 32px); }
+    .react-commission-grid { grid-template-columns: minmax(0, 1fr); }
+    .react-commission-market-card { min-height: 0; }
+    .react-commission-offer { grid-template-columns: minmax(0, 1fr); }
+    .react-commission-offer-actions { grid-template-columns: repeat(2, auto); justify-content: start; justify-items: start; }
+    .react-commission-offer-actions > :last-child { grid-column: 1 / -1; }
+    .react-commission-fields { grid-template-columns: minmax(0, 1fr); }
+    .react-account-settings-layout { grid-template-columns: minmax(0, 1fr); }
+    .react-account-settings-nav { position: static; max-height: none; padding: 12px 16px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--ds-border); }
+    .react-account-settings-nav h2 { display: none; }
+    .react-account-settings-nav nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .react-account-settings-nav__item { flex: 0 0 auto; white-space: nowrap; }
+    .react-account-settings__header { align-items: start; padding: 20px 16px; }
+    .react-account-settings__back { width: 40px; height: 40px; flex-basis: 40px; }
+    .react-account-form { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 16px; }
+    .react-jobs-header { align-items: center; gap: 12px; padding: 22px 16px 16px; }
+    .react-jobs-heading-back { width: 40px; height: 40px; flex-basis: 40px; }
+    .react-jobs-heading h1 { font-size: 28px; }
+    .react-jobs-header__actions { justify-content: end; margin-inline-start: auto; }
+    .react-jobs-toolbar { padding: 12px 16px; }
+    .react-jobs-categories { padding: 0 16px 12px; }
+    .react-jobs-results__heading { padding-inline: 16px; }
+    .react-job-card { grid-template-columns: 48px minmax(0, 1fr) 36px; gap: 11px; padding: 16px; }
+    .react-job-card__avatar { width: 48px; height: 48px; border-radius: 12px; }
+    .react-job-card__open { width: 36px; height: 36px; }
+    .react-job-card__title-row { flex-direction: column; gap: 6px; }
+    .react-job-skeleton { grid-template-columns: 48px minmax(0, 1fr); gap: 11px; padding: 16px; }
+    .react-job-skeleton > i { width: 48px; height: 48px; }
+    .react-job-detail__publisher-row,
+    .react-job-detail__content { padding-inline: 16px; }
+    .react-job-detail__views { width: 100%; margin-inline-start: 0; }
 }
 
 /* Search page: the content stays on a quiet, opaque surface; only its controls

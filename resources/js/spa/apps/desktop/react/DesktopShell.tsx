@@ -141,60 +141,65 @@ function MoreMenu({
   const admin = Boolean(props.user?.meta?.is_admin || props.user?.meta?.is_root)
 
   return (
-    <GlassMenu tempo="default">
-      <GlassButtonGroup
-        aria-label={labels.more}
-        size="lg"
-        className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-group'}
-      >
-        <GlassMenuTrigger asChild>
-          <GlassButtonGroupItem
-            aria-label={labels.more}
-            className={mobile ? 'react-desktop-mobile-more-item' : 'react-desktop-more-trigger'}
-          >
-            <Icon name="more" />
-            {mobile && <span>{labels.more}</span>}
-          </GlassButtonGroupItem>
-        </GlassMenuTrigger>
-      </GlassButtonGroup>
-      <GlassMenuContent side={side} align={align} aria-label={labels.more} className="react-desktop-menu">
-        {isGuest ? (
-          <GlassMenuItem onSelect={() => window.location.assign('/auth/signup')}>
-            <Icon name="signup" />
-            {labels.signup}
-          </GlassMenuItem>
-        ) : (
-          <>
-            {admin && props.user?.meta?.admin?.url && (
-              <GlassMenuItem onSelect={() => window.open(props.user?.meta?.admin?.url, '_blank', 'noopener,noreferrer')}>
-                <Icon name="admin" />
-                {labels.adminPanel}
-                <Icon name="external" className="react-desktop-menu-trailing" />
+    <div className={`react-menu-anchor${mobile ? ' is-mobile' : ''}`}>
+      <GlassMenu tempo="default">
+        <GlassButtonGroup
+          aria-label={labels.more}
+          size="lg"
+          className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-group'}
+        >
+          <GlassMenuTrigger asChild>
+            <GlassButtonGroupItem
+              aria-label={labels.more}
+              className={mobile ? 'react-desktop-mobile-more-item' : 'react-desktop-more-trigger'}
+            >
+              <Icon name="more" />
+              {mobile && <span>{labels.more}</span>}
+            </GlassButtonGroupItem>
+          </GlassMenuTrigger>
+        </GlassButtonGroup>
+        <GlassMenuContent side={side} align={align} aria-label={labels.more} className="react-desktop-menu">
+          {isGuest ? (
+            <GlassMenuItem onSelect={() => window.location.assign('/auth/signup')}>
+              <Icon name="signup" />
+              {labels.signup}
+            </GlassMenuItem>
+          ) : (
+            <>
+              {admin && props.user?.meta?.admin?.url && (
+                <GlassMenuItem onSelect={() => window.open(props.user?.meta?.admin?.url, '_blank', 'noopener,noreferrer')}>
+                  <Icon name="admin" />
+                  {labels.adminPanel}
+                  <Icon name="external" className="react-desktop-menu-trailing" />
+                </GlassMenuItem>
+              )}
+              <GlassMenuItem onSelect={() => props.navigate({ name: 'bookmarks_index' })}>
+                <Icon name="bookmarks" />
+                {labels.bookmarks}
               </GlassMenuItem>
-            )}
-            <GlassMenuItem onSelect={() => props.navigate({ name: 'bookmarks_index' })}>
-              <Icon name="bookmarks" />
-              {labels.bookmarks}
-            </GlassMenuItem>
-            {features.wallet && (
-              <GlassMenuItem onSelect={() => props.navigate({ name: 'wallet_index' })}>
-                <Icon name="wallet" />
-                {labels.wallet}
+              {features.wallet && (
+                <GlassMenuItem onSelect={() => props.navigate({ name: 'wallet_index' })}>
+                  <Icon name="wallet" />
+                  {labels.wallet}
+                </GlassMenuItem>
+              )}
+              <GlassMenuSeparator />
+              <GlassMenuItem onSelect={() => props.navigate({ name: 'settings_account' })}>
+                <Icon name="settings" />
+                {labels.accountSettings}
               </GlassMenuItem>
-            )}
-            <GlassMenuSeparator />
-            <GlassMenuItem onSelect={() => props.navigate({ name: 'settings_account' })}>
-              <Icon name="settings" />
-              {labels.accountSettings}
-            </GlassMenuItem>
-            <GlassMenuItem onSelect={props.logout}>
-              <Icon name="logout" />
-              {labels.logout}
-            </GlassMenuItem>
-          </>
-        )}
-      </GlassMenuContent>
-    </GlassMenu>
+              <GlassMenuItem onSelect={props.logout}>
+                <Icon name="logout" />
+                {labels.logout}
+              </GlassMenuItem>
+            </>
+          )}
+        </GlassMenuContent>
+      </GlassMenu>
+      <span className="react-menu-trigger-mark" aria-hidden="true">
+        <Icon name="more" />
+      </span>
+    </div>
   )
 }
 
