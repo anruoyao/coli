@@ -33,7 +33,7 @@
   - `skills-lock.json`
   - `tools/`
 - Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫及旧页面 fallback；桌面主布局已挂 React shell，搜索页已由 React host 承载。
-- 未推送、未部署；用户本轮没有提出推送或部署。
+- 本轮代码已推送到 `origin/night/delivery` 并部署到测试服务器；生产环境未操作。
 
 ### 测试机交接资料（只读）
 
@@ -215,6 +215,15 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 
 商城浏览器验证使用临时夹具挂载实际 `DesktopMarketplaceReactHost.vue`，加载桌面样式和中英文资源；请求由 Playwright 以模拟数据完成，不读写业务数据库。无 WebGL 路径验证了 1440×900、1024×600、390×844、320×568 的布局，含浅色/深色、窄屏无整页横向溢出、价格输入不超宽、商品卡无玻璃实例和筛选应用按钮可见。交互覆盖搜索/清除、分类键盘导航、筛选应用/取消/重置、游标分页、初次加载 skeleton、首屏错误重试、加载更多失败后保留已有商品并手动重试、空态和商品/收藏的 Vue Router 路由交接；路由目标在夹具内使用占位页。已检查减少动态效果。软件 WebGL2 路径已完成控件启用、筛选 popover 开合和无 JS 错误的冒烟验证，但低核软件渲染帧率不代表真实设备的完整动画体验；真实登录态、Laravel 数据和实际设备仍待复测。
 
+### 测试服务器部署记录（2026-12-14）
+
+- 服务器应用目录：`/www/wwwroot/mariawk.cn`；分支：`night/delivery`。
+- 代码已从 `08d493e` fast-forward 到本轮代码提交 `05e1846`；未执行 reset、迁移或覆盖服务器本地 `.user.ini`。
+- 使用服务器已有依赖完成 `npm run build`；Vite 应用、五套暗色主题 CSS 和 `build:dark:verify` 均成功。
+- 服务器默认 `php` CLI 是 PHP 7.4；按应用 FPM 版本改用 `/www/server/php/83/bin/php` 完成 `view:clear`、`view:cache`，并 reload PHP 8.3 FPM。
+- HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications` 跟随 HTTPS 重定向后均返回 200；`/build/manifest.json` 返回 200。
+- 部署结束磁盘约 `669M / 30G` 可用（98% 使用率）。本轮没有删除数据库备份、日志或未知临时目录；后续部署必须继续监控空间。
+
 ## 继续工作时的操作顺序
 
 1. 先阅读本文件。
@@ -235,4 +244,5 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | --- | --- |
 | 2026-12-13 | 编写迁移工作簿并完成仓库初步勘察。 |
 | 2026-12-14 | React shell、Vue/React 生命周期桥、重复推荐栏修复及搜索页进入工作区并通过构建；随后接入 FLAT 布局下的通知页和全局通知 bridge。 |
-| 2026-12-14 | 补齐商城列表样式及窄屏滚动边界，修复按钮圆角和筛选重置后的搜索同步。保留详情、收藏的 Vue fallback；生产构建及本地 Chromium 模拟接口交互结果见上，未提交、推送或部署。 |
+| 2026-12-14 | 补齐商城列表样式及窄屏滚动边界，修复按钮圆角、筛选重置后的搜索同步和加载更多失败重试。保留详情、收藏的 Vue fallback；生产构建及本地 Chromium 模拟接口交互结果见上。 |
+| 2026-12-14 | 提交并推送 `05e1846` 到 `night/delivery`，部署测试服务器并完成 Vite/暗色主题构建、PHP 8.3 view cache、FPM reload 和 HTTPS smoke；磁盘剩余约 669M，生产未操作。 |
