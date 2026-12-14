@@ -1,0 +1,238 @@
+# React + Liquid Glass 前端迁移工作簿
+
+> 这是后续实现的持续记录。每次继续工作前先读本文件；完成一页或发现会影响方案的信息后，更新“进度记录”和对应页面清单。不要把计划描述成已经完成的代码。
+
+## 当前目标
+
+重新设计并逐步将桌面前端迁移到 React，采用黑白和质感灰白的视觉方向。Liquid Glass 只用于导航、标签、按钮、搜索、选择器、弹出菜单等控制层；帖子、商品、职位等主要内容使用清晰的普通材质。
+
+需要覆盖的用户反馈：
+
+- 左侧导航不要整块做液态玻璃；修复“更多”点击闪烁。
+- 首页“关注／推荐”使用圆角分段控件；帖子右上角更多按钮清楚可见，菜单打开速度放缓。
+- 搜索页去掉输入框异常蓝色焦点边框；建议列表使用 Liquid Glass 和合适的展开／收起动画。
+- 通知页的关闭按钮必须可见；通知标签使用圆角分段控件并重新布局。
+- 商城和职位页面不可重复渲染推荐关注；过滤器、委托市场的操作控件应统一圆角与动画。
+- 重新设计个人主页和账号设置页。
+- 保留平台现有业务行为、认证和权限限制。
+
+当前工作区已接入 React 桌面 shell、搜索、通知和商城列表；商城样式已补齐，并已完成一轮本地浏览器夹具验证。构建、模拟接口的浏览器验证和真实登录态/后端验收是不同的状态，详见下方验证矩阵。
+
+## 重要工作区状态
+
+- 仓库：`/home/zyb/code/coli`
+- 分支：`night/delivery`
+- 检查时 HEAD：`08d493e feat(ui): integrate upstream liquid glass experience`（继续工作前以 `git rev-parse` 的实际结果为准）
+- 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
+  - `.agents/`
+  - `.source-aware/`
+  - `docs/REACT_LIQUID_GLASS_MIGRATION.md`
+  - `resources/js/spa/apps/desktop/bootstrap/vue.js`
+  - `resources/js/spa/apps/desktop/react/`
+  - `resources/js/spa/apps/mobile/bootstrap/vue.js`
+  - `skills-lock.json`
+  - `tools/`
+- Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫及旧页面 fallback；桌面主布局已挂 React shell，搜索页已由 React host 承载。
+- 未推送、未部署；用户本轮没有提出推送或部署。
+
+### 测试机交接资料（只读）
+
+2026-12-14 通过测试服务器 MCP 读取了 `/root/mariawk-night/KNOWN_ISSUES.md` 和 `STATUS.md`。前者是 2026-12-13 的旧交付快照（`5e3aca1`，记录了 PR 入口及历史回退资料），后者于 2026-12-14 更新，记载另一基线 `ef7a345`。两者都不是对当前运行实例的验证。后续部署前需另行核对测试站实际运行版本、磁盘余量和回滚点，不按快照臆测部署或回滚命令。本轮未访问生产服务器或修改测试站。
+
+## 技能和资料
+
+已经查看：
+
+- 项目本地 `.agents/skills/liquid-glass/SKILL.md`
+- Liquid Glass `references/components.md` 和 `references/layout.md`
+- `frontend-design`、`apple-design`、`ios-hig-design`、`fullstack-developer` 技能说明
+- 在线 Liquid Glass AI 文档：`https://liquidglass.onemorethink.dev/docs/ai`
+- Apple HIG 和 Liquid Glass 设计资料的在线搜索结果（继续实现时如需引用结论，应重新打开相应官方页面核对）
+
+Liquid Glass 技能安装信息：
+
+- `skills-lock.json` 已记录来源 `bilalgursen/liquid-glass` 和上游提交 `ce60ac1563d41a28db965233eeb793e6608b7774`。
+- `resources/js/vendor/liquid-glass/UPSTREAM.md` 记录组件源码来自上述官方上游提交，MIT 许可。
+- `npx skills add bilalgursen/liquid-glass` 在此前尝试时曾卡在克隆；本轮检查时没有残留进程。项目内技能文件和锁文件均已存在。避免重复安装造成覆盖；如必须重新执行，先检查 CLI 目标路径和当前未跟踪文件内容。
+- 官方源码位于 `resources/js/vendor/liquid-glass/`，包含 React 控件，例如 `GlassButton`、`GlassTabs`、`GlassSearch`、`GlassSelect`、`GlassDropdownMenu`、`GlassMenu`、`GlassPopover`、`GlassDialog`。
+- 严格保持 vendor 源码原样。通过文档支持的 props、`className` 和项目外部 CSS 使用组件，不重写 shader、组件运动或源码常量。
+
+关键设计规则：
+
+1. 导航和操作控件可用玻璃；内容面板、帖子、商品卡片、职位卡片保持普通材质。
+2. 清玻璃需要有真实页面背景可折射；单色空底上的控件使用合适的 tinted 材质。
+3. 玻璃控件同一行按 40/48px 等组件标准高度排布，玻璃按钮彼此至少留 8px；相关操作优先组成一个按钮组。
+4. 弹出菜单使用 Liquid Glass 原生菜单，菜单动画从触发控件自然展开；针对用户反馈避免默认节奏过快。
+5. `GlassSearch` 自带结果面板，不要在它下方重复实现建议列表。其每层需要 `icon`；输入框 focus 外观要遵照组件能力，不叠加蓝色浏览器 outline。
+6. 菜单按钮图标需有可见对比度、`aria-label` 和足够触控区。标签、关闭按钮不能裁切或被遮挡。
+7. 动效遵从可中断、清楚反馈和减少动态效果偏好；不要添加无业务意义的延迟。
+8. iOS 风格原则：内容优先、层次克制、标签圆角、44px 左右的触控目标、清晰对比；桌面仍根据实际信息密度适配，不机械照搬原生 iPhone 布局。
+
+## 已核实的技术结构
+
+### 构建和入口
+
+- `package.json` 已有 React 19、`react-dom`、`@vitejs/plugin-react`、`vite`、`@ui-sdk/core`、`@ui-sdk/react`。
+- `vite.config.js` 同时启用了 Vue 和 React 插件；`@glass` 指向 `resources/js/vendor/liquid-glass`。
+- Laravel Vite 入口为 `resources/js/spa/apps/desktop/bootstrap/application.js`。
+- 桌面 Blade 根视图：`resources/views/apps/spa/desktop/index.blade.php`；布局入口见 `resources/views/layouts/spa/apps/desktop/index.blade.php`。
+- `application.js` 当前初始化 Vue、Pinia、Vue Router、PrimeVue、i18n、全局指令并挂载 `ColibriPlusDesktop.vue`。
+- `ColibriPlusDesktop.vue` 在启动期间调用 `appStore.bootstrapApplication()`，并负责维护状态、封禁状态、登录引导、网络状态、全局弹窗、toast 和广播订阅。
+
+### 路由和权限
+
+- Vue Router：`resources/js/spa/apps/desktop/router/index.js`。
+- Feature 守卫会检查 `config('features.<name>.enabled')`。
+- 登录态守卫等待 `appBootPromise`；访客只能进入明确放行的路由，其他路由会触发登录引导。因此 React 的导航必须调用现有 Vue Router 的 push/replace，不能自己绕过权限。
+- 当前关键路径：
+  - 首页 `/`、`/home`
+  - 搜索 `/search`
+  - 通知 `/notifications`
+  - 委托 `/commissions`、`/commissions/dashboard`、`/commissions/:uuid`
+  - 职位 `/jobs`、`/jobs/:job_id`、`/saved/jobs`
+  - 商城 `/marketplace`、`/marketplace/product/:product_id`、`/saved/products`
+  - 账号设置 `/settings/account-settings`，以及 `/settings/*` 多个其他设置页
+  - 个人主页 `/@:id` 及 posts/media/info/collections 子路由
+  - 私信、钱包、故事、创作者分析、收藏、标签、直播等现有页面
+- React 页面路径要保留详情路由和子路径行为。未迁移路由必须能继续访问现有 Vue 页面。
+
+### 应用初始化和认证
+
+- API 客户端：`resources/js/spa/kernel/services/api-client/native/index.js`，请求实例为 `colibriAPI()`。
+- 应用启动先 GET `/sanctum/csrf-cookie`（带凭据），再经 API 客户端读取访客或登录态 bootstrap。
+- `useAuthStore` 是 Pinia store：`resources/js/spa/apps/desktop/store/auth/auth.store.js`。
+- 访客状态、功能开关和用户数据均由 bootstrap 提供。React shell 要从现有已初始化应用读取这些状态，不能再造一套独立会话或跳过 CSRF。
+- 当前 React/Vue 桥接已经落地：Vue host 在 Pinia 初始化后读取现有 store，并把路由状态、导航函数、认证/用户数据及全局操作传给 React；React 内不创建第二套路由或认证体系。
+- React host 使用 Vue 生命周期创建、渲染和卸载 React root。跨框架页面更新需确保将响应式状态转成新 props/snapshot，不能只传同一个已变更的对象引用。
+
+### 可能适用的 API
+
+这些调用模式已在现有代码中核实；最终字段结构应结合相应 API 响应或原 Vue 卡片继续确认。
+
+- 搜索：
+  - `colibriAPI().search().params({ q, type, sort, time, engagement, nsfw, page }).getFrom('')`
+  - 建议：`colibriAPI().search().params({ q }).getFrom('suggest')`
+  - 原搜索页还维护 URL 查询参数、最近搜索、分页、错误和单字过短状态。
+- 通知：
+  - `colibriAPI().notifications().getFrom('all' | 'mentions')`
+  - `patchTo('read/all')` 或 `.with({ ids }).patchTo('read')`
+  - 现有 Pinia store 在 `resources/js/spa/kernel/vue/components/notifications/notifications-store.js`。
+- 商城：
+  - `.marketplace().with({ filter }).sendTo('products')`
+  - `.marketplace().getFrom('categories')`、`.getFrom('metadata')`
+  - `MarketController` 每页最多返回 12 项，列表按 `id` 倒序使用末项 `id` 作为游标；`ValidatesProductFilters` 的查询上限为 120 字符。
+  - 商品详情：`.getFrom('products/{id}')`；收藏：`.with({ id }).sendTo('bookmarks/add')`
+  - 原 store 在 `resources/js/spa/apps/desktop/store/market/market.store.js`。
+- 职位：
+  - `.jobs().with({ filter }).sendTo('jobs')`
+  - `.jobs().getFrom('categories')`、`.getFrom('jobs/{id}')`
+  - 收藏：`.with({ id }).sendTo('bookmarks/add')`
+  - 原 store 在 `resources/js/spa/apps/desktop/store/jobs/jobs.store.js`。
+- 个人资料：
+  - 登录态 `.userProfile().params({ id: username }).getFrom('profile')`
+  - 访客 `.guest().getFrom('profile/{username}')`
+- 账号资料设置：
+  - `.userSettings().getFrom('account/settings')`
+  - `.userSettings().with(form).putTo('account/update')`
+  - 保存字段、校验约束和错误结构需继续看现有 `AccountSettings.vue` 后确认。
+- 首页 feed：
+  - 登录态 `colibriAPI().userTimeline().params({ filter }).getFrom('feed')`
+  - `resources/js/spa/apps/desktop/store/timeline/timeline.store.js` 是 Pinia feed store。
+  - 帖子操作端点、菜单动作、富媒体结构和发布流程还未核实；开始重做首页前要查阅现有 `TimelinePublication.vue`、`ActionMenu.vue`、编辑器和相关 endpoint namespaces。
+- 委托：
+  - namespace 确认为 `commissions`；具体列表/详情/创建请求与响应结构尚未核实。继续前阅读 `resources/js/spa/kernel/vue/components/commissions/` 的 index、filters、卡片、详情和请求代码。
+
+## 迁移策略
+
+先以 React 重做桌面主导航和用户指出的页面，保持现有 Vue 根应用、bootstrap、权限守卫和广播服务继续工作。路由仍由 Vue Router 判定，React 页面收到当前 path/route 数据并用桥接导航。未知或尚未迁移的 Vue 路由继续呈现原页面。
+
+已采用并需继续遵守的桥接方案：
+
+1. 在现有 Vue 主布局中放置 React host，并以 props 传递路由信息和 `navigate()`。通过 Vue 生命周期创建／卸载 React root。
+2. 对已迁移页面由 React host 渲染；其他路由显示 Vue `RouterView`。只挂载一套页面，不能让旧 context rail 和新推荐栏同时输出。
+3. React 从 Vue 已创建的 Pinia 实例读取用户状态，或通过明确的只读 props/context 桥接；确认 Pinia instance 和生命周期。
+4. 维持 Laravel API 客户端与现有 CSRF、toast、i18n、访客登录引导的行为。
+5. 移动端入口 `resources/js/spa/apps/mobile/bootstrap/application.js` 不在本次桌面改版范围，除非用户之后明确要求同步迁移。
+
+建议目录：
+
+```text
+resources/js/spa/apps/desktop/react/
+  DesktopReactHost.vue        # Vue/React 生命周期和路由桥
+  App.tsx                     # shell、导航、响应式内容区
+  api.ts                      # 复用 colibriAPI 的轻封装
+  components/
+  pages/
+  styles.css
+```
+
+React host 实际放置点确认后，更新上述结构，不要为了漂亮目录复制一套 API 客户端、认证或路由守卫。
+
+## 页面实施清单
+
+按“共享 shell → 可独立验收的功能页 → 首页复杂帖子能力”的次序推进：
+
+1. **React shell 和路由桥**：白/灰主题 token、固定宽度且非玻璃化的侧栏、响应式主内容、唯一的右栏推荐关注、面包屑/标题区、移动端收缩导航。修复左侧更多菜单闪烁。
+2. **搜索页**：官方 `GlassSearch` 管理 suggestions；输入过滤器、URL、分页、最近搜索和 empty/error/loading 状态继续工作。去掉异常蓝色 focus ring。React 页面已接入并构建通过；尚未浏览器交互验证。
+3. **通知页**：React 已接入认证保护的 `FLAT` 路由，保留独立返回入口、圆角 GlassTabs、全部／提及／关注／系统及通知动作；关闭按钮的可见性和各动作仍需浏览器验收。
+4. **商城页**：React 列表已接入并补齐样式，包含商品列表、分类、query、价格/其他筛选和游标分页；商品详情、收藏列表和相应业务继续由 Vue 承载。React 商城不额外渲染推荐关注。
+5. **职位页**：列表、分类/query、游标分页、详情/收藏；避免重复推荐关注。
+6. **委托市场**：访客浏览、登录态 dashboard、委托详情、筛选和原有动作全部查明后迁移；按钮用统一玻璃控件和从触发源展开的菜单。
+7. **个人主页**：访客/登录态 profile、posts/media/info/collections、关注和编辑资料能力。React 组件需继续确认 profile response 与 action endpoints。
+8. **账号设置**：优先重做 `/settings/account-settings`；其他设置子路由暂由 Vue fallback 保持可用，直到逐一迁移。
+9. **首页**：关注/推荐圆角 GlassTabs；只给用户有权限的选项；补回发帖、加载、互动、媒体、菜单动作、登录引导。不要用只读帖子卡替代现有交互。
+10. **其余桌面功能**：在本工作簿持续列出并逐步迁移，未迁移时保持 Vue 页面可达。
+
+## 当前实现进展 / 尚未完成
+
+- 已完成结构、入口、核心 Vue 路由、认证 bootstrap、玻璃组件 API 与部分商城/职位/搜索/资料实现方式的勘察。
+- 已确认重复推荐栏的来源之一：`ApplicationMainLayout.vue` 的 `DesktopContextRail` 和商城／职位／个人资料页面各自都包含 `FollowRecommendationList`。React shell 接管后必须保证右栏只保留一份。
+- 已确认官方组件源代码已 vendor 化，且有 upstream commit 记录。
+- 已在 Vue 主布局中用 `DesktopReactHost.vue` 替换原 Vue 侧栏。React 侧栏读取现有 Pinia 用户、消息/通知计数，使用 Vue Router 导航，并复用登录引导、发帖器、通知弹层和登出流程。
+- 新侧栏的底色为普通灰白材质，玻璃仅用于“更多”和发布控件；桌面与移动导航均保留现有主入口。React root 在 Vue 生命周期中创建、更新和卸载。
+- `DesktopContextRail` 已在商城、职位、个人主页路径隐藏全局推荐关注，避免与页面自身推荐重复；Trending 仍留在原 Vue 右栏。
+- `ApplicationMainLayout.vue` 的 `search_index` 和 `marketplace_index` 分别通过搜索和商城 React host 承载；`ApplicationFlatLayout.vue` 中的 `notifications_index` 由独立 React host 承载。其他路由继续使用 Vue `RouterView`。
+- 搜索页使用官方 `GlassSearch`、`GlassTabs`、`GlassSelect`、`Checkbox`，通过现有 API client 和 Axios 搜索建议；输入、URL 查询参数、分页、最近搜索及加载/错误/空状态均已在代码中实现。
+- 首次生产构建发现 React host 将不存在的 `createElement` 从 `vue` 导入；已修正为从 `react` 导入。修复后 `npm run build:vite:app` 成功，Vite 转换 1461 个模块并完成构建。仍有一条配置提示：esbuild 与 oxc 选项并存时 `esbuild.top-level-await` 被忽略。该构建不等于浏览器交互验收。
+- 通知 bridge 已在桌面根组件常驻，负责当前认证用户私有频道订阅、未读数更新、通知刷新事件及声音播放。不要在 React 通知页面重复订阅；事件 handler 在切换账号和卸载时定点解绑。
+- 通知页路由 `/notifications` 名为 `notifications_index`，`meta.layout` 为 `FLAT` 且需要认证。原 `NotificationsSurface` standalone 关闭按钮会返回首页，通知项跳转会标记已读并跳目标路由。
+- 通知中心行为已核对：四类标签；“提及”使用 `mentions` endpoint，其余分类从 `all` 数据按类型过滤；按 today/yesterday/this_week/this_month/earlier 分桶；支持全部/单项/分组标记已读、删除、marketing posts/detail 跳转、可查看通知跳转、关注请求 accept/decline 和 `notificationsSound` 本地开关。
+- React 通知页已编码并构建，但仍需核验旧通知类型的跳转、关注请求失败反馈、删除延时、关闭按钮可见性、弹出菜单和窄屏交互。关注请求沿用 `colibriFollow().user(id).accept()/decline()`；删除通知的旧行为是在约 2.5 秒后触发，仍需对照验收。
+- 商城 `/marketplace` 采用普通材质商品卡、按内容栏宽度自适应的网格、独立横向滚动的分类条、以及只有选项区滚动的筛选面板。搜索与价格使用上游 `GlassInput` 的全宽布局；较窄时搜索和筛选分行。应用重置筛选同步清空搜索框；不修改 API、Vue 路由或 vendor 源码。
+- 在线 AI 文档已打开尝试，但浏览工具没有返回正文；本地技能文档含有组件约束。若需要 AI 文档的精确描述，可在继续时访问 `/docs/ai.md` 或 `/llms-full.txt`。
+- 尚未查完 router 全部守卫以外的 meta 行为，也未查清职位、委托、资料、设置、首页等复杂页面 API 字段和 action endpoints。
+- 尚未执行 `npx skills add ...` 的再次安装。现有锁文件表明已安装；之前命令曾卡在克隆。避免重复操作，除非技能内容实际缺失。
+
+## 验证矩阵（2026-12-14）
+
+| 范围 | 已编码 | 已构建 | 已浏览器验证 | 尚未验证 / Vue fallback |
+| --- | --- | --- | --- | --- |
+| 桌面 shell | Vue/React 桥、侧栏、推荐去重 | 是 | 本轮未做独立验收 | 真实登录/登出、更多菜单、发帖与发布权限 |
+| 搜索 | `search_index` React | 是 | 本轮未做独立验收 | 建议展开/收起、URL 同步、筛选和分页 |
+| 通知 | `notifications_index` React + 全局通知 bridge | 是 | 本轮未做独立验收 | 登录态广播、未读数、通知动作、返回按钮和窄屏 |
+| 商城列表 | `marketplace_index` React，样式和响应式已补齐 | 是 | 本地 Chromium + 模拟 API，见下 | 真实登录态、Laravel 数据和实际设备；详情、收藏路由仍为 Vue fallback |
+| 职位、委托、个人主页、账号设置、首页及其他路由 | 本轮未迁移 | 原有 Vue 入口仍参与构建 | 本轮未验收 | 继续由 Vue fallback 承载 |
+
+商城浏览器验证使用临时夹具挂载实际 `DesktopMarketplaceReactHost.vue`，加载桌面样式和中英文资源；请求由 Playwright 以模拟数据完成，不读写业务数据库。无 WebGL 路径验证了 1440×900、1024×600、390×844、320×568 的布局，含浅色/深色、窄屏无整页横向溢出、价格输入不超宽、商品卡无玻璃实例和筛选应用按钮可见。交互覆盖搜索/清除、分类键盘导航、筛选应用/取消/重置、游标分页、初次加载 skeleton、首屏错误重试、加载更多失败后保留已有商品并手动重试、空态和商品/收藏的 Vue Router 路由交接；路由目标在夹具内使用占位页。已检查减少动态效果。软件 WebGL2 路径已完成控件启用、筛选 popover 开合和无 JS 错误的冒烟验证，但低核软件渲染帧率不代表真实设备的完整动画体验；真实登录态、Laravel 数据和实际设备仍待复测。
+
+## 继续工作时的操作顺序
+
+1. 先阅读本文件。
+2. 检查 `git status --short`，保留所有已有未跟踪文件。
+3. 商城列表样式后，下一页优先核对 `resources/js/spa/apps/desktop/views/jobs/` 和 `resources/js/spa/apps/desktop/store/jobs/jobs.store.js`。继续按迁移顺序阅读目标页面行为和响应字段：
+   - `resources/js/spa/kernel/vue/components/commissions/`
+   - `resources/js/spa/apps/desktop/views/settings/children/account/AccountSettings.vue`
+   - `resources/js/spa/apps/desktop/components/timeline/feed/TimelinePublication.vue`
+   - `resources/js/spa/kernel/vue/components/timeline/ActionMenu.vue`（用 `rg --files` 找实际路径）
+   - `resources/js/spa/kernel/services/api-client/native/endpoint_namespaces/index.js`
+4. 选择 React host 桥接点并先完成一个最小可工作的 shell，使 Vue 路由和权限仍可正常承载页面。
+5. 每完成一个页面，更新本文件的清单和“进度记录”；标注已实现、已构建验证或仍未验证。
+6. 本地构建验证成功之前，不宣称迁移可发布；不要在本轮要求之外推送或部署。
+
+## 进度记录
+
+| 日期 | 进度 |
+| --- | --- |
+| 2026-12-13 | 编写迁移工作簿并完成仓库初步勘察。 |
+| 2026-12-14 | React shell、Vue/React 生命周期桥、重复推荐栏修复及搜索页进入工作区并通过构建；随后接入 FLAT 布局下的通知页和全局通知 bridge。 |
+| 2026-12-14 | 补齐商城列表样式及窄屏滚动边界，修复按钮圆角和筛选重置后的搜索同步。保留详情、收藏的 Vue fallback；生产构建及本地 Chromium 模拟接口交互结果见上，未提交、推送或部署。 |

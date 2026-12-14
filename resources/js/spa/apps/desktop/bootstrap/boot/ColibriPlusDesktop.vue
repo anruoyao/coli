@@ -22,6 +22,7 @@
         <ApplicationInfoLayout v-else-if="isInfoLayout"></ApplicationInfoLayout> 
     </template>
 
+    <DesktopNotificationsBridge />
     <NetworkStatusBar></NetworkStatusBar>
 
     <MaintenanceOverlay v-if="appStore.maintenance && appStore.maintenance.on" :message="appStore.maintenance.message" :until="appStore.maintenance.until"></MaintenanceOverlay>
@@ -36,7 +37,7 @@
     import AppToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
     import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
     import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
-    import { defineComponent, computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue';
+    import { defineComponent, computed, onMounted, onUnmounted, ref, watch, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { useAppStore } from '@D/store/app/app.store.js';
 
@@ -50,6 +51,7 @@
     import GuestAuthModal from '@D/components/auth/GuestAuthModal.vue';
     import { setAppBootPromise } from '@D/bootstrap/boot-state.js';
     import BRD from '@/kernel/websockets/brd/index.js';
+    import DesktopNotificationsBridge from '@D/react/DesktopNotificationsBridge.vue';
 
     previewSocialStart(document.getElementById('colibriplus-desktop-app'));
 
@@ -91,10 +93,24 @@
 
             // 订阅公共命令频道：维护模式实时开/关（开维护即时盖遮罩，关维护即时恢复）
             // 订阅用户私有频道：封禁/停用实时指令（banned/suspended → 封禁页，active → 恢复）
-            const subscribeUserStatus = () => {
-                if(!window.ColibriBRD || !authStore.userData) return;
+            let userStatusChannel = null;
+            let userStatusHandler = null;
 
-                ColibriBRD.private(BRD.getChannel('AUTH_USER', [authStore.userData.id])).listen('.main.command', function(event) {
+            const cancelUserStatusSubscription = () => {
+                if (userStatusChannel && userStatusHandler) {
+                    userStatusChannel.stopListening('.main.command', userStatusHandler);
+                }
+
+                userStatusChannel = null;
+                userStatusHandler = null;
+            };
+
+            const subscribeUserStatus = userId => {
+                cancelUserStatusSubscription();
+                if (!window.ColibriBRD || !userId || authStore.isGuest) return;
+
+                const channel = window.ColibriBRD.private(BRD.getChannel('AUTH_USER', [userId]));
+                const handler = function(event) {
                     if(!event) return;
 
                     if(event.action === 'blocked' || event.action === 'suspended') {
@@ -106,8 +122,14 @@
                     else if(event.action === 'active') {
                         appStore.setUserStatus({ status: '' });
                     }
-                });
+                };
+
+                channel.listen('.main.command', handler);
+                userStatusChannel = channel;
+                userStatusHandler = handler;
             };
+
+            watch(() => authStore.userData?.id, subscribeUserStatus, { immediate: true });
 
             const maintenanceSubscription = () => {
                 if(!window.ColibriBRD) return;
@@ -144,13 +166,13 @@
 
                 maintenanceSubscription();
 
-                subscribeUserStatus();
             });
 
             onUnmounted(() => {
                 removeInteractionListeners();
 
                 cancelMaintenanceSubscription();
+                cancelUserStatusSubscription();
             });
 
             return {
@@ -176,6 +198,7 @@
         },
         components: {
             InstallPrompt,
+            DesktopNotificationsBridge,
             SocialStart,
             UserBlockedOverlay: UserBlockedOverlay,
             MaintenanceOverlay: MaintenanceOverlay,

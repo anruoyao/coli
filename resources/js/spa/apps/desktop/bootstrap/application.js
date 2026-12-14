@@ -1,4 +1,5 @@
 import '../../../../../css/design/ios.css';
+import '../react/styles.css';
 import { installGlassToaster } from '@/kernel/services/liquid-glass/toast.js';
 import { liquidGlassDirective } from '@/kernel/services/liquid-glass/islands.js';
 import { initializeTheme } from '@/kernel/services/theme/index.js';

@@ -1,11 +1,13 @@
 <template>
-    <ApplicationSidebar></ApplicationSidebar>
+    <DesktopReactHost></DesktopReactHost>
 
     <div class="ios-desktop-app ml-page-offset">
         <DesktopGlobalBar v-if="$route.name !== 'search_index'" />
         <div class="ios-desktop-app__body">
             <main class="ios-desktop-page">
-                <RouterView></RouterView>
+                <DesktopSearchReactHost v-if="$route.name === 'search_index'" />
+                <DesktopMarketplaceReactHost v-else-if="$route.name === 'marketplace_index'" />
+                <RouterView v-else></RouterView>
             </main>
             <DesktopContextRail />
         </div>
@@ -42,7 +44,9 @@
     import { useAuthStore } from '@D/store/auth/auth.store.js';
     import AccountSuccess from '@/kernel/vue/components/notifications/AccountSuccess.vue';
 
-    import ApplicationSidebar from '@D/components/layout/ApplicationSidebar.vue';
+    import DesktopReactHost from '@D/react/DesktopReactHost.vue';
+    import DesktopSearchReactHost from '@D/react/search/DesktopSearchReactHost.vue';
+    import DesktopMarketplaceReactHost from '@D/react/marketplace/DesktopMarketplaceReactHost.vue';
     import DesktopGlobalBar from '@D/components/layout/DesktopGlobalBar.vue';
     import DesktopContextRail from '@D/components/layout/DesktopContextRail.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
@@ -72,7 +76,9 @@
         components: {
             AccountSuccess,
             CheatSheetsPanel: CheatSheetsPanel,
-            ApplicationSidebar: ApplicationSidebar,
+            DesktopReactHost: DesktopReactHost,
+            DesktopSearchReactHost: DesktopSearchReactHost,
+            DesktopMarketplaceReactHost: DesktopMarketplaceReactHost,
             DesktopGlobalBar: DesktopGlobalBar,
             DesktopContextRail: DesktopContextRail,
             ToastNotification: ToastNotification,
