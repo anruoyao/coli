@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html data-theme="dark" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-theme="light" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#0b0d14">
-        <meta name="color-scheme" content="dark light">
+        <meta name="theme-color" content="#f7f7f8">
+        <meta name="color-scheme" content="light">
+        <script>window.__COLIBRI_LIGHT_THEME__ = true;</script>
         @include('layouts.spa.apps.parts.theme')
 
         <title>{{ config('app.name') }}</title>
@@ -18,11 +19,7 @@
             config('assets.fonts.mono')
         ])
 
-        @if(theme_name() == 'dark')
-            <link rel="stylesheet" href="{{ asset('build/assets/mobile-main-dark.css') }}?v={{ $buildNumber }}">
-        @else
-            @vite('resources/css/spa/apps/mobile/main.css')
-        @endif
+        @vite('resources/css/spa/apps/mobile/main.css')
 
         @include('layouts.spa.apps.parts.pwa')
 

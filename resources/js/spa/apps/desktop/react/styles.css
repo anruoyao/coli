@@ -389,6 +389,8 @@
 .react-search-controls::-webkit-scrollbar,
 .react-search-recent__items::-webkit-scrollbar { display: none; }
 
+.react-search-tabs [data-slot="segmented-control-item"] { flex: 0 0 auto; }
+
 .react-search-explore {
     min-height: 40px;
     padding-inline: 14px;
@@ -1450,6 +1452,7 @@ body:has(.react-notifications-page) {
 
 .react-notifications-tabs > [role='radio'],
 .react-notifications-tabs > [role='tab'] {
+    flex: 1;
     min-width: 44px;
 }
 

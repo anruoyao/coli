@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import FocusSearch from './FocusSearch.vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
+import SolidTabs from '../design/SolidTabs.vue';
 
 const route = useRoute();
 const { t } = useI18n();
@@ -292,11 +293,8 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="search-filter-bar">
-            <div class="search-tabs" role="group" :aria-label="$t('pages.search_all')">
-                <button v-for="option in typeOptions" :key="option.value" type="button"
-                    :aria-pressed="filters.type === option.value" @click="filters.type = option.value">
-                    {{ option.label }}
-                </button>
+            <div class="search-tabs-container">
+                <SolidTabs v-model="filters.type" :options="typeOptions" :label="$t('pages.search_all')" class="search-tabs" />
             </div>
             <RouterLink to="/explore/posts" class="search-explore-link">{{ $t('labels.explore') }}</RouterLink>
         </div>
@@ -378,11 +376,9 @@ onBeforeUnmount(() => {
 .search-clear { min-width: 44px; min-height: 44px; color: var(--ds-text-secondary); font-size: 22px; }
 .search-submit, .search-load-more button, .search-error button { min-height: 44px; padding: 0 16px; color: var(--ds-text-primary); background: var(--ds-bg-2); border: 1px solid var(--ds-border); border-radius: 12px; cursor: pointer; }
 .search-filter-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px 0; }
-.search-tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.search-tabs button { flex: 1 0 auto; padding: 0 8px; min-width: 44px; min-height: 44px; white-space: nowrap; color: var(--ds-text-secondary); border-bottom: 2px solid transparent; cursor: pointer; }
-.search-tabs button:hover { background: var(--ds-surface-hover); }
-.search-tabs button:focus-visible { outline-offset: -2px; }
-.search-tabs button[aria-pressed="true"] { color: var(--ds-text-primary); border-bottom-color: var(--ds-accent); font-weight: 600; }
+.search-tabs-container { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.search-tabs-container :deep(.search-tabs) { width: max-content; min-width: 100%; }
+.search-tabs-container :deep([data-slot="segmented-control-item"]) { flex: 1 0 auto; }
 .search-explore-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ds-accent); white-space: nowrap; }
 .search-controls { display: flex; align-items: center; overflow-x: auto; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ds-border); }
 .search-controls > * { flex: none; min-height: 44px; white-space: nowrap; }

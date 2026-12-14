@@ -26,7 +26,7 @@
 				bio_avatar: '{{ asset('assets/avatars/bio-avatar.png') }}'
 			},
 			logos: {
-				url: '{{ $logotypeUrl }}'
+				url: '{{ asset('assets/logos/light.png') }}'
 			},
 			emojis: {
 				animated: @json(config('emojis.animated'))
@@ -65,9 +65,9 @@
 		locale: '{{ app()->getLocale() }}',
 		locale_name: '{{ $localeName }}',
 		available_locales: @json(available_locales()),
-		theme: '{{ theme_name() }}',
+		theme: 'light',
 		config: {
-			features: @json(config('features')),
+			features: {...@json(config('features')), dark_theme: {...@json(config('features.dark_theme') ?? []), enabled: false}},
 			app: {
 				name: '{{ config('app.name') }}',
 				currency: @json(default_currency())

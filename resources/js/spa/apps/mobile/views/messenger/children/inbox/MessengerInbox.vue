@@ -6,20 +6,12 @@
 		</div>
 	</div>
 	<div class="border-b border-b-bord-pr">
-		<ContentTabs cols="4">
-			<TabsButton v-bind:isActive="state.activeTab === 'chats'" v-on:click="state.activeTab = 'chats'">
-				{{ $t('chat.tabs.chats') }}
-			</TabsButton>
-			<TabsButton v-bind:isActive="state.activeTab === 'groups'" v-on:click="state.activeTab = 'groups'">
-				{{ $t('chat.tabs.groups') }}
-			</TabsButton>
-			<TabsButton v-bind:isActive="state.activeTab === 'requests'" v-on:click="state.activeTab = 'requests'">
-				{{ $t('chat.tabs.requests') }} <template v-if="requestsCount">({{ requestsCount }})</template>
-			</TabsButton>
-			<TabsButton v-bind:isActive="state.activeTab === 'archived'" v-on:click="state.activeTab = 'archived'">
-				{{ $t('chat.tabs.archived') }}
-			</TabsButton>
-		</ContentTabs>
+		<SolidTabs v-model="state.activeTab" class="w-full" :label="$t('labels.messages')" :options="[
+			{ value: 'chats', label: $t('chat.tabs.chats') },
+			{ value: 'groups', label: $t('chat.tabs.groups') },
+			{ value: 'requests', label: `${$t('chat.tabs.requests')}${requestsCount ? ` (${requestsCount})` : ''}` },
+			{ value: 'archived', label: $t('chat.tabs.archived') }
+		]" />
 	</div>
 	<template v-if="state.activeTab === 'chats' || state.activeTab === 'groups'">
 		<ChatsHistory v-bind:historyType="state.activeTab" v-bind:key="state.activeTab"></ChatsHistory>
@@ -38,8 +30,7 @@
 	import { useInboxStore } from '@M/store/chats/inbox.store.js';
 
 	import Toolbar from '@M/components/layout/Toolbar.vue';
-	import ContentTabs from '@M/components/general/tabs/content/ContentTabs.vue';
-    import TabsButton from '@M/components/general/tabs/content/parts/TabsButton.vue';
+	import SolidTabs from '@/kernel/vue/components/design/SolidTabs.vue';
 	import ToastNotification from '@M/components/notifications/toast/ToastNotification.vue';
 	import ChatsHistory from '@M/views/messenger/children/inbox/parts/ChatsHistory.vue';
 	import ChatsArchive from '@M/views/messenger/children/inbox/parts/ChatsArchive.vue';
@@ -69,8 +60,7 @@
 		},
 		components: {
 			Toolbar: Toolbar,
-			ContentTabs: ContentTabs,
-			TabsButton: TabsButton,
+			SolidTabs: SolidTabs,
 			ToastNotification: ToastNotification,
 			ChatsHistory: ChatsHistory,
 			ChatsArchive: ChatsArchive,

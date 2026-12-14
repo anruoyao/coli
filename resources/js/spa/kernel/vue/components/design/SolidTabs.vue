@@ -1,29 +1,73 @@
 <script setup>
-import { liquidLensDirective as vGlassLens } from '@/kernel/services/liquid-glass/islands.js';
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
+import { GlassTabs } from '@glass/glass-tabs';
+import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 
-defineProps({ label: String, options: Array });
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps({
+    label: { type: String, default: 'Tabs' },
+    options: { type: Array, default: () => [] },
+    size: { type: String, default: 'lg' },
+    vertical: Boolean,
+    disabled: Boolean
+});
 const selected = defineModel();
+const attrs = useAttrs();
+const host = ref(null);
+let island;
 
-function move(event, direction) {
-    const buttons = [...event.currentTarget.parentElement.querySelectorAll('button:not(:disabled)')];
-    const index = buttons.indexOf(event.currentTarget);
-    const button = direction === 'start' ? buttons[0] : direction === 'end' ? buttons.at(-1)
-        : buttons[(index + direction + buttons.length) % buttons.length];
-    if (!button) return;
-    button.focus();
-    button.click();
+const className = computed(() => {
+    const supplied = attrs.class;
+    const classes = Array.isArray(supplied) ? supplied.join(' ') : supplied;
+    return ['ios-tabs', classes].filter(Boolean).join(' ');
+});
+
+const normalizedOptions = computed(() => props.options.map(option => ({
+    value: String(option.value),
+    label: option.label,
+    'aria-label': option['aria-label'] || undefined,
+    disabled: Boolean(props.disabled || option.disabled)
+})));
+
+function selectedValue() {
+    return selected.value === null || selected.value === undefined ? null : String(selected.value);
 }
+
+function originalValue(value) {
+    return props.options.find(option => String(option.value) === value)?.value ?? value;
+}
+
+function sync() {
+    if (!host.value) return;
+
+    const nextProps = {
+        options: normalizedOptions.value,
+        value: selectedValue(),
+        onValueChange: value => {
+            selected.value = originalValue(value);
+        },
+        'aria-label': props.label,
+        orientation: props.vertical ? 'vertical' : 'horizontal',
+        size: ['sm', 'md', 'lg'].includes(props.size) ? props.size : 'lg',
+        disabled: props.disabled,
+        highlightClassName: 'bg-white',
+        className: className.value
+    };
+
+    if (!island) island = mountGlassIsland(host.value, GlassTabs, nextProps);
+    else island.update(nextProps);
+}
+
+onMounted(sync);
+watch(
+    [selected, () => props.options, () => props.label, () => props.size, () => props.vertical, () => props.disabled, className],
+    sync,
+    { deep: true, flush: 'post' }
+);
+onBeforeUnmount(() => island?.unmount());
 </script>
 
 <template>
-    <div v-glass-lens="{ value: selected ?? null, orientation: 'horizontal' }" role="tablist" :aria-label="label" class="ios-tabs glass-segments">
-        <button v-for="option in options" :key="option.value" type="button" role="tab" :disabled="option.disabled"
-            :aria-selected="selected === option.value" :tabindex="selected === option.value ? 0 : -1"
-            :class="{ 'ios-tab-selection': selected === option.value }" @click="selected = option.value"
-            @keydown.left.prevent="move($event, -1)" @keydown.right.prevent="move($event, 1)"
-            @keydown.home.prevent="move($event, 'start')" @keydown.end.prevent="move($event, 'end')">
-            <span v-if="selected === option.value" class="glass-segment-selection" data-glass-highlight aria-hidden="true"></span>
-            <span class="glass-segment-label"><slot name="icon" :option="option" />{{ option.label }}</span>
-        </button>
-    </div>
+    <div ref="host" class="solid-tabs-host"></div>
 </template>

@@ -472,6 +472,7 @@ export default function SearchPage(props: Props) {
       <div className="react-search-filter-row">
         <GlassTabs
           aria-label={props.labels.all}
+          highlightClassName="bg-white"
           value={filters.type}
           onValueChange={handleTypeChange}
           options={typeOptions}

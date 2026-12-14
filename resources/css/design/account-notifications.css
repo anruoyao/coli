@@ -70,7 +70,7 @@
 .notification-group-actions { padding-inline: 12px; }
 .notification-group-actions .notification-delete { color: var(--ds-danger); }
 .notification-tabs { display: flex; max-width: 100%; margin-top: 8px; }
-.notification-tabs > button { flex: 1; min-width: 44px; padding-inline: 8px; white-space: nowrap; }
+.notification-tabs [data-slot="segmented-control-item"] { flex: 1 1 auto; min-width: 44px; padding-inline: 8px; white-space: nowrap; }
 .notification-list { flex: 1; min-height: 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); }
 .notification-dialog .notification-list { overflow-y: auto; overscroll-behavior: contain; }
 .notification-page .notification-list { padding-inline: 0; }
@@ -111,10 +111,10 @@
 .notification-skeleton span:last-child { width: 44%; }
 @keyframes notification-shimmer { to { background-position: -100% 0; } }
 .notification-center-v2 :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: 2px; }
-.notification-center-v2 .notification-tabs button:focus-visible { outline-offset: -3px; }
+.notification-center-v2 .notification-tabs [data-slot="segmented-control-item"]:focus-visible { outline-offset: -3px; }
 @media (max-width: 420px) {
     .notification-header, .notification-list { padding-inline: 12px; }
-    .notification-tabs > button { font-size: .8125rem; padding-inline: 5px; }
+    .notification-tabs [data-slot="segmented-control-item"] { font-size: .8125rem; padding-inline: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .notification-center-v2 *, .notification-center-v2 *::before, .notification-center-v2 *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

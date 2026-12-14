@@ -44,7 +44,11 @@ const dashboardTabs = computed(() => [
     { value: 'offers', label: '接单', count: dashboard.offers.length },
     { value: 'active', label: '进行中', count: currentOrders.value.length },
     { value: 'acceptance', label: '待验收', count: acceptanceOrders.value.length },
-].map((item) => ({ ...item, 'aria-label': `${item.label}，${item.count} 条` })));
+].map((item) => ({
+    ...item,
+    label: `${item.label} (${item.count})`,
+    'aria-label': `${item.label}，${item.count} 条`
+})));
 const selectedOrders = computed(() => {
     if (dashboardTab.value === 'active') return currentOrders.value;
     if (dashboardTab.value === 'acceptance') return acceptanceOrders.value;
@@ -258,9 +262,7 @@ function localizeValidation(event) {
         </div>
         <section v-else-if="isDashboard && (!state.loadError || dashboard.requests.length || dashboard.orders.length || dashboard.offers.length)" class="commission-stack" aria-label="工作台">
             <div class="commission-drawer-segments">
-                <SolidTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs">
-                    <template #icon="{ option }"><span class="ios-badge commission-count">{{ option.count }}</span></template>
-                </SolidTabs>
+                <SolidTabs v-model="dashboardTab" :options="dashboardTabs" label="工作台分段" class="ios-tabs commission-dashboard-tabs" />
             </div>
             <template v-if="dashboardTab === 'requests'">
                 <article v-for="item in dashboard.requests" :key="item.uuid" class="commission-card">

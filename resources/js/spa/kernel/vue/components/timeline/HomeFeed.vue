@@ -1,6 +1,7 @@
 <script setup>
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useDeletePost } from '@/kernel/vue/composables/delete-post/index.js';
+import SolidTabs from '@/kernel/vue/components/design/SolidTabs.vue';
 import { DsButton, DsEmptyState } from '@/kernel/vue/components/design/index.js';
 import LoadError from '@/kernel/vue/components/pages/LoadError.vue';
 import FeedTabs from './FeedTabs.vue';
@@ -29,11 +30,16 @@ function removePost(post) {
             <PublicationEditorTrigger :avatar="authStore.userData?.avatar_url" />
             <FeedTabs :active="activeTab" @select="switchTab" />
         </div>
-        <div v-if="activeTab === 1" class="night-tag-source" role="group" :aria-label="$t('tag.followed_source')">
-            <button v-for="source in ['', 'tags']" :key="source" type="button" class="night-tag-chip"
-                :aria-pressed="recommendationSource === source" :disabled="current.loading || current.paging"
-                @click="switchSource(source)">{{ $t(source ? 'tag.followed_source' : 'tag.all_source') }}</button>
-        </div>
+        <SolidTabs v-if="activeTab === 1" :model-value="recommendationSource"
+            :options="[
+                { value: '', label: $t('tag.all_source') },
+                { value: 'tags', label: $t('tag.followed_source') }
+            ]"
+            :label="$t('tag.followed_source')"
+            :disabled="current.loading || current.paging"
+            class="night-home-source-tabs"
+            size="md"
+            @update:model-value="switchSource" />
         <div class="ios-story-rail"><slot name="stories" /></div>
     </template>
     <FeedPlaceholder v-if="current.loading" />

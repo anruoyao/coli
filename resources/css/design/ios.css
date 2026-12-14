@@ -101,29 +101,38 @@
 .ios-composer-prompt:hover { color: var(--ds-text-primary); }
 
 [data-glass-host] canvas, canvas[data-glass-host], [data-glass-popup] canvas, [data-glass-highlight], .night-editor canvas[aria-hidden] { pointer-events: none !important; }
-.ios-home-tools .ios-tabs > button { flex: 1; }
+.solid-tabs-host { display: contents; }
+.ios-home-tools .ios-tabs [data-slot="segmented-control-item"] { flex: 1; min-width: 0; }
 [data-glass-popup] :is([role="menu"], [data-glass-list]) { max-height: min(58dvh, 440px); overflow-y: auto; overscroll-behavior: contain; }
 [data-glass-popup] :is([role="menuitem"], [role="option"], [data-glass-item]) { min-height: 44px; }
 [data-glass-popup] :is(:focus-visible, [data-highlighted]) { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 [data-glass-host]:focus-visible, [data-glass-host] :focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -2px; }
 .ios-tabs {
     min-width: 0;
-    border-radius: var(--ios-control-radius);
-    background: var(--ds-bg-2);
-    color: var(--ds-text-primary);
 }
-
-.ios-tabs > button {
+.ios-tabs [data-slot="segmented-control-item"],
+.react-marketplace-tabs [data-slot="segmented-control-item"],
+.react-notifications-tabs [data-slot="segmented-control-item"] {
+    flex: 1 1 auto;
     min-width: 44px;
-    min-height: 44px;
-    border-radius: 9px;
-    color: var(--ds-text-primary);
-    font-size: var(--ios-label);
-    padding-inline: 12px;
+    min-height: 40px;
 }
-
-.ios-tabs > button:focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: -3px; }
-.ios-tabs .ios-tab-selection { border-radius: 9px; background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-border); }
+:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host] {
+    background-color: rgb(0 0 0 / 5%) !important;
+    color: var(--ds-text-primary);
+}
+:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host] [data-slot="segmented-control-item"] {
+    color: var(--ds-text-secondary) !important;
+}
+:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host] [data-slot="segmented-control-item"]:is([data-checked], [aria-checked="true"]) {
+    color: var(--ds-text-primary) !important;
+}
+:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host][data-glass-traveling] [data-slot="segmented-control-item"]:is([data-checked], [aria-checked="true"]) {
+    color: var(--ds-text-secondary) !important;
+}
+:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host]:not([data-glass-ready]) {
+    background-color: rgb(0 0 0 / 5%) !important;
+}
 
 .ios-story-rail { margin: 12px var(--ios-feed-inset) 16px; padding: 8px; overflow: hidden; }
 .ios-story-rail swiper-container { display: block; max-width: 100%; }
@@ -292,8 +301,9 @@
 .commission-filter-count { padding-inline: 5px; border-radius: 999px; background: var(--ds-surface); }
 .commission-drawer-segments { padding: 2px; }
 .commission-dashboard-tabs { min-width: 100% !important; }
-.commission-dashboard-tabs button { flex: 1; }
-.commission-dashboard-tabs.ios-tabs > button { gap: 4px; font-size: var(--ios-caption); padding-inline: 8px; }
+.commission-dashboard-tabs.ios-tabs [data-slot="segmented-control-item"] { flex: 1; gap: 4px; padding-inline: 8px; font-size: var(--ios-caption); }
+.night-home-source-tabs { max-width: max-content; margin: 4px 16px 8px; }
+.night-home-source-tabs [data-slot="segmented-control-item"] { flex: 0 0 auto; }
 .ios-badge.commission-count { min-height: 19px; padding: 1px 5px; font-size: .75rem; }
 
 .commission-market-grid, .commission-stack, .commission-stack-tight, .commission-form, .commission-order, .commission-quote {
@@ -391,12 +401,11 @@
 }
 
 .night-home, .night-commissions { font-family: var(--ds-font-sans); }
-.night-commissions :is(input, select, textarea) { color-scheme: dark; }
-[data-theme="light"] .night-commissions :is(input, select, textarea) { color-scheme: light; }
+.night-commissions :is(input, select, textarea) { color-scheme: light; }
 
 @media (max-width: 639px) {
     .night-commissions .commission-two-columns { grid-template-columns: minmax(0, 1fr); }
-    .commission-dashboard-tabs.ios-tabs > button { padding-inline: 4px; gap: 2px; }
+    .commission-dashboard-tabs.ios-tabs [data-slot="segmented-control-item"] { padding-inline: 4px; gap: 2px; }
     .night-home.night-page--desktop { --ios-feed-inset: 16px; }
 }
 .ios-filter-drawer {
@@ -677,7 +686,7 @@
 .night-editor--mobile .ios-page-toolbar { min-height: 52px; padding-block: 4px; background: var(--ds-bg-1); backdrop-filter: none; }
 .night-editor-scroll { min-height: 0; padding-bottom: 20px; overscroll-behavior: contain; }
 .ios-editor-tabs { position: sticky; top: 0; z-index: 20; display: flex; overflow-x: auto; gap: 4px; padding: 4px; scrollbar-width: thin; }
-.ios-editor-tabs button { min-height: 44px; white-space: nowrap; padding-inline: 6px; font-size: 14px; }
+.ios-editor-tabs [data-slot="segmented-control-item"] { min-height: 44px; white-space: nowrap; padding-inline: 6px; font-size: 14px; }
 .night-editor-section { display: grid; gap: 12px; padding: 16px; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); scroll-margin-top: 60px; }
 .night-editor-section h2 { color: var(--ds-text-primary); font-size: 16px; font-weight: 600; }
 .night-editor-label { color: var(--ds-text-secondary); font-size: 14px; }
@@ -726,7 +735,7 @@
 .ds-modal-panel:has(.night-editor) .ds-modal-header { margin: 0; padding: 12px 16px; align-items: center; border-bottom: 1px solid var(--ds-border); }
 .night-editor .night-editor-section { grid-template-columns: minmax(0, 1fr); }
 .night-editor .ios-editor-tabs { width: 100%; min-width: 0; max-width: 100%; }
-.night-editor .ios-editor-tabs button { flex: 1 0 auto; }
+.night-editor .ios-editor-tabs [data-slot="segmented-control-item"] { flex: 1 0 auto; }
 .night-editor-actions > :is(.night-editor-status, .ds-field-error) { grid-column: 1 / -1; }
 .ios-editor-upload-progress { position: sticky; bottom: 100%; z-index: 20; }
 .ios-editor-dialog { z-index: 70; }

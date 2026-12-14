@@ -378,6 +378,7 @@ export default function NotificationsPage(props: Props) {
           <div className="react-notifications-toolbar">
             <GlassTabs
               aria-label={props.labels.title}
+              highlightClassName="bg-white"
               size="sm"
               value={tab}
               onValueChange={handleTabChange}

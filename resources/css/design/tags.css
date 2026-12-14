@@ -27,8 +27,7 @@
 .night-tag-header p { white-space: pre-line; overflow-wrap: anywhere; margin-top: var(--ds-space-2); color: var(--ds-text-secondary); }
 .night-tag-stats { font-size: var(--ds-font-caption); }
 .night-tag-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ds-space-2); margin-bottom: var(--ds-space-5); }
-.night-tag-controls .night-feed-tabs { margin: 0; padding: 0; }
-.night-tag-controls [aria-pressed="true"] { color: var(--ds-brand); }
+.night-tag-controls :is(.night-feed-tabs, .night-view-tabs) { flex: 0 1 auto; }
 .night-tag-editor { position: relative; margin: var(--ds-space-3) 0; }
 .night-tag-suggestions { border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); background: var(--ds-surface); margin-top: var(--ds-space-2); padding: var(--ds-space-2); max-height: 15rem; overflow-y: auto; }
 .night-tag-suggestions button { display: flex; width: 100%; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-3); border-radius: var(--ds-radius-md); color: var(--ds-text-primary); text-align: start; }

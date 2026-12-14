@@ -6,11 +6,10 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useInfiniteScroll } from '@/kernel/vue/composables/infinite-scroll/index.js';
 import { DsButton, DsEmptyState } from '../design/index.js';
+import SolidTabs from '../design/SolidTabs.vue';
 import LoadError from './LoadError.vue';
 import WorkGrid from './WorkGrid.vue';
 import WorkPlaceholder from './WorkPlaceholder.vue';
-import gridIcon from '/resources/assets/ui-icons/line/grid-01.svg?raw';
-import listIcon from '/resources/assets/ui-icons/line/layout-alt-02.svg?raw';
 
 const route = useRoute();
 const router = useRouter();
@@ -34,8 +33,8 @@ const sortOptions = computed(() => [
     { value: 'popular', label: t('pages.popular') }
 ]);
 const viewOptions = computed(() => [
-    { value: 'grid', label: t('tag.grid_view'), icon: gridIcon },
-    { value: 'list', label: t('tag.list_view'), icon: listIcon }
+    { value: 'grid', label: t('tag.grid_view') },
+    { value: 'list', label: t('tag.list_view') }
 ]);
 const hasFilters = computed(() => Boolean(filters.query || filters.type || filters.sort !== 'latest'));
 const loading = ref(true);
@@ -118,23 +117,15 @@ onBeforeUnmount(() => {
                 <SvgIcon name="search-lg" classes="size-5" aria-hidden="true" />
                 <input v-model="filters.query" type="search" :aria-label="$t('pages.search')" :placeholder="$t('pages.search_placeholder')" />
             </label>
-            <div class="explore-types" role="group" :aria-label="$t('pages.content_type')">
-                <button v-for="option in typeOptions" :key="option.value" type="button" :aria-pressed="filters.type === option.value" @click="filters.type = option.value">{{ option.label }}</button>
-            </div>
+            <SolidTabs v-model="filters.type" :options="typeOptions" :label="$t('pages.content_type')" class="explore-types" />
         </form>
         <div class="night-results-heading">
             <div class="explore-summary" role="status" aria-live="polite" aria-atomic="true">
                 <h2>{{ $t('pages.results') }}</h2>
                 <span v-if="loading || posts.length">{{ loading ? $t('pages.loading') : $t('pages.result_count', { count: posts.length }) }}</span>
             </div>
-            <div class="explore-sort" role="group" :aria-label="$t('pages.sort')">
-                <button v-for="option in sortOptions" :key="option.value" type="button" :aria-pressed="filters.sort === option.value" @click="filters.sort = option.value">{{ option.label }}</button>
-            </div>
-            <div class="explore-display" role="group" :aria-label="$t('pages.results')">
-                <button v-for="option in viewOptions" :key="option.value" type="button" :title="option.label" :aria-label="option.label" :aria-pressed="viewMode === option.value" @click="viewMode = option.value">
-                    <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true" v-html="option.icon"></svg>
-                </button>
-            </div>
+            <SolidTabs v-model="filters.sort" :options="sortOptions" :label="$t('pages.sort')" class="explore-sort" size="md" />
+            <SolidTabs v-model="viewMode" :options="viewOptions" :label="$t('pages.results')" class="explore-display" size="md" />
         </div>
         <WorkPlaceholder v-if="loading" :view="viewMode" />
         <WorkGrid v-else-if="posts.length" :posts="posts" :query="filters.query" :view="viewMode" />

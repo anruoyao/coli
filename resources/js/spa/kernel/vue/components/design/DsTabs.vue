@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue';
-import { liquidLensDirective as vGlassLens } from '@/kernel/services/liquid-glass/islands.js';
+import SolidTabs from './SolidTabs.vue';
 
 const props = defineProps({
     modelValue: { type: [String, Number], default: undefined },
@@ -12,30 +11,26 @@ const props = defineProps({
     disabled: Boolean
 });
 const emit = defineEmits(['update:modelValue']);
-const selectedIndex = computed(() => {
-    const index = props.items.findIndex(item => item.value === props.modelValue && !item.disabled);
-    return index >= 0 ? index : Math.max(0, props.items.findIndex(item => !item.disabled));
-});
-function select(index) {
-    if (props.items[index]) emit('update:modelValue', props.items[index].value);
-}
+const activeItem = computed(() => props.items.find(item => item.value === props.modelValue && !item.disabled)
+    || props.items.find(item => !item.disabled));
+const activeValue = computed(() => activeItem.value?.value ?? null);
+const tabOptions = computed(() => props.items.map(item => ({
+    value: item.value,
+    label: item.label,
+    'aria-label': item['aria-label'],
+    disabled: item.disabled
+})));
 </script>
 
 <template>
-    <TabGroup as="div" class="ds-tabs" :class="{ 'ds-tabs--vertical': vertical }" :selected-index="selectedIndex" :vertical="vertical" :manual="manual" @change="select">
-        <TabList as="template">
-            <div v-glass-lens="{ value: items[selectedIndex]?.value ?? null, orientation: vertical ? 'vertical' : 'horizontal', disabled }"
-                class="ds-tab-list glass-segments" :aria-label="label">
-                <Tab v-for="item in items" :key="item.value" v-slot="{ selected }" as="button" type="button" class="ds-tab" :disabled="disabled || item.disabled">
-                    <span v-if="selected" class="glass-segment-selection" data-glass-highlight aria-hidden="true"></span>
-                    <span class="glass-segment-label"><slot name="tab" :item="item">{{ item.label }}</slot></span>
-                </Tab>
-            </div>
-        </TabList>
-        <TabPanels>
-            <TabPanel v-for="item in items" :key="item.value" class="ds-tab-panel" :unmount="false">
+    <div class="ds-tabs" :class="{ 'ds-tabs--vertical': vertical }">
+        <SolidTabs :model-value="activeValue" :options="tabOptions" :label="label" :vertical="vertical" :disabled="disabled"
+            class="ds-tab-list" @update:model-value="value => emit('update:modelValue', value)" />
+        <div class="ds-tab-panels">
+            <section v-for="item in items" v-show="item.value === activeValue" :key="item.value" class="ds-tab-panel"
+                role="region" :aria-label="item.label" :aria-hidden="item.value !== activeValue">
                 <slot :item="item">{{ item.content }}</slot>
-            </TabPanel>
-        </TabPanels>
-    </TabGroup>
+            </section>
+        </div>
+    </div>
 </template>

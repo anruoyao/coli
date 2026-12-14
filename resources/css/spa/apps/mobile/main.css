@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @import "../../../themes/base.css" layer(theme);
 @import "../../../themes/devices/mobile.css" layer(theme);
 @import "../../../themes/light/colors.css" layer(theme);

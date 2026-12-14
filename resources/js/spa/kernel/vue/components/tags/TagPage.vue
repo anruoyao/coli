@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { DsButton, DsEmptyState, DsSkeleton } from '../design/index.js';
+import SolidTabs from '../design/SolidTabs.vue';
 import WorkGrid from '../pages/WorkGrid.vue';
 
 const props = defineProps({ slug: { type: String, required: true }, guest: Boolean });
@@ -100,12 +101,14 @@ onBeforeUnmount(() => {
                 <DsButton :variant="tag.is_following ? 'secondary' : 'primary'" :loading="following" :aria-pressed="tag.is_following" @click="toggleFollow">{{ $t(tag.is_following ? 'tag.following' : 'tag.follow') }}</DsButton>
             </header>
             <div class="night-tag-controls">
-                <div class="night-feed-tabs" :aria-label="$t('pages.sort')">
-                    <button v-for="value in ['popular', 'latest']" :key="value" type="button" :aria-pressed="sort === value" @click="sort = value">{{ $t(`pages.${value}`) }}</button>
-                </div>
-                <div class="flex gap-2">
-                    <DsButton v-for="value in ['grid', 'list']" :key="value" size="sm" variant="ghost" :aria-pressed="view === value" @click="view = value">{{ $t(`tag.${value}_view`) }}</DsButton>
-                </div>
+                <SolidTabs v-model="sort" :options="[
+                    { value: 'popular', label: $t('pages.popular') },
+                    { value: 'latest', label: $t('pages.latest') }
+                ]" :label="$t('pages.sort')" class="night-feed-tabs" size="md" />
+                <SolidTabs v-model="view" :options="[
+                    { value: 'grid', label: $t('tag.grid_view') },
+                    { value: 'list', label: $t('tag.list_view') }
+                ]" :label="$t('labels.view')" class="night-view-tabs" size="md" />
             </div>
             <WorkGrid v-if="posts.length && view === 'grid'" :posts="posts" />
             <div v-else-if="posts.length" class="night-tag-post-list"><slot v-for="post in posts" :key="post.id" name="post" :post="post" /></div>
