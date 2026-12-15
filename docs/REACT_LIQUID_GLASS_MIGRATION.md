@@ -47,14 +47,14 @@
 - 仓库：`/home/zyb/code/coli`
 - 分支：`night/delivery`
 - 本阶段开始时 HEAD：`38a24de docs(deploy): record same-origin bootstrap fix`
-- 当前交付提交：`a844127 Fix shared post menu component`，已推送到 `origin/night/delivery` 并部署测试站。`ce2dd9f` 修复个人页帖子菜单引用，`a844127` 修复共享帖子菜单组件引用。
-- 当前本地与 `origin/night/delivery` 完全同步，测试站 `/www/wwwroot/mariawk.cn` 也运行 `a844127`。本地完整构建、前端测试和差异检查将在本次工作簿更新后重新执行，真实登录态和完整页面浏览器验收仍未完成。
+- 当前交付提交：`82459f4 Finalize React migration handoff`，已推送到 `origin/night/delivery` 并部署测试站。`ce2dd9f` 修复个人页帖子菜单引用，`a844127` 修复共享帖子菜单组件引用，`82459f4` 完成菜单修复、工作簿更新和最终交付记录。
+- 当前本地、`origin/night/delivery` 与测试站 `/www/wwwroot/mariawk.cn` 均为 `82459f4`。本地完整构建、前端测试、差异检查、manifest 完整性检查和测试站匿名 Chromium smoke 均已通过，真实登录态和完整页面浏览器验收仍未完成。
 - 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
   - `.source-aware/`
   - `tools/`
 - 本次交付只纳入本阶段迁移相关源码、样式和工作簿；`.source-aware/`、`tools/` 不纳入提交，保持原样。
 - Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫、i18n、API client、全局事件桥和必要业务弹窗；React 页面通过现有桥接使用路由和业务状态。
-- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `a844127`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 950 MB 可用（97% 已用）；部署时仅同步本地构建后由 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
+- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `82459f4`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 948 MB 可用（97% 已用）；部署时仅同步本地构建后由 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
 
 ### 测试机交接资料（只读）
 
@@ -328,12 +328,12 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 
 ### 当前测试服务器状态（2026-12-15）
 
-- 测试服务器 `/www/wwwroot/mariawk.cn` 的 `night/delivery` 已运行 `a844127`，与本地和 `origin/night/delivery` 同步。
+- 测试服务器 `/www/wwwroot/mariawk.cn` 的 `night/delivery` 已运行 `82459f4`，与本地和 `origin/night/delivery` 同步。
 - 本轮资源来自本地构建结果，没有在测试服务器执行 `npm build`、`npm install` 或 `npm ci`。manifest 原子替换后，引用的 376 个实际资源全部存在。
-- 上一次测试站 manifest SHA-256 为 `b43ca136748fc322bbf0ba8b540aea8c785796247b07fef6b0d9e3f72aa2b93f`。本次本地最终构建 manifest SHA-256 为 `b72ff5bdf31f8189aea96cd0af3ede80439a28a7adef641486e898061e1b2979`，部署后会重新记录服务器值。服务器 `.user.ini` SHA-256 为 `e7380f4f32fa9c1992a8a7065c8ebc662a47ea42a6e030f5f0b8b866350b5c29`，部署前后保持不变。
+- 本次测试站 manifest SHA-256 为 `b72ff5bdf31f8189aea96cd0af3ede80439a28a7adef641486e898061e1b2979`，与本地最终构建一致。服务器 `.user.ini` SHA-256 为 `e7380f4f32fa9c1992a8a7065c8ebc662a47ea42a6e030f5f0b8b866350b5c29`，部署前后保持不变。
 - `/`、`/marketplace`、`/search`、`/notifications` 和 `/build/manifest.json` 的 HTTPS smoke 返回 200。首页 Chromium 匿名冒烟没有 bootstrap error、JavaScript page error 或失败请求，匿名受保护 API 的 401 仍属于预期权限边界。
 - 测试服务器约剩 950 MB 可用空间，使用率约 97%。后续部署继续本地构建、只同步 manifest 引用资源，不在服务器编译，不删除旧备份、日志或未知文件。正式环境未操作。
-- 最近部署备份为 `/root/mariawk-night/backup/codex-react-a844127-20261215-1211/`。
+- 最近部署备份为 `/root/mariawk-night/backup/codex-react-82459f4-20261215/`。
 
 ## 继续工作时的操作顺序
 
@@ -368,3 +368,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-15 | 将桌面 Router 的业务 component 全部切换到 React host，补齐首页、内容页、Messenger、Stories、Wallet、Settings remaining、Utility 和错误页入口。新增 React MAIN 顶栏，修复 Stories 播放器状态与钱包请求竞态。`npm run build:vite:app` 通过，前端测试 15 项通过。真实登录态和本阶段全路由浏览器验收仍待完成。 |
 | 2026-12-15 | 修复个人页帖子菜单 ref 和共享帖子菜单组件引用，提交 `ce2dd9f`、`a844127` 已推送并部署测试站。首页匿名 Chromium smoke 通过，没有 bootstrap error、JavaScript page error 或失败请求。测试站约剩 950 MB 可用，后续部署继续采用本地构建后同步 manifest 资源的方式。 |
 | 2026-12-15 | 修复共享帖子菜单的 props 类型不匹配和运行时崩溃风险，关闭动画完成后立即卸载玻璃菜单，避免快速点击时短时间积累多个实例。完整 `npm run build`、15 项前端测试、`git diff --check` 和 manifest 376 项资源完整性检查通过。 |
+| 2026-12-15 | 提交 `82459f4` 已推送并部署测试站。服务器未执行 npm 构建，仅同步本地 manifest 引用资源和五套主题 CSS；manifest 376 个资源缺失 0 个，HTTPS smoke 和首页 Chromium 匿名 smoke 通过，服务器约剩 948 MB 可用。 |
