@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { GlassButtonGroup, GlassButtonGroupItem } from '@glass/glass-button-group'
 import {
@@ -104,6 +104,23 @@ function Count({ value }: { value: number | string }) {
   return <span className="react-desktop-count">{value}</span>
 }
 
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia(query).matches
+  ))
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(query)
+    const update = () => setMatches(mediaQuery.matches)
+
+    update()
+    mediaQuery.addEventListener?.('change', update)
+    return () => mediaQuery.removeEventListener?.('change', update)
+  }, [query])
+
+  return matches
+}
+
 function NavItem({
   label,
   icon,
@@ -139,10 +156,11 @@ function MoreMenu({
 }) {
   const { labels, isGuest, features } = props
   const admin = Boolean(props.user?.meta?.is_admin || props.user?.meta?.is_root)
+  const [open, setOpen] = useState(false)
 
   return (
-    <div className={`react-menu-anchor${mobile ? ' is-mobile' : ''}`}>
-      <GlassMenu tempo="default">
+    <div className={`react-menu-anchor${mobile ? ' is-mobile' : ''}${open ? ' is-open' : ''}`}>
+      <GlassMenu tempo="default" onOpenChange={setOpen}>
         <GlassButtonGroup
           aria-label={labels.more}
           size="lg"
@@ -151,6 +169,7 @@ function MoreMenu({
           <GlassMenuTrigger asChild>
             <GlassButtonGroupItem
               aria-label={labels.more}
+              aria-expanded={open}
               className={mobile ? 'react-desktop-mobile-more-item' : 'react-desktop-more-trigger'}
             >
               <Icon name="more" />
@@ -216,9 +235,9 @@ function navigateTo(props: ShellProps, name: string, returnTo?: string) {
 }
 
 export default function DesktopShell(props: ShellProps) {
-  const [expanded, setExpanded] = useState(false)
   const { labels, features } = props
   const guest = props.isGuest
+  const mobileNavigation = useMediaQuery('(max-width: 639px)')
 
   const visitProfile = () => {
     if (props.user?.username) {
@@ -230,7 +249,7 @@ export default function DesktopShell(props: ShellProps) {
 
   return (
     <>
-      <aside className={`ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50 react-desktop-sidebar${expanded ? ' sidebar-expanded' : ''}`} aria-label={labels.home}>
+      <aside className="ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50 react-desktop-sidebar" aria-label={labels.home}>
         <div className="flex w-page-offset h-full">
           <div className="flex-1 h-full shrink-0">
             <div className="ios-desktop-sidebar__inner react-desktop-sidebar__inner">
@@ -257,7 +276,7 @@ export default function DesktopShell(props: ShellProps) {
 
                   <span className="pl-icon-normal react-desktop-divider" aria-hidden="true"><span /></span>
 
-                  <MoreMenu props={props} />
+                  {!mobileNavigation && <MoreMenu props={props} />}
                   {!guest && (
                     <GlassButton
                       size="lg"
@@ -323,7 +342,7 @@ export default function DesktopShell(props: ShellProps) {
             <button type="button" className={`ios-mobile-tab${props.routeName === 'search_index' ? ' active' : ''}`} onClick={() => props.navigate({ name: 'search_index' })}>
               <Icon name="search" /><span>{labels.search}</span>
             </button>
-            <MoreMenu props={props} side="top" align="end" mobile />
+            {mobileNavigation && <MoreMenu props={props} side="top" align="end" mobile />}
           </div>
         </nav>
       </aside>

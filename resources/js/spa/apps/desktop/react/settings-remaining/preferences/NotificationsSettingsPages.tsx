@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { createApp } from 'vue'
+import { useEffect, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { Switch } from '@glass/controls/Switch'
-import PushSubscriptionButton from '@/kernel/vue/components/notifications/PushSubscriptionButton.vue'
+import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
+import { toast } from '@/kernel/services/liquid-glass/toast.js'
 import type { SettingsPageProps } from '../types'
 import { readSettings, useOptimisticSetting, writeSettings } from './settings'
 import { PreferenceIcon, PreferenceLoad, PreferencePage } from './ui'
@@ -72,7 +73,7 @@ function NotificationChoices({ channel, initial, t }: { channel: Channel; initia
 
   return (
     <div className="react-preferences__stack" aria-busy={saving}>
-      {channel === 'push' && <PushSubscriptionControl />}
+      {channel === 'push' && <PushSubscriptionControl t={t} />}
       {groups.map(([group, keys]) => (
         <section className="react-preferences__group" key={group}>
           <h2>{label(group)}</h2>
@@ -99,15 +100,127 @@ function NotificationChoices({ channel, initial, t }: { channel: Channel; initia
   )
 }
 
-function PushSubscriptionControl() {
-  const host = useRef<HTMLDivElement>(null)
+function PushSubscriptionControl({ t }: { t: SettingsPageProps['t'] }) {
+  const [subscription, setSubscription] = useState<PushSubscription | null>(null)
+  const [supported, setSupported] = useState(false)
+  const [available, setAvailable] = useState(false)
+  const [loading, setLoading] = useState(true)
+
   useEffect(() => {
-    if (!host.current) return
-    // Keep one implementation of device permissions and the subscription lifecycle.
-    const app = createApp(PushSubscriptionButton)
-    app.mount(host.current)
-    return () => app.unmount()
+    let active = true
+
+    async function initialize() {
+      const canUsePush = Boolean(
+        window.isSecureContext
+        && 'serviceWorker' in navigator
+        && 'PushManager' in window
+        && 'Notification' in window,
+      )
+
+      if (!canUsePush) {
+        if (active) {
+          setSupported(false)
+          setLoading(false)
+        }
+        return
+      }
+
+      if (active) setSupported(true)
+
+      try {
+        await navigator.serviceWorker.register('/pwa/service-worker.js')
+        const registration = await navigator.serviceWorker.ready
+        const currentSubscription = await registration.pushManager.getSubscription()
+        let pushAvailable = false
+
+        try {
+          const response = await colibriAPI().notifications().getFrom('push/key')
+          pushAvailable = Boolean(response.data.data)
+        } catch {
+          pushAvailable = false
+        }
+
+        if (active) {
+          setSubscription(currentSubscription)
+          setAvailable(pushAvailable)
+        }
+      } catch {
+        if (active) setAvailable(false)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void initialize()
+    return () => {
+      active = false
+    }
   }, [])
 
-  return <div className="react-preferences__subscription" ref={host} />
+  async function toggleSubscription() {
+    if (loading || !supported) return
+    setLoading(true)
+
+    try {
+      if (subscription) {
+        await colibriAPI().notifications().with({ endpoint: subscription.endpoint }).delete('push/subscriptions')
+        await subscription.unsubscribe()
+        setSubscription(null)
+        return
+      }
+
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') return
+
+      const registration = await navigator.serviceWorker.ready
+      const response = await colibriAPI().notifications().getFrom('push/key')
+      const publicKey = response.data.data
+      if (!publicKey) throw new Error('Web Push is not configured.')
+
+      const created = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodePushKey(publicKey),
+      })
+
+      try {
+        await colibriAPI().notifications().with(created.toJSON()).sendTo('push/subscriptions')
+        setSubscription(created)
+      } catch (error) {
+        await created.unsubscribe()
+        throw error
+      }
+    } catch (error) {
+      const message = isAxiosError(error) ? error.response?.data?.message : undefined
+      toast.error({ title: typeof message === 'string' && message ? message : t('notifs.push_failed') })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const label = !supported || (!available && !subscription)
+    ? t('notifs.push_unsupported')
+    : subscription
+      ? t('notifs.push_disable')
+      : t('notifs.push_enable')
+
+  return (
+    <div className="react-preferences__subscription">
+      <button
+        type="button"
+        className="react-preferences__button"
+        disabled={loading || !supported || (!available && !subscription)}
+        onClick={() => void toggleSubscription()}
+      >
+        {label}
+      </button>
+    </div>
+  )
+}
+
+function decodePushKey(value: string) {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/')
+  return Uint8Array.from(
+    atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')),
+    character => character.charCodeAt(0),
+  )
 }
