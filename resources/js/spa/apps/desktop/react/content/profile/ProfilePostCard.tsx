@@ -904,7 +904,7 @@ export default function ProfilePostCard({
         )}
       </div>
       <div className="react-profile-post__menu-wrap" ref={menuRef}>
-        <PostMenu
+        <PostMoreMenu
           post={{ ...post, meta: { ...post.meta, activity: { ...post.meta?.activity, bookmarked } } }}
           labels={labels}
           isGuest={isGuest}
