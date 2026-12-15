@@ -64,7 +64,7 @@
   - `tools/`
 - 本次交付只纳入本阶段迁移相关源码、样式和工作簿；`.source-aware/`、`tools/` 不纳入提交，保持原样。
 - Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫、i18n、API client、全局事件桥和必要业务弹窗；React 页面通过现有桥接使用路由和业务状态。
-- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `6b0b741`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 879 MB 可用（98% 已用）；部署时仅使用本地构建产物同步 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
+- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `111a07d`（功能代码提交为 `6b0b741`），唯一未跟踪项目 `.user.ini` 必须保留。最终检查磁盘约 862 MB 可用（98% 已用）；部署时仅使用本地构建产物同步 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
 
 ### 测试机交接资料（只读）
 
@@ -365,7 +365,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 代码已提交为 `6b0b741`，`origin/night/delivery` 与本地提交一致，测试服务器 `/www/wwwroot/mariawk.cn` 也运行该提交。
 - 测试服务器没有执行 `npm install`、`npm ci` 或 `npm run build`。服务器仅保留并使用本地构建后同步的资源，manifest SHA-256 为 `691bebab9bf5c87db5c5b8a2f8ba3e7ead31ff22fc41d9c9086b25dfc2279818`，361 条 manifest、375 个资源引用缺失 0。
 - 测试站匿名 Chromium 冒烟已覆盖 `/`、`/search`、`/marketplace` 和 `/notifications`。首页与搜索页正常显示，商城与通知按匿名权限跳转登录，没有 bootstrap error、页面级 JavaScript 异常或 5xx。首页的 Stories API 匿名 401 不阻塞页面，受保护路由切换期间的 `ERR_ABORTED` 属于页面卸载时取消的请求。
-- 测试服务器磁盘约剩 879 MB、使用率约 98%，inode 使用率约 28%。后续继续禁止服务器编译和依赖安装，部署前后必须检查空间并保留 `.user.ini`、日志、数据库和未知备份。
+- 测试服务器最终检查约剩 862 MB、使用率约 98%，inode 使用率约 28%。后续继续禁止服务器编译和依赖安装，部署前后必须检查空间并保留 `.user.ini`、日志、数据库和未知备份。
 - 本轮真实登录态、上传、发帖、通知动作、Messenger、支付、Push 权限、实际设备 WebGL 性能和移动端 SPA 仍待验收。
 
 ## 继续工作时的操作顺序
@@ -404,4 +404,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-15 | 提交 `82459f4` 已推送并部署测试站。服务器未执行 npm 构建，仅同步本地 manifest 引用资源和五套主题 CSS；manifest 376 个资源缺失 0 个，HTTPS smoke 和首页 Chromium 匿名 smoke 通过，服务器约剩 948 MB 可用。 |
 | 2026-12-15 | 继续收口桌面 React 迁移：通知设置中的 PushSubscription 控件改为 React，侧栏按视口只挂载一套“更多”菜单并保持触发标记稳定。代码提交 `57584f7`、工作簿提交 `4e172d1` 已推送并部署测试站。完整 `npm run build`、15 项前端测试、`git diff --check`、manifest 375 项资源检查和 HTTPS/Chromium 匿名 smoke 通过；真实登录态和 Push 权限动作仍待验收。 |
 | 2026-12-15 | 继续收口桌面 React 迁移：React 设置页保存反馈工具已脱离 Vue 模块；静态审计确认 68/68 命名叶子路由进入 React Host，ChatLauncher、Pinia/useHomeFeed、Vue Router/i18n 和全局弹窗保留为明确兼容桥或基础设施。完整 `npm run build`、15 项前端测试、Router 语法检查和 `git diff --check` 通过；尚未提交、推送或部署。 |
-| 2026-12-15 | 完成设置反馈收口后的最终核验。`npm run build` 成功，前端测试 15/15 通过，最新代码提交 `6b0b741` 已与 `origin/night/delivery` 和测试服务器同步。服务器未编译，仅使用本地构建资源，manifest 361 条、资源引用 375 项、缺失 0，磁盘余量约 879 MB。Chromium 匿名冒烟覆盖首页、搜索、商城和通知，未发现 bootstrap error、页面级 JavaScript 异常或 5xx；真实登录态和完整业务动作仍待用户验收。 |
+| 2026-12-15 | 完成设置反馈收口后的最终核验。`npm run build` 成功，前端测试 15/15 通过，功能代码提交 `6b0b741` 与最终工作簿提交 `111a07d` 已推送，测试服务器已同步 `111a07d`。服务器未编译，仅使用本地构建资源，manifest 361 条、资源引用 375 项、缺失 0，最终磁盘余量约 862 MB。Chromium 匿名冒烟覆盖首页、搜索、商城和通知，未发现 bootstrap error、页面级 JavaScript 异常或 5xx；真实登录态和完整业务动作仍待用户验收。 |
