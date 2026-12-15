@@ -52,8 +52,8 @@
 - 仓库：`/home/zyb/code/coli`
 - 分支：`night/delivery`
 - 本阶段开始时 HEAD：`38a24de docs(deploy): record same-origin bootstrap fix`
-- 上一交付提交：`157d135 Record final test deployment`，本轮变更尚未提交。
-- 本轮提交前本地、`origin/night/delivery` 与测试站 `/www/wwwroot/mariawk.cn` 均为 `157d135`。本地完整构建、前端测试和差异检查已通过，真实登录态和完整页面浏览器验收仍未完成。
+- 上一交付提交：`157d135 Record final test deployment`。
+- 本轮代码提交：`57584f7 Complete desktop React migration cleanup`。当前本地已包含本轮提交，推送和测试站部署待完成；真实登录态和完整页面浏览器验收仍未完成。
 - 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
   - `.source-aware/`
   - `tools/`
@@ -376,4 +376,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-15 | 修复个人页帖子菜单 ref 和共享帖子菜单组件引用，提交 `ce2dd9f`、`a844127` 已推送并部署测试站。首页匿名 Chromium smoke 通过，没有 bootstrap error、JavaScript page error 或失败请求。测试站约剩 950 MB 可用，后续部署继续采用本地构建后同步 manifest 资源的方式。 |
 | 2026-12-15 | 修复共享帖子菜单的 props 类型不匹配和运行时崩溃风险，关闭动画完成后立即卸载玻璃菜单，避免快速点击时短时间积累多个实例。完整 `npm run build`、15 项前端测试、`git diff --check` 和 manifest 376 项资源完整性检查通过。 |
 | 2026-12-15 | 提交 `82459f4` 已推送并部署测试站。服务器未执行 npm 构建，仅同步本地 manifest 引用资源和五套主题 CSS；manifest 376 个资源缺失 0 个，HTTPS smoke 和首页 Chromium 匿名 smoke 通过，服务器约剩 948 MB 可用。 |
-| 2026-12-15 | 继续收口桌面 React 迁移：通知设置中的 PushSubscription 控件改为 React，侧栏按视口只挂载一套“更多”菜单并保持触发标记稳定。完整 `npm run build`、15 项前端测试和 `git diff --check` 通过；真实登录态和 Push 权限动作仍待验收。 |
+| 2026-12-15 | 继续收口桌面 React 迁移：通知设置中的 PushSubscription 控件改为 React，侧栏按视口只挂载一套“更多”菜单并保持触发标记稳定。代码提交 `57584f7` 已创建；完整 `npm run build`、15 项前端测试和 `git diff --check` 通过；推送、部署、真实登录态和 Push 权限动作仍待完成或验收。 |
