@@ -644,6 +644,7 @@ export default function ProfilePostCard({
   const reactionBusyRef = useRef(false)
   const bookmarkBusyRef = useRef(false)
   const pinBusyRef = useRef(false)
+  const menuRef = useRef<HTMLDivElement | null>(null)
   const author = post.relations?.user
   const like = reactions.find(item => item.unified_id?.toLowerCase() === '2764-fe0f')
   const ageLocked = Boolean(post.meta?.age_locked)
