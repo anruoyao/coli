@@ -5,6 +5,7 @@ export function createStoryPlayerController(state, options = {}) {
     const cancelFrame = options.cancelAnimationFrame ?? globalThis.cancelAnimationFrame ?? clearTimeout;
     const now = options.now ?? Date.now;
     const onFrameFinish = options.onFrameFinish ?? (() => {});
+    const onProgress = options.onProgress ?? (() => {});
 
     let animationFrameId = null;
     let frameToken = 0;
@@ -48,6 +49,7 @@ export function createStoryPlayerController(state, options = {}) {
         const timePassed = (now() - frameStartedAt) / 1000;
         frame.playable.leftDuration = Math.max(0, duration - timePassed);
         frame.playable.progress = Math.min((timePassed / duration) * 100, 100);
+        onProgress(frame.playable);
 
         if (timePassed >= duration) {
             frame.playable.playing = false;

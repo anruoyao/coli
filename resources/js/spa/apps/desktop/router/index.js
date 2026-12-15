@@ -1,4 +1,3 @@
-import { eventRoutes } from '@/kernel/vue/components/events/eventRoutes';
 import { createRouter, createWebHistory, START_LOCATION } from 'vue-router';
 import { Layouts } from '@D/core/constants/layouts.js';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -13,29 +12,31 @@ const Router = createRouter({
         }
     },
 	routes: [
-        ...eventRoutes(Layouts.MAIN),
+        { path: '/events', name: 'events_index', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
+        { path: '/events/:slug', name: 'event_show', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
+        { path: '/contests/:slug', name: 'contest_show', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
         {
             path: '/creator/analytics',
-            component: () => import('@/kernel/vue/components/creator/CreatorAnalyticsDashboard.vue'),
+            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: true },
             name: 'creator_analytics'
         },
         {
             path: '/creator/calendar',
-            component: () => import('@/kernel/vue/components/creator/CreatorCalendar.vue'),
+            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: true },
             name: 'creator_calendar'
         },
         {
             path: '/creator/earnings',
-            component: () => import('@/kernel/vue/components/creator/CreatorEarningsDashboard.vue'),
+            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: true },
             name: 'creator_earnings'
         },
         {
 			path: '/bookmarks',
 			component: function() {
-                return import('@D/views/bookmarks/BookmarksIndex.vue');
+                return import('@D/react/content/bookmarks/DesktopBookmarksReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -46,7 +47,7 @@ const Router = createRouter({
         {
 			path: '/',
 			component: function() {
-				return import('@D/views/home/HomeIndex.vue');
+				return import('@D/react/home/DesktopHomeReactHost.vue');
 			},
 			alias: '/home',
             meta: {
@@ -57,27 +58,27 @@ const Router = createRouter({
 		},
         {
             path: '/commissions',
-            component: () => import('@D/views/commissions/CommissionsPage.vue'),
+            component: () => import('@D/react/commissions/DesktopCommissionsReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: false },
             name: 'commissions_index',
         },
         {
             path: '/commissions/dashboard',
-            component: () => import('@D/views/commissions/CommissionsPage.vue'),
+            component: () => import('@D/react/commissions/DesktopCommissionsReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: true },
             name: 'commissions_dashboard',
         },
         {
             path: '/commissions/:uuid',
-            component: () => import('@D/views/commissions/CommissionsPage.vue'),
+            component: () => import('@D/react/commissions/DesktopCommissionsReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: false },
             name: 'commissions_show',
-            props: true,
+
         },
         {
 			path: '/jobs',
 			component: function () {
-                return import('@D/views/jobs/children/board/JobsIndex.vue');
+                return import('@D/react/jobs/DesktopJobsReactHost.vue');
             },
 			alias: '/jobs',
             meta: {
@@ -90,7 +91,7 @@ const Router = createRouter({
         {
             path: '/saved/jobs',
             component: function() {
-                return import('@D/views/jobs/children/saved/JobBookmarks.vue');
+                return import('@D/react/jobs/DesktopJobsReactHost.vue');
             },
             name: 'saved_jobs',
             meta: {
@@ -102,7 +103,7 @@ const Router = createRouter({
         {
             path: '/jobs/:job_id',
             component: function() {
-                return import('@D/views/jobs/children/job/JobShow.vue');
+                return import('@D/react/jobs/DesktopJobsReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -110,12 +111,12 @@ const Router = createRouter({
                 feature: 'jobs',
             },
             name: 'jobs_show',
-            props: true
+
         },
         {
 			path: '/marketplace',
 			component: function() {
-                return import('@D/views/marketplace/children/catalog/MarketplaceIndex.vue');
+                return import('@D/react/marketplace/DesktopMarketplaceReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -125,10 +126,10 @@ const Router = createRouter({
             name: 'marketplace_index',
 		},
         {
-            props: true,
+
 			path: '/marketplace/product/:product_id',
 			component: function() {
-                return import('@D/views/marketplace/children/product/ProductShow.vue');
+                return import('@D/react/content/marketplace/DesktopMarketplaceContentReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -140,7 +141,7 @@ const Router = createRouter({
         {
             path: '/saved/products',
             component: function() {
-                return import('@D/views/marketplace/children/saved/ProductBookmarks.vue');
+                return import('@D/react/content/marketplace/DesktopMarketplaceContentReactHost.vue');
             },
             name: 'saved_products',
             meta: {
@@ -152,7 +153,7 @@ const Router = createRouter({
         {
 			path: '/messenger',
 			component: function() {
-                return import('@D/views/messenger/MessengerIndex.vue');
+                return import('@D/react/NestedRouteHost.vue');
             },
 			alias: '/messenger',
             meta: {
@@ -169,7 +170,7 @@ const Router = createRouter({
                 {
                     path: 'archive',
                     component: function() {
-                        return import('@D/views/messenger/children/archive/MessengerArchive.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_archive',
                     meta: {
@@ -179,37 +180,37 @@ const Router = createRouter({
                 {
                     path: 'inbox',
                     component: function() {
-                        return import('@D/views/messenger/children/inbox/MessengerInbox.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_inbox',
                 },
                 {
                     path: 'group/create',
                     component: function() {
-                        return import('@D/views/messenger/children/group/MessengerGroupCreate.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_group_create',
                 },
                 {
                     path: 'group/:chat_id/edit',
                     component: function() {
-                        return import('@D/views/messenger/children/group/MessengerGroupEdit.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_group_edit',
-                    props: true,
+
                 },
                 {
                     path: 'group/:chat_id/show',
                     component: function() {
-                        return import('@D/views/messenger/children/group/MessengerGroupShow.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_group_show',
-                    props: true,
+
                 },
                 {
                     path: 'c/:chat_id',
                     component: function() {
-                        return import('@D/views/messenger/children/chat/MessengerChat.vue');
+                        return import('@D/react/messenger/DesktopMessengerReactHost.vue');
                     },
                     name: 'messenger_chat'
                 }
@@ -217,15 +218,15 @@ const Router = createRouter({
 		},
         {
             path: '/notifications',
-            component: () => import('@D/components/notifications/native/NotificationsModal.vue'),
-            props: { standalone: true },
+            component: () => import('@D/react/notifications/DesktopNotificationsReactHost.vue'),
+
             meta: { layout: Layouts.FLAT, auth: true, fluidLayout: true },
             name: 'notifications_index',
         },
         {
 			path: '/settings',
 			component: function() {
-                return import('@D/views/settings/SettingsIndex.vue');
+                return import('@D/react/NestedRouteHost.vue');
             },
 			alias: '/settings',
             meta: {
@@ -242,103 +243,103 @@ const Router = createRouter({
                 {
                     path: 'account-settings',
                     component: function() {
-                        return import('@D/views/settings/children/account/AccountSettings.vue');
+                        return import('@D/react/settings/DesktopAccountSettingsReactHost.vue');
                     },
                     name: 'settings_account'
                 },
                 {
                     path: 'authorship',
                     component: function() {
-                        return import('@D/views/settings/children/authorship/AuthorshipSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_authorship'
                 },
                 {
                     path: 'credentials',
                     component: function() {
-                        return import('@D/views/settings/children/navigators/credentials/CredentialSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_credentials'
                 },
                 {
                     path: 'email',
                     component: function() {
-                        return import('@D/views/settings/children/email/EmailSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_email'
                 },
                 {
                     path: 'confirm-email',
                     component: function() {
-                        return import('@D/views/settings/children/confirm_email/EmailConfirmation.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_email_confirm'
                 },
                 {
                     path: 'phone',
                     component: function() {
-                        return import('@D/views/settings/children/phone/PhoneSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_phone'
                 },
                 {
                     path: 'confirm-phone',
                     component: function() {
-                        return import('@D/views/settings/children/confirm_phone/PhoneConfirmation.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_phone_confirm'
                 },
                 {
                     path: 'password',
                     component: function() {
-                        return import('@D/views/settings/children/password/PasswordSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_password'
                 },
                 {
                     path: 'notifications',
                     component: function() {
-                        return import('@D/views/settings/children/navigators/notifications/NotificationSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_notifications'
                 },
                 {
                     path: 'push-notifications',
                     component: function() {
-                        return import('@D/views/settings/children/push_notifications/PushNotifications.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_push_notifications'
                 },
                 {
                     path: 'email-notifications',
                     component: function() {
-                        return import('@D/views/settings/children/email_notifications/EmailNotifications.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_email_notifications'
                 },
                 {
                     path: 'privacy',
                     component: function() {
-                        return import('@D/views/settings/children/account_privacy/AccountPrivacy.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_privacy'
                 },
                 {
                     path: 'content',
-                    component: () => import('@D/views/settings/children/content/ContentSettings.vue'),
+                    component: () => import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue'),
                     name: 'settings_content'
                 },
                 {
                     path: 'language',
                     component: function() {
-                        return import('@D/views/settings/children/language/LanguageSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_language'
                 },
                 {
                     path: 'social-media',
                     component: function() {
-                        return import('@D/views/settings/children/social_media/SocialMediaSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_social_media'
                 },
@@ -348,77 +349,77 @@ const Router = createRouter({
                         feature: 'dark_theme',
                     },
                     component: function() {
-                        return import('@D/views/settings/children/theme/ThemeSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_theme'
                 },
                 {
                     path: 'personal-info',
                     component: function() {
-                        return import('@D/views/settings/children/navigators/personal_info/PersonalInfoSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_personal_info'
                 },
                 {
                     path: 'birthdate',
                     component: function() {
-                        return import('@D/views/settings/children/birthdate/BirthdateSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_birthdate'
                 },
                 {
                     path: 'city',
                     component: function() {
-                        return import('@D/views/settings/children/city/CitySettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_city'
                 },
                 {
                     path: 'country',
                     component: function() {
-                        return import('@D/views/settings/children/country/CountrySettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_country'
                 },
                 {
                     path: 'verification',
                     component: function() {
-                        return import('@D/views/settings/children/verification/Verification.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_verification'
                 },
                 {
                     path: 'sessions',
                     component: function() {
-                        return import('@D/views/settings/children/sessions/SessionsSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_sessions'
                 },
                 {
                     path: 'blocked',
                     component: function() {
-                        return import('@D/views/settings/children/blocked/BlockSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_blocked'
                 },
                 {
                     path: 'actions',
                     component: function() {
-                        return import('@D/views/settings/children/actions/ActionSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_actions'
                 },
                 {
                     path: 'hotkeys',
                     component: function() {
-                        return import('@D/views/settings/children/hotkeys/HotkeySettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_hotkey'
                 },
                 {
                     path: 'api',
                     component: function() {
-                        return import('@D/views/settings/children/api/ApiSettings.vue');
+                        return import('@D/react/settings-remaining/DesktopSettingsRemainingReactHost.vue');
                     },
                     name: 'settings_api'
                 }
@@ -426,21 +427,21 @@ const Router = createRouter({
 		},
         {
             path: '/search',
-            component: () => import('@/kernel/vue/components/search/SearchPage.vue'),
+            component: () => import('@D/react/search/DesktopSearchReactHost.vue'),
             meta: { layout: Layouts.MAIN, auth: false },
             name: 'search_index'
         },
         {
             path: '/tags/:slug',
-            component: () => import('@D/views/tags/TagShow.vue'),
-            props: true,
+            component: () => import('@D/react/content/discovery/DesktopDiscoveryReactHost.vue'),
+
             meta: { layout: Layouts.MAIN, auth: true },
             name: 'tag_show'
         },
         {
             path: '/collections/feed',
             component: function() {
-                return import('@D/views/collections/CollectionFeed.vue');
+                return import('@D/react/content/collections/DesktopCollectionsReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -451,9 +452,9 @@ const Router = createRouter({
         {
             path: '/collections/:slug',
             component: function() {
-                return import('@D/views/collections/CollectionShow.vue');
+                return import('@D/react/content/collections/DesktopCollectionsReactHost.vue');
             },
-            props: true,
+
             meta: {
                 layout: Layouts.MAIN,
                 auth: true,
@@ -464,9 +465,9 @@ const Router = createRouter({
         {
             path: '/u/:username/collections',
             component: function() {
-                return import('@D/views/collections/CollectionUserIndex.vue');
+                return import('@D/react/content/collections/DesktopCollectionsReactHost.vue');
             },
-            props: true,
+
             meta: {
                 layout: Layouts.MAIN,
                 auth: true,
@@ -477,7 +478,7 @@ const Router = createRouter({
         {
 			path: '/publication/:hash_id',
 			component: function() {
-                return import('@D/views/publication/PublicationIndex.vue');
+                return import('@D/react/content/publication/DesktopPublicationReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -488,7 +489,7 @@ const Router = createRouter({
         {
 			path: '/about-author',
 			component: function() {
-                return import('@D/views/mtl/MTLIndex.vue');
+                return import('@D/react/features/DesktopUtilityReactHost.vue');
             },
             meta: {
                 layout: Layouts.INFO,
@@ -499,7 +500,7 @@ const Router = createRouter({
         {
 			path: '/live-stream',
 			component: function() {
-                return import('@D/views/live/LiveIndex.vue');
+                return import('@D/react/features/DesktopUtilityReactHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
@@ -511,24 +512,24 @@ const Router = createRouter({
 			path: '/explore',
             name: 'explore_index',
 			component: function() {
-                return import('@D/views/explore/ExploreIndex.vue');
+                return import('@D/react/NestedRouteHost.vue');
             },
             redirect: {
                 name: 'explore_posts'
             },
-            props: true,
+
             children: [
                 {
                     path: 'posts',
                     component: function() {
-                        return import('@D/views/explore/children/posts/ExplorePosts.vue');
+                        return import('@D/react/content/discovery/DesktopDiscoveryReactHost.vue');
                     },
                     name: 'explore_posts'
                 },
                 {
                     path: 'people',
                     component: function() {
-                        return import('@D/views/explore/children/people/ExplorePeople.vue');
+                        return import('@D/react/content/discovery/DesktopDiscoveryReactHost.vue');
                     },
                     name: 'explore_people'
                 }
@@ -541,7 +542,7 @@ const Router = createRouter({
         {
             path: '/wallet',
             component: function() {
-                return import('@D/views/wallet/WalletIndex.vue');
+                return import('@D/react/features/DesktopWalletReactHost.vue');
             },
             alias: '/wallet',
             meta: {
@@ -554,53 +555,53 @@ const Router = createRouter({
         {
             path: '/stories/:story_uuid',
             component: function() {
-                return import('@D/views/stories/StoriesIndex.vue');
+                return import('@D/react/features/DesktopStoriesReactHost.vue');
             },
             name: 'stories_index',
             meta: {
                 layout: Layouts.STORIES,
                 auth: true
             },
-            props: true
+
         },
         {
 			path: '/@:id([a-zA-Z0-9._]+)',
 			component: function() {
-                return import('@D/views/profile/ProfileIndex.vue');
+                return import('@D/react/NestedRouteHost.vue');
             },
             meta: {
                 layout: Layouts.MAIN,
                 auth: true
             },
             name: 'profile_index',
-            props: true,
+
             redirect: { name: 'profile_posts' },
             children: [
                 {
                     path: 'posts:?',
                     component: function() {
-                        return import('@D/views/profile/parts/tabs/ProfilePosts.vue');
+                        return import('@D/react/content/profile/DesktopProfileReactHost.vue');
                     },
                     name: 'profile_posts'
                 },
                 {
                     path: 'media',
                     component: function() {
-                        return import('@D/views/profile/parts/tabs/ProfileMedia.vue');
+                        return import('@D/react/content/profile/DesktopProfileReactHost.vue');
                     },
                     name: 'profile_media'
                 },
                 {
                     path: 'info',
                     component: function() {
-                        return import('@D/views/profile/parts/tabs/ProfileInfo.vue');
+                        return import('@D/react/content/profile/DesktopProfileReactHost.vue');
                     },
                     name: 'profile_info'
                 },
                 {
                     path: 'collections',
                     component: function() {
-                        return import('@D/views/profile/parts/tabs/ProfileCollections.vue');
+                        return import('@D/react/content/profile/DesktopProfileReactHost.vue');
                     },
                     name: 'profile_collections'
                 },
@@ -610,7 +611,7 @@ const Router = createRouter({
             path: '/bootstrap-error',
             name: 'bootstrap_error',
             component: function() {
-                return import('@D/views/errors/bootstrap/BootstrapErrorIndex.vue');
+                return import('@D/react/features/DesktopErrorsReactHost.vue');
             },
             meta: {
                 layout: Layouts.FLAT,
@@ -621,7 +622,7 @@ const Router = createRouter({
             path: '/:pathMatch(.*)*',
             name: 'error_404',
             component: function() {
-                return import('@D/views/errors/err404/Error404Index.vue');
+                return import('@D/react/features/DesktopErrorsReactHost.vue');
             },
 			meta: {
                 layout: Layouts.MAIN,

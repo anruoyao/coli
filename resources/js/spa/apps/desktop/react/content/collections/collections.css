@@ -1,0 +1,131 @@
+.react-collections {
+    --rc-inset: clamp(16px, 4%, 32px);
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+    padding: 24px var(--rc-inset) 56px;
+    color: var(--ds-text-primary);
+}
+
+.react-collections :is(h1, h2, h3, p) { margin: 0; overflow-wrap: anywhere; }
+.react-collections :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--ds-focus-ring); outline-offset: 3px; }
+.react-collections a { color: inherit; text-decoration: none; }
+.react-collections img[hidden] { display: none; }
+.react-collections .rc-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
+
+.react-collections .rc-heading { display: flex; align-items: start; gap: 14px; }
+.react-collections .rc-heading > div { min-width: 0; align-self: center; }
+.react-collections .rc-heading h1, .react-collections .rc-hero h1 {
+    font-size: clamp(1.65rem, 4vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+}
+.react-collections .rc-heading h1 + p { margin-block-start: 5px; color: var(--ds-text-secondary); font-size: .9rem; }
+.react-collections .rc-section-label { color: var(--ds-accent); font-size: .75rem; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.react-collections .rc-icon-button {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+    cursor: pointer;
+}
+.react-collections .rc-icon-button:hover { background: var(--ds-surface-hover); }
+.react-collections .rc-icon-button svg { width: 18px; height: 18px; }
+.react-collections .rc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.react-collections .rc-button { border: 1px solid var(--ds-border); background-color: var(--ds-bg-2); color: var(--ds-text-primary); }
+.react-collections .rc-button--primary { border-color: transparent; background-color: var(--ds-accent-solid); color: var(--ds-on-accent); }
+.react-collections .rc-tabs { background-color: var(--ds-bg-2); }
+.react-collections .rc-tabs [role="radio"] { color: var(--ds-text-secondary); }
+.react-collections .rc-tabs [role="radio"][aria-checked="true"] { color: var(--ds-text-primary); }
+.react-collections .rc-tab-highlight { background: var(--ds-surface-hover); }
+
+.react-collections .rc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); gap: 14px; }
+.react-collections :is(.rc-card, .rc-hero, .rc-reader, .rc-state) { min-width: 0; border: 1px solid var(--ds-border); border-radius: 20px; background: var(--ds-surface); }
+.react-collections .rc-card { display: flex; flex-direction: column; }
+.react-collections .rc-card-link { display: block; border-radius: 20px 20px 0 0; }
+.react-collections .rc-card-link:hover h2 { color: var(--ds-accent); }
+.react-collections .rc-card-cover { position: relative; isolation: isolate; overflow: hidden; border-radius: 19px 19px 0 0; }
+.react-collections :is(.rc-card-image, .rc-hero-image, .rc-post-image) { position: relative; display: grid; place-items: center; overflow: hidden; }
+.react-collections .rc-card-image { aspect-ratio: 2; }
+.react-collections .rc-hero-image { min-height: 145px; aspect-ratio: 3.25; }
+.react-collections :is(.rc-card-image, .rc-hero-image, .rc-post-image) > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.react-collections .rc-image-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ds-accent); background: linear-gradient(132deg, var(--ds-accent-subtle), var(--ds-bg-2) 80%); }
+.react-collections .rc-image-fallback svg { width: 36px; height: 36px; }
+.react-collections .rc-hero-image .rc-image-fallback svg { width: 56px; height: 56px; }
+.react-collections .rc-visibility { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; border-radius: 100px; padding: 5px 10px; color: white; background: rgb(11 11 15 / 82%); font-size: .75rem; }
+.react-collections .rc-card-copy { padding: 15px 16px 12px; }
+.react-collections .rc-card-copy h2 { font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
+.react-collections .rc-card-copy p { margin-block-start: 4px; color: var(--ds-text-secondary); font-size: .875rem; }
+.react-collections :is(.rc-card-copy p, .rc-card-copy h2, .rc-post h3, .rc-post-copy p) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.react-collections .rc-card-meta { display: grid; gap: 6px; margin-block-start: auto; padding: 0 16px 15px; color: var(--ds-text-secondary); font-size: .8rem; }
+.react-collections .rc-card-meta > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.react-collections .rc-card-meta > div > span { white-space: nowrap; }
+.react-collections .rc-following { color: var(--ds-accent); }
+.react-collections .rc-owner { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; min-height: 32px; color: var(--ds-text-secondary); font-size: .875rem; }
+.react-collections .rc-owner:hover { color: var(--ds-accent); }
+.react-collections .rc-owner img { flex: 0 0 24px; width: 24px; height: 24px; object-fit: cover; border-radius: 50%; background: var(--ds-bg-2); }
+.react-collections .rc-owner span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.react-collections .rc-hero-copy { display: grid; justify-items: start; gap: 12px; padding: clamp(16px, 4%, 28px); }
+.react-collections .rc-hero-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ds-text-secondary); font-size: .875rem; }
+.react-collections .rc-description, .react-collections .rc-reader-body p { max-width: 72ch; white-space: pre-line; line-height: 1.65; }
+.react-collections progress { display: block; width: 100%; border: 0; accent-color: var(--ds-accent-solid); appearance: none; background: var(--ds-bg-2); }
+.react-collections progress::-webkit-progress-bar { background: var(--ds-bg-2); }
+.react-collections progress::-webkit-progress-value { background: var(--ds-accent-solid); }
+.react-collections progress::-moz-progress-bar { background: var(--ds-accent-solid); }
+.react-collections .rc-hero-progress { height: 3px; }
+.react-collections .rc-edit { display: grid; gap: 12px; width: min(100%, 42rem); }
+.react-collections .rc-edit label { display: grid; gap: 6px; color: var(--ds-text-secondary); font-size: .875rem; font-weight: 550; }
+.react-collections .rc-edit :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ds-border); border-radius: 10px; background: var(--ds-bg-0); color: var(--ds-text-primary); font: inherit; font-weight: 400; }
+.react-collections .rc-edit textarea { resize: vertical; }
+.react-collections .rc-error { color: var(--ds-danger); font-size: .9rem; }
+
+.react-collections .rc-post-section { display: grid; gap: 14px; }
+.react-collections .rc-post-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.react-collections .rc-post-toolbar h2 { text-transform: capitalize; font-size: 1.25rem; font-weight: 650; }
+.react-collections .rc-post-toolbar p { color: var(--ds-text-secondary); font-size: .875rem; }
+.react-collections .rc-posts { display: grid; gap: 10px; }
+.react-collections .rc-posts--grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 152px), 1fr)); }
+.react-collections .rc-post { min-width: 0; border: 1px solid var(--ds-border); border-radius: 14px; background: var(--ds-surface); }
+.react-collections .rc-post[data-active] { border-color: var(--ds-accent); box-shadow: inset 0 0 0 1px var(--ds-accent); }
+.react-collections .rc-post a { display: block; height: 100%; border-radius: inherit; }
+.react-collections .rc-post a:hover h3 { color: var(--ds-accent); }
+.react-collections .rc-post-image { aspect-ratio: 1.6; border-radius: 13px 13px 0 0; }
+.react-collections .rc-post-copy { display: grid; align-content: center; gap: 4px; min-width: 0; padding: 10px 12px; }
+.react-collections .rc-post h3 { font-size: .95rem; font-weight: 650; line-height: 1.35; }
+.react-collections .rc-post :is(p, small) { color: var(--ds-text-secondary); font-size: .8rem; }
+.react-collections .rc-post-number { color: var(--ds-accent); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.react-collections .rc-posts--list .rc-post a { display: grid; grid-template-columns: clamp(68px, 18%, 120px) minmax(0, 1fr); gap: 4px; min-height: 84px; padding: 8px; }
+.react-collections .rc-posts--list .rc-post-image { aspect-ratio: 1; border-radius: 9px; }
+
+.react-collections .rc-reader { scroll-margin-block-start: calc(var(--header-offset, 0px) + 12px); }
+.react-collections :is(.rc-reader-heading, .rc-reader-actions, .rc-reader-progress) { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.react-collections :is(.rc-reader-heading, .rc-reader-actions) { justify-content: space-between; }
+.react-collections .rc-reader-heading { padding-block-end: 0; }
+.react-collections .rc-reader-heading h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1.2rem; font-weight: 650; }
+.react-collections .rc-reader-progress { color: var(--ds-text-secondary); font-size: .8rem; }
+.react-collections .rc-reader-progress p { flex-shrink: 0; }
+.react-collections .rc-reader-progress progress { height: 5px; overflow: hidden; border-radius: 5px; }
+.react-collections .rc-reader-body { display: grid; justify-items: start; gap: 14px; padding: 18px; border-block: 1px solid var(--ds-border); }
+.react-collections .rc-reader-media, .react-collections .rc-reader-body video { position: relative; width: 100%; min-height: 90px; max-height: 58vh; overflow: hidden; border-radius: 12px; background: var(--ds-bg-2); }
+.react-collections .rc-reader-media img { position: relative; display: block; width: 100%; max-height: 58vh; object-fit: contain; }
+.react-collections .rc-reader-body audio { width: min(100%, 28rem); }
+.react-collections .rc-reader-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ds-accent); font-weight: 600; }
+.react-collections .rc-reader-link:hover { text-decoration: underline; }
+.react-collections .rc-reader-actions { flex-wrap: wrap; }
+
+.react-collections :is(.rc-state, .rc-load-more) { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.react-collections .rc-state { padding: 42px 20px; }
+.react-collections .rc-state h2 { font-size: 1.125rem; font-weight: 650; }
+.react-collections .rc-state > p, .react-collections .rc-load-more > p { max-width: 42ch; color: var(--ds-text-secondary); font-size: .875rem; }
+.react-collections .rc-state-icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: var(--ds-accent-subtle); color: var(--ds-accent); }
+.react-collections .rc-state-icon svg { width: 23px; height: 23px; }
+.react-collections .rc-load-more { padding: 8px; }
+.react-collections .rc-skeleton-card { display: block; min-height: 196px; border: 1px solid var(--ds-border); border-radius: 20px; background: linear-gradient(150deg, var(--ds-bg-2), var(--ds-surface)); }
+.react-collections .rc-skeleton--detail .rc-skeleton-card { min-height: 320px; }

@@ -1,0 +1,269 @@
+.react-preferences {
+    width: 100%;
+    max-width: 900px;
+    min-width: 0;
+    margin-inline: auto;
+    padding-block-end: 60px;
+    color: var(--ds-text-primary);
+}
+
+.react-preferences__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 28px clamp(16px, 3vw, 32px) 24px;
+    border-block-end: 1px solid var(--ds-border);
+}
+
+.react-preferences__header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.react-preferences__header h1 {
+    margin: 1px 0 4px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+.react-preferences__header p,
+.react-preferences__choices > p,
+.react-preferences__select-row > p {
+    margin: 0;
+    color: var(--ds-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.react-preferences__back {
+    display: inline-grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.react-preferences__back svg,
+.react-preferences__link svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+.react-preferences__body {
+    display: grid;
+    gap: 12px;
+    padding: 24px clamp(16px, 3vw, 32px);
+}
+
+.react-preferences__stack {
+    display: grid;
+    gap: 20px;
+}
+
+.react-preferences__panel {
+    min-width: 0;
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 16px;
+}
+
+.react-preferences__panel > :not(:first-child) {
+    border-block-start: 1px solid var(--ds-border);
+}
+
+.react-preferences__group h2,
+.react-preferences__choices legend {
+    margin: 0 0 8px;
+    color: var(--ds-text-primary);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.react-preferences__state {
+    display: grid;
+    min-height: 150px;
+    justify-items: center;
+    align-content: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--ds-text-secondary);
+    text-align: center;
+    font-size: 14px;
+}
+
+.react-preferences__state p,
+.react-preferences__error {
+    margin: 0;
+    color: var(--ds-danger);
+    font-size: 14px;
+}
+
+.react-preferences__button,
+.react-preferences__subscription > button {
+    min-height: 44px;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+}
+
+.react-preferences__primary {
+    min-height: 44px;
+    color: var(--ds-bg-0);
+    background: var(--ds-text-primary);
+}
+
+.react-preferences__select-row {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+    padding: 12px 16px;
+}
+
+.react-preferences__select {
+    width: min(100%, 18rem);
+}
+
+.react-preferences__select [data-slot="select-label"] {
+    color: var(--ds-text-primary);
+}
+
+.react-preferences__range {
+    padding: 14px 16px 16px;
+}
+
+.react-preferences__range input {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--ds-accent-solid);
+    cursor: pointer;
+}
+
+.react-preferences__range .react-preferences__range-labels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    color: var(--ds-text-secondary);
+    font-size: 13px;
+}
+
+.react-preferences__range-labels :last-child { text-align: end; }
+.react-preferences__range-labels [data-selected="true"] { color: var(--ds-text-primary); font-weight: 650; }
+
+.react-preferences__choices {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.react-preferences__choices > p { margin-block-end: 12px; }
+
+.react-preferences__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 8px;
+}
+
+.react-preferences__option {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+    border: 1px solid var(--ds-border);
+    border-radius: 12px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.react-preferences__option input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ds-accent-solid);
+}
+
+.react-preferences__option span { overflow-wrap: anywhere; }
+.react-preferences__option:has(:checked) { background: var(--ds-accent-subtle); border-color: var(--ds-accent); }
+.react-preferences__option:has(:disabled) { cursor: not-allowed; }
+.react-preferences__actions { display: flex; justify-content: flex-end; }
+
+.react-preferences__link {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 16px;
+    text-align: start;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.react-preferences__link-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: var(--ds-accent);
+    background: var(--ds-accent-subtle);
+    border-radius: 11px;
+}
+
+.react-preferences__link-copy {
+    display: grid;
+    gap: 3px;
+}
+
+.react-preferences__link-copy strong,
+.react-preferences__switch label > span:first-child {
+    color: var(--ds-text-primary);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.react-preferences__link-copy small,
+.react-preferences__switch label > span:last-child,
+.react-preferences__link > svg {
+    color: var(--ds-text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.react-preferences__back:hover,
+.react-preferences__link:hover { background: var(--ds-bg-2); }
+.react-preferences__switch { padding: 10px 16px; }
+
+.react-preferences__switch > div {
+    display: flex;
+    min-height: 44px;
+    justify-content: space-between;
+}
+
+.react-preferences__switch label { min-width: 0; overflow-wrap: anywhere; }
+
+.react-preferences :is(button, input):focus-visible {
+    outline: 2px solid var(--ds-focus-ring);
+    outline-offset: 2px;
+}
+
+.react-preferences :is(button, input):disabled { cursor: not-allowed; }
+
+@media (max-width: 600px) {
+    .react-preferences__header { padding-block: 20px; }
+    .react-preferences__body { padding-block-start: 16px; }
+}

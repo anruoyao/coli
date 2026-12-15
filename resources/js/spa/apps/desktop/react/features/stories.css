@@ -1,0 +1,553 @@
+.react-stories-host {
+    display: block;
+    min-width: 0;
+    min-height: 100dvh;
+}
+
+.react-stories-stage {
+    position: relative;
+    display: grid;
+    min-height: calc(100dvh - var(--header-offset, 0px));
+    place-items: center;
+    padding: 72px clamp(12px, 4vw, 44px) 48px;
+    overflow: auto;
+    color: #1b1d20;
+    background:
+        radial-gradient(circle at 50% 0%, #ffffff 0, #f4f5f6 42%, #e9ebed 100%);
+}
+
+.react-stories-stage__chrome {
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto;
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px clamp(14px, 3vw, 34px);
+    color: #22252a;
+    background: rgb(255 255 255 / 82%);
+    border-bottom: 1px solid rgb(25 28 32 / 10%);
+    backdrop-filter: blur(18px) saturate(135%);
+}
+
+.react-stories-stage__chrome > span {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-stories-stage__chrome small {
+    color: #6f747b;
+    font-weight: 500;
+}
+
+.react-stories-stage__chrome > button,
+.react-story-card__controls > button,
+.react-story-reply-row > button,
+.react-story-reply-row form button,
+.react-story-footer-action,
+.react-story-caption,
+.react-story-modal header button,
+.react-story-share-options > button {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.react-stories-stage__chrome > button {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+}
+
+.react-stories-stage__chrome > button:hover {
+    background: #eef0f2;
+}
+
+.react-stories-strip {
+    position: fixed;
+    z-index: 3;
+    top: 66px;
+    left: 50%;
+    display: flex;
+    max-width: calc(100vw - 24px);
+    gap: 8px;
+    padding: 5px;
+    overflow-x: auto;
+    transform: translateX(-50%);
+    background: rgb(255 255 255 / 78%);
+    border: 1px solid rgb(25 28 32 / 10%);
+    border-radius: 999px;
+    box-shadow: 0 10px 26px rgb(25 28 32 / 8%);
+    backdrop-filter: blur(18px) saturate(135%);
+}
+
+.react-stories-strip button {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 10px 3px 4px;
+    color: #6f747b;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.react-stories-strip button:hover,
+.react-stories-strip button.is-active {
+    color: #1b1d20;
+    background: #eceef0;
+}
+
+.react-stories-strip img,
+.react-story-author img,
+.react-story-views img {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    background: #e3e5e7;
+    border-radius: 50%;
+}
+
+.react-stories-strip span {
+    max-width: 140px;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+}
+
+.react-story-card {
+    position: relative;
+    display: grid;
+    width: min(100%, 430px);
+    min-height: min(76dvh, 760px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    color: #f8f9fa;
+    background: #30353a;
+    border: 1px solid rgb(255 255 255 / 80%);
+    border-radius: 28px;
+    box-shadow: 0 28px 80px rgb(27 30 34 / 22%);
+}
+
+.react-story-progress {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    display: flex;
+    gap: 4px;
+}
+
+.react-story-progress > span {
+    display: block;
+    height: 3px;
+    flex: 1 1 0;
+    overflow: hidden;
+    background: rgb(255 255 255 / 34%);
+    border-radius: 999px;
+}
+
+.react-story-progress > span > i {
+    display: block;
+    width: var(--story-progress, 0%);
+    height: 100%;
+    background: #fff;
+    border-radius: inherit;
+    transition: width 90ms linear;
+}
+
+.react-story-card__header,
+.react-story-card__footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 16px 12px;
+    background: linear-gradient(180deg, rgb(12 14 16 / 72%), transparent);
+}
+
+.react-story-card__footer {
+    display: block;
+    padding: 14px 16px 16px;
+    background: linear-gradient(0deg, rgb(12 14 16 / 78%), transparent);
+}
+
+.react-story-author {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+}
+
+.react-story-author > span {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.react-story-author strong,
+.react-story-author small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-story-author strong {
+    font-size: 13px;
+}
+
+.react-story-author small {
+    color: rgb(255 255 255 / 72%);
+    font-size: 11px;
+}
+
+.react-story-card__controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.react-story-card__controls > button {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    color: #fff;
+    border-radius: 50%;
+}
+
+.react-story-card__controls > button:hover {
+    background: rgb(255 255 255 / 16%);
+}
+
+.react-story-card__controls [data-glass-host] {
+    color: #fff;
+}
+
+.react-story-media {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background: #25292d;
+}
+
+.react-story-media > :is(video, img):not(.react-story-media__preview) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    object-fit: cover;
+}
+
+.react-story-media__preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(12px);
+    transform: scale(1.04);
+}
+
+.react-story-media-loader {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: rgb(255 255 255 / 75%);
+    background: rgb(20 22 24 / 28%);
+}
+
+.react-story-media-button {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: #fff;
+    background: rgb(0 0 0 / 24%);
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 28px;
+    transform: translateY(-50%);
+}
+
+.react-story-media-button:hover:not(:disabled) {
+    background: rgb(0 0 0 / 44%);
+}
+
+.react-story-media-button:disabled {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.react-story-media-button--previous { left: 12px; }
+.react-story-media-button--next { right: 12px; }
+
+.react-story-caption {
+    display: block;
+    max-width: 100%;
+    margin-bottom: 10px;
+    padding: 0;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.react-story-caption:hover {
+    text-decoration: underline;
+}
+
+.react-story-reply-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.react-story-reply-trigger,
+.react-story-reply-row form {
+    min-width: 0;
+    flex: 1;
+}
+
+.react-story-reply-trigger {
+    min-height: 40px;
+    padding: 0 14px;
+    color: rgb(255 255 255 / 78%);
+    text-align: left;
+    border: 1px solid rgb(255 255 255 / 42%);
+    border-radius: 999px;
+}
+
+.react-story-reply-trigger:hover {
+    color: #fff;
+    background: rgb(255 255 255 / 12%);
+}
+
+.react-story-reply-row form {
+    display: flex;
+    gap: 6px;
+}
+
+.react-story-reply-row form input {
+    min-width: 0;
+    flex: 1;
+    height: 40px;
+    padding: 0 12px;
+    color: #fff;
+    background: rgb(255 255 255 / 12%);
+    border: 1px solid rgb(255 255 255 / 38%);
+    border-radius: 999px;
+    outline: none;
+}
+
+.react-story-reply-row form button {
+    min-height: 40px;
+    padding-inline: 9px;
+    color: #fff;
+    border-radius: 999px;
+}
+
+.react-story-reply-row form button:hover:not(:disabled) {
+    background: rgb(255 255 255 / 14%);
+}
+
+.react-story-error {
+    margin: 8px 0 0;
+    color: #ffd6d6;
+    font-size: 12px;
+}
+
+.react-story-footer-action {
+    min-height: 38px;
+    padding: 0;
+    color: rgb(255 255 255 / 82%);
+}
+
+.react-story-modal-backdrop {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(20 22 25 / 35%);
+    backdrop-filter: blur(8px);
+    animation: react-story-fade 180ms ease both;
+}
+
+.react-story-modal {
+    width: min(100%, 510px);
+    max-height: min(80dvh, 680px);
+    overflow: auto;
+    color: #1b1d20;
+    background: #fff;
+    border: 1px solid rgb(25 28 32 / 12%);
+    border-radius: 22px;
+    box-shadow: 0 24px 70px rgb(25 28 32 / 22%);
+    animation: react-story-rise 260ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.react-story-modal header {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #e7e9eb;
+}
+
+.react-story-modal header h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.react-story-modal header button {
+    width: 36px;
+    height: 36px;
+    color: #686e75;
+    border-radius: 50%;
+    font-size: 24px;
+}
+
+.react-story-modal header button:hover {
+    background: #f0f1f2;
+}
+
+.react-story-modal-copy {
+    margin: 0;
+    padding: 18px;
+    color: #454a50;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.react-story-share-options {
+    display: grid;
+    padding: 8px 0;
+}
+
+.react-story-share-options > a,
+.react-story-share-options > button {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    color: #262a2e;
+    text-decoration: none;
+    text-align: left;
+}
+
+.react-story-share-options > a:hover,
+.react-story-share-options > button:hover {
+    background: #f0f1f2;
+}
+
+.react-story-share-options > a > span:last-child {
+    margin-left: auto;
+    color: #8b9095;
+    font-size: 20px;
+}
+
+.react-story-views {
+    display: grid;
+    max-height: 54dvh;
+    overflow-y: auto;
+}
+
+.react-story-views > div {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #eceef0;
+}
+
+.react-story-views > div > small {
+    margin-left: auto;
+    color: #858a90;
+    font-size: 11px;
+}
+
+.react-story-views > p {
+    margin: 0;
+    padding: 32px 16px;
+    color: #70767d;
+    text-align: center;
+}
+
+.react-stories-state {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 28px;
+    color: #5e646b;
+    background: #fff;
+    border: 1px solid #e1e3e5;
+    border-radius: 20px;
+    box-shadow: 0 18px 50px rgb(27 30 34 / 10%);
+}
+
+.react-stories-state p {
+    margin: 0;
+}
+
+@keyframes react-story-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes react-story-rise {
+    from { opacity: 0; transform: translateY(12px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 639px) {
+    .react-stories-stage {
+        min-height: 100dvh;
+        padding: 66px 0 0;
+    }
+
+    .react-story-card {
+        width: 100%;
+        min-height: calc(100dvh - 66px);
+        border: 0;
+        border-radius: 0;
+    }
+
+    .react-stories-strip {
+        top: 58px;
+        border-radius: 0 0 18px 18px;
+    }
+
+    .react-story-media > :is(video, img):not(.react-story-media__preview) {
+        min-height: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .react-story-progress > span > i,
+    .react-story-modal-backdrop,
+    .react-story-modal {
+        transition: none !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

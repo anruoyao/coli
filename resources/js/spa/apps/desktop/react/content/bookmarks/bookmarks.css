@@ -1,0 +1,143 @@
+.react-bookmarks-page {
+    display: grid;
+    gap: 18px;
+    padding: 24px var(--profile-inset) 54px;
+}
+
+.react-bookmarks-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.react-bookmarks-back {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+
+.react-bookmarks-heading__icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    flex: none;
+    place-items: center;
+    border-radius: 18px;
+    background: var(--ds-accent-subtle);
+    color: var(--ds-accent);
+}
+
+.react-bookmarks-heading__icon .react-bookmarks-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.react-bookmarks-eyebrow {
+    color: var(--ds-accent);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.react-bookmarks-heading h1 {
+    margin: 3px 0 0;
+    color: var(--ds-text-primary);
+    font-size: clamp(1.55rem, 4vw, 2.15rem);
+    font-weight: 750;
+    letter-spacing: -.04em;
+    line-height: 1.1;
+}
+
+.react-bookmarks-heading p {
+    margin: 5px 0 0;
+    color: var(--ds-text-secondary);
+    font-size: .9rem;
+}
+
+.react-bookmarks-list {
+    display: grid;
+    gap: 12px;
+}
+
+.react-bookmarks-state {
+    display: grid;
+    min-height: 260px;
+    place-items: center;
+    align-content: center;
+    gap: 14px;
+    padding: 36px 20px;
+    border: 1px solid var(--ds-border);
+    border-radius: 20px;
+    background: var(--ds-surface);
+    color: var(--ds-text-secondary);
+    text-align: center;
+}
+
+.react-bookmarks-state p {
+    max-width: 36ch;
+    margin: 0;
+}
+
+.react-bookmarks-state__icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ds-accent-subtle);
+    color: var(--ds-accent);
+}
+
+.react-bookmarks-state__icon .react-bookmarks-icon {
+    width: 25px;
+    height: 25px;
+}
+
+.react-bookmarks-icon {
+    width: 19px;
+    height: 19px;
+}
+
+.react-bookmarks-skeleton {
+    display: block;
+    height: 310px;
+    border: 1px solid var(--ds-border);
+    border-radius: 20px;
+    background: linear-gradient(105deg, var(--ds-bg-2), var(--ds-surface-hover, var(--ds-bg-2)), var(--ds-bg-2));
+    background-size: 220% 100%;
+    animation: react-bookmarks-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes react-bookmarks-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+@media (max-width: 640px) {
+    .react-bookmarks-page {
+        padding-inline: 16px;
+    }
+
+    .react-bookmarks-heading__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 15px;
+    }
+
+    .react-bookmarks-heading p {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .react-bookmarks-skeleton {
+        animation: none;
+    }
+}

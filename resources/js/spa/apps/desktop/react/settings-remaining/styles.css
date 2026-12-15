@@ -1,0 +1,99 @@
+.react-settings-remaining-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, 258px) minmax(0, 1fr);
+    min-height: calc(100dvh - var(--header-offset, 0px));
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-0);
+}
+
+.react-settings-remaining-nav {
+    position: sticky;
+    top: var(--header-offset, 0px);
+    align-self: start;
+    max-height: calc(100dvh - var(--header-offset, 0px));
+    padding: 22px 12px;
+    overflow-y: auto;
+    border-right: 1px solid var(--ds-border);
+    background: var(--ds-bg-0);
+}
+
+.react-settings-remaining-nav > h2 {
+    margin: 0 9px 14px;
+    color: var(--ds-text-primary);
+    font-size: 15px;
+    font-weight: 680;
+}
+
+.react-settings-remaining-nav nav {
+    display: grid;
+    gap: 12px;
+}
+
+.react-settings-remaining-nav__group {
+    display: grid;
+    gap: 2px;
+}
+
+.react-settings-remaining-nav__group h3 {
+    margin: 0;
+    padding: 8px 9px 4px;
+    color: var(--ds-text-muted);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.react-settings-remaining-nav__item {
+    display: block;
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    color: var(--ds-text-secondary);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    font: 500 13px/1.4 var(--ds-font-sans, system-ui, sans-serif);
+    cursor: pointer;
+}
+
+.react-settings-remaining-nav__item:hover {
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-1);
+}
+
+.react-settings-remaining-nav__item.is-active {
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-2);
+    font-weight: 650;
+}
+
+.react-settings-remaining-content {
+    min-width: 0;
+}
+
+@media (max-width: 760px) {
+    .react-settings-remaining-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .react-settings-remaining-nav {
+        position: static;
+        max-height: min(34dvh, 280px);
+        padding: 12px 14px;
+        border-right: 0;
+        border-bottom: 1px solid var(--ds-border);
+    }
+
+    .react-settings-remaining-nav > h2 {
+        margin: 0 4px 7px;
+    }
+
+    .react-settings-remaining-nav nav {
+        gap: 7px;
+    }
+
+    .react-settings-remaining-nav__group h3 {
+        padding: 5px 4px 2px;
+    }
+}

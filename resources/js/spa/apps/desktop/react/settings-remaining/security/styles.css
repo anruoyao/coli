@@ -1,0 +1,385 @@
+.react-security {
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 48px;
+  color: var(--ds-text-primary);
+  font-family: var(--ds-font-sans);
+}
+
+.react-security__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 28px 32px 24px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.react-security__header h1 {
+  margin: 0;
+  font-size: clamp(23px, 2.6vw, 30px);
+  line-height: 1.25;
+  font-weight: 680;
+  letter-spacing: -.035em;
+}
+
+.react-security__header p,
+.react-security__description {
+  margin: 10px 0 0;
+  color: var(--ds-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.react-security__stack,
+.react-security__form {
+  display: grid;
+  min-width: 0;
+  gap: 28px;
+  padding: 28px 32px;
+}
+
+.react-security__form {
+  gap: 24px;
+}
+
+.react-security__form > .react-security__description {
+  margin: 0;
+}
+
+.react-security__group {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.react-security__group h2 {
+  margin: 0;
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.react-security__panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ds-border);
+  border-radius: 18px;
+  background: var(--ds-bg-1);
+}
+
+.react-security__row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: start;
+}
+
+.react-security__panel > :not(:last-child) {
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.react-security__link {
+  cursor: pointer;
+}
+
+.react-security__link:first-child {
+  border-start-start-radius: 18px;
+  border-start-end-radius: 18px;
+}
+
+.react-security__link:last-child {
+  border-end-start-radius: 18px;
+  border-end-end-radius: 18px;
+}
+
+.react-security__link:hover {
+  background: var(--ds-bg-2);
+}
+
+.react-security__link:focus-visible,
+.react-security__reveal:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: -3px;
+}
+
+.react-security__glyph {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  color: var(--ds-accent);
+  background: var(--ds-bg-2);
+  border-radius: 50%;
+}
+
+.react-security__glyph svg,
+.react-security__chevron svg,
+.react-security__reveal svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.react-security__row-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+}
+
+.react-security__row-text strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.react-security__row-text small {
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.react-security__chevron {
+  flex-shrink: 0;
+  color: var(--ds-text-muted);
+}
+
+.react-security__toggle {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--ds-border);
+  border-radius: 14px;
+  background: var(--ds-bg-1);
+}
+
+.react-security__panel > .react-security__toggle {
+  border: 0;
+  border-radius: 0 0 18px 18px;
+}
+
+.react-security__toggle > div {
+  width: 100%;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.react-security__toggle label {
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+}
+
+.react-security__toggle label > span:first-child {
+  color: var(--ds-text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.react-security__toggle label > span + span {
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.react-security__field {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.react-security__field > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.react-security__input {
+  width: 100%;
+  color: var(--ds-text-primary);
+  background: var(--ds-bg-1);
+  border: 1px solid var(--ds-border);
+}
+
+.react-security__input:focus-within {
+  border-color: var(--ds-accent);
+  outline: 1px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.react-security__input.is-invalid {
+  border-color: var(--ds-danger);
+}
+
+.react-security__reveal {
+  display: grid;
+  min-width: 32px;
+  min-height: 32px;
+  place-items: center;
+  padding: 4px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.react-security__field-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ds-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.react-security__field-note small {
+  flex-shrink: 0;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.react-security__error {
+  margin: 0;
+  color: var(--ds-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.react-security__countdown {
+  margin: -12px 0 0;
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.react-security__countdown.is-expired {
+  color: var(--ds-danger);
+}
+
+.react-security__input input.react-security__code {
+  font-family: var(--ds-font-mono);
+  font-size: 22px;
+  letter-spacing: .4em;
+}
+
+.react-security__actions {
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ds-border);
+}
+
+.react-security__inline-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.react-security__button {
+  color: var(--ds-text-primary);
+  background: var(--ds-bg-2);
+}
+
+.react-security__primary {
+  min-width: 140px;
+  color: var(--ds-bg-0);
+  background: var(--ds-text-primary);
+}
+
+.react-security__terminate {
+  max-width: 100%;
+  justify-self: start;
+  color: var(--ds-danger);
+}
+
+.react-security__state {
+  display: grid;
+  min-height: 260px;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px;
+  color: var(--ds-text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.react-security__state p {
+  margin: 0;
+}
+
+.react-security__sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.react-security__session {
+  align-items: flex-start;
+}
+
+.react-security__ip {
+  font-family: var(--ds-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.react-security__session-status {
+  max-width: 28%;
+  flex-shrink: 0;
+  color: var(--ds-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: end;
+}
+
+.react-security__session-status.is-online {
+  color: var(--ds-accent);
+}
+
+@media (max-width: 640px) {
+  .react-security__header,
+  .react-security__stack,
+  .react-security__form {
+    padding: 22px 16px;
+  }
+
+  .react-security__header {
+    gap: 12px;
+  }
+
+  .react-security__row,
+  .react-security__toggle {
+    padding: 16px;
+  }
+
+  .react-security__row {
+    gap: 12px;
+  }
+
+  .react-security__session {
+    flex-wrap: wrap;
+  }
+
+  .react-security__session .react-security__row-text {
+    flex-basis: calc(100% - 52px);
+  }
+
+  .react-security__session-status {
+    max-width: 100%;
+    margin-inline-start: 52px;
+    text-align: start;
+  }
+}

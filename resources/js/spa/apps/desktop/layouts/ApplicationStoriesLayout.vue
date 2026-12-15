@@ -9,9 +9,11 @@
 
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
 
+
     export default defineComponent({
         components: {
-            ToastNotification: ToastNotification
+            ToastNotification: ToastNotification,
+
         }
     });
 </script>

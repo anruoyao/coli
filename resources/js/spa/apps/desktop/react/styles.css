@@ -1,4 +1,136 @@
 .react-desktop-host { display: contents; }
+.react-global-bar-host { display: block; }
+
+.react-global-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 680px) minmax(120px, auto);
+    min-height: 76px;
+    align-items: center;
+    gap: 24px;
+    padding: 12px 28px;
+    color: var(--ds-text-primary);
+    background: rgb(255 255 255 / 88%);
+    border-bottom: 1px solid var(--ds-border);
+    backdrop-filter: blur(18px) saturate(135%);
+}
+
+.react-global-bar__title {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+
+.react-global-bar__title h1 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font: 650 20px/1.2 var(--ds-font-sans);
+    letter-spacing: -.025em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-global-bar__scroll-top {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    color: var(--ds-text-secondary);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.react-global-bar__scroll-top:hover {
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-2);
+}
+
+.react-global-bar__search {
+    min-width: 0;
+}
+
+.react-global-bar__search [data-glass-host] {
+    width: 100%;
+}
+
+.react-global-bar__search input {
+    outline: none !important;
+}
+
+.react-global-bar__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.react-global-bar__notification {
+    position: relative;
+}
+
+.react-global-bar__notification [data-glass-host] {
+    min-width: 48px;
+}
+
+.react-global-bar__notification > .react-global-bar__count {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+}
+
+.react-global-bar__count {
+    display: inline-flex;
+    min-width: 20px;
+    min-height: 20px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    color: #fff;
+    background: var(--ds-text-primary);
+    border: 2px solid #fff;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1;
+}
+
+.react-global-bar__icon {
+    display: block;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+}
+
+.react-global-bar__avatar {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    overflow: hidden;
+    color: var(--ds-text-primary);
+    background: var(--ds-bg-2);
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.react-global-bar__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-global-bar__avatar span {
+    font-size: 14px;
+    font-weight: 700;
+}
 
 #colibriplus-desktop-app:has(.react-desktop-host) {
     --react-desktop-nav-width: 275px;

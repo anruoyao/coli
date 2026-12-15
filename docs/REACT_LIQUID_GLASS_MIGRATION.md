@@ -20,6 +20,28 @@
 
 当前工作区已接入 React 桌面 shell、搜索、通知和商城列表；商城样式已补齐，并已完成一轮本地浏览器夹具验证。构建、模拟接口的浏览器验证和真实登录态/后端验收是不同的状态，详见下方验证矩阵。
 
+## 2026-12-15 最新阶段状态
+
+桌面 Vue Router 的业务页面 component 已全部切换为 React host。Vue 仍保留根 bootstrap、Pinia、认证状态、权限守卫、i18n、API client、全局事件桥和业务弹窗基础设施。当前路由没有继续指向旧桌面业务页面。
+
+已切换到 React host 的桌面页面包括：
+
+- 首页 feed、故事、钱包、收藏、探索、标签、合集、出版物和个人主页子路由；
+- 搜索、通知、商城列表/详情/收藏、职位列表/详情/收藏、委托市场；
+- Messenger 收件箱、归档、聊天和群组页面；
+- 账号设置及其余设置子路由；
+- Creator analytics/calendar/earnings、events/contests、live、about-author 和错误页。
+
+本阶段新增的运行修复包括：
+
+- Stories 播放器按 frame identity 保留 controller 和剩余时长，暂停、回复弹层和媒体加载不会重新创建计时器；
+- Stories 播放进度通过逐帧回调同步到进度条，删除、查看次数、分享、回复和失败状态均有反馈；
+- 钱包转账成功后同时刷新余额与交易列表，收款人查询使用 debounce 和请求序列号，防止旧请求覆盖新结果；
+- 钱包继续使用浅色普通内容材质；
+- MAIN 顶部搜索、通知、头像和回到顶部入口已由 React host 承载。
+
+本阶段本地 `npm run build:vite:app` 已通过，`node --test tests/Frontend/*.test.mjs` 已通过 15 项。完整 `npm run build`、真实测试站登录态和本阶段全路由浏览器验收仍待完成。
+
 ## 重要工作区状态
 
 - 仓库：`/home/zyb/code/coli`
@@ -302,6 +324,8 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 
 ## 继续工作时的操作顺序
 
+上一节“尚未迁移完成”表格记录的是 2026-12-14 的阶段快照。2026-12-15 的最新路由状态以“最新阶段状态”和进度记录为准。剩余工作集中在构建、浏览器、真实 API、真实登录态和测试站验收，不应再按旧表格把已切换的路由重新退回 Vue。
+
 1. 先阅读本文件。
 2. 检查 `git status --short`，保留所有已有未跟踪文件。
 3. 商城列表样式后，下一页优先核对 `resources/js/spa/apps/desktop/views/jobs/` 和 `resources/js/spa/apps/desktop/store/jobs/jobs.store.js`。继续按迁移顺序阅读目标页面行为和响应字段：
@@ -328,3 +352,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-14 | 提交并推送 `173717e`，测试站 fast-forward 部署并完成完整构建、Blade view cache、PHP 8.3 FPM reload 和 HTTPS smoke；磁盘保持 1.5G 可用，正式环境未操作。 |
 | 2026-12-14 | 修正 React 侧栏在各主布局页面的宽度/边距，侧栏更多改为由官方按钮组玻璃锚定的 GlassMenu；修复个人页更多菜单被旧全局实底规则压成空白；发帖器恢复媒体工具图标行，合集列表改为不透底且带轻量动画的普通选择控件。Vite 构建通过；本轮没有 Playwright 浏览器环境，真实交互待测试站验收。 |
 | 2026-12-14 | 接入根级 React 桌面导航、MAIN React 右栏、职位/委托/账号设置页面及 ActionMenu 修复；明确列出仍由 Vue fallback 承载的桌面和移动页面。完整本地构建与差异空白检查通过；提交 `79a5f5b` 已推送并部署测试站，尚未做真实浏览器验收。 |
+| 2026-12-15 | 将桌面 Router 的业务 component 全部切换到 React host，补齐首页、内容页、Messenger、Stories、Wallet、Settings remaining、Utility 和错误页入口。新增 React MAIN 顶栏，修复 Stories 播放器状态与钱包请求竞态。`npm run build:vite:app` 通过（1322 modules），前端测试 15 项通过。完整 `npm run build`、测试站登录态和本阶段全路由浏览器验收尚未完成。 |

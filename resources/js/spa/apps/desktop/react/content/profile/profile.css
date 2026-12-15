@@ -1,0 +1,1652 @@
+.react-profile-host,
+.react-bookmarks-host {
+    display: block;
+    min-width: 0;
+}
+
+.react-profile-page,
+.react-bookmarks-page {
+    --profile-inset: clamp(16px, 3.8vw, 36px);
+    min-width: 0;
+    color: var(--ds-text-primary);
+}
+
+.react-profile-page button,
+.react-profile-page a,
+.react-bookmarks-page button,
+.react-bookmarks-page a {
+    font: inherit;
+}
+
+.react-profile-page :is(button, a, input, textarea, select, summary):focus-visible,
+.react-bookmarks-page :is(button, a, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--ds-focus-ring, var(--ds-accent));
+    outline-offset: 3px;
+}
+
+.react-profile-page button,
+.react-bookmarks-page button {
+    border: 0;
+    cursor: pointer;
+}
+
+.react-profile-page button:disabled,
+.react-bookmarks-page button:disabled {
+    cursor: wait;
+}
+
+.react-profile-page img,
+.react-bookmarks-page img {
+    display: block;
+    max-width: 100%;
+}
+
+.react-profile-icon {
+    width: 19px;
+    height: 19px;
+    flex: none;
+}
+
+.react-profile-header {
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 0 0 24px 24px;
+    background: var(--ds-surface);
+}
+
+.react-profile-cover {
+    position: relative;
+    aspect-ratio: 5 / 2;
+    min-height: 175px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--ds-accent) 45%, transparent), transparent 34%),
+        linear-gradient(125deg, var(--ds-bg-2), var(--ds-accent-subtle, var(--ds-bg-2)));
+}
+
+.react-profile-cover > button:first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: transparent;
+}
+
+.react-profile-cover > button:first-child img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-back {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 24%);
+    border-radius: 50%;
+    background: rgb(8 9 15 / 64%);
+    color: white;
+    backdrop-filter: blur(18px);
+}
+
+.react-profile-header__content {
+    padding: 0 var(--profile-inset) 26px;
+}
+
+.react-profile-header__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.react-profile-avatar {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: clamp(92px, 13vw, 132px);
+    height: clamp(92px, 13vw, 132px);
+    margin-top: -48px;
+    place-items: center;
+    overflow: hidden;
+    border: 5px solid var(--ds-surface);
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-avatar::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+    content: "";
+    pointer-events: none;
+}
+
+.react-profile-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 16px;
+}
+
+.react-profile-actions > button {
+    min-width: 0;
+}
+
+.react-profile-actions__menu,
+.react-profile-post__menu {
+    position: relative;
+    z-index: 2;
+}
+.react-profile-actions__menu-group { width: 44px; height: 44px; justify-content: center; padding: 2px; }
+.react-profile-actions__menu-trigger { width: 40px; height: 40px; min-width: 40px; padding: 0; }
+.react-profile-actions__menu-trigger:focus-visible {
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ds-accent) 48%, transparent) !important;
+}
+.react-profile-actions__menu-mark {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--ds-text-primary);
+    pointer-events: none;
+}
+.react-profile-actions__menu-mark .react-profile-icon { width: 18px; height: 18px; }
+.react-profile-actions__glass-menu,
+.react-profile-post__glass-menu {
+    z-index: 80;
+    max-height: min(68vh, 560px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.react-profile-post__menu-group { min-width: 44px; }
+.react-profile-post__menu-trigger { width: 44px; height: 44px; min-width: 44px; padding: 0; }
+.react-profile-post__menu-trigger:focus-visible {
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ds-accent) 48%, transparent) !important;
+}
+.react-profile-post__menu-mark {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--ds-text-secondary);
+    pointer-events: none;
+}
+.react-profile-post__menu-mark .react-profile-icon { width: 18px; height: 18px; }
+
+.react-profile-actions__menu summary,
+.react-profile-post__menu summary {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    list-style: none;
+    border: 1px solid var(--ds-border);
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    cursor: pointer;
+}
+
+.react-profile-actions__menu summary::-webkit-details-marker,
+.react-profile-post__menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.react-profile-actions__menu-list,
+.react-profile-post__menu-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: grid;
+    width: max-content;
+    min-width: 210px;
+    max-width: min(300px, calc(100vw - 28px));
+    padding: 6px;
+    border: 1px solid var(--ds-border);
+    border-radius: 16px;
+    background: var(--ds-surface);
+    box-shadow: 0 18px 55px rgb(0 0 0 / 18%);
+}
+
+.react-profile-actions__menu-list button,
+.react-profile-post__menu-list button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-actions__menu-list button:hover,
+.react-profile-post__menu-list button:hover {
+    background: var(--ds-surface-hover, var(--ds-bg-2));
+}
+
+.react-profile-actions__menu-list button.is-destructive,
+.react-profile-post__menu-list button.is-destructive {
+    color: var(--ds-danger, #ba2d50);
+}
+
+.react-profile-follow,
+.react-profile-edit {
+    white-space: nowrap;
+}
+
+.react-profile-follow.is-following {
+    border-color: var(--ds-border-strong, var(--ds-border));
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+
+.react-profile-identity {
+    margin-top: 14px;
+}
+
+.react-profile-identity h1 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    color: var(--ds-text-primary);
+    font-size: clamp(1.7rem, 3.5vw, 2.35rem);
+    font-weight: 750;
+    letter-spacing: -.04em;
+    line-height: 1.08;
+}
+
+.react-profile-identity p {
+    margin: 5px 0 0;
+    color: var(--ds-text-secondary);
+    font-size: .95rem;
+}
+
+.react-profile-verified {
+    display: inline-grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ds-accent-solid);
+    color: var(--ds-on-accent);
+    font-size: .75rem;
+    letter-spacing: 0;
+}
+
+.react-profile-member {
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: var(--ds-accent-subtle);
+    color: var(--ds-accent);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.react-profile-bio {
+    max-width: 70ch;
+    margin-top: 18px;
+    color: var(--ds-text-primary);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+.react-profile-bio p {
+    margin: 0;
+}
+
+.react-profile-translate {
+    margin-top: 8px;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-accent);
+    font-size: .82rem;
+    font-weight: 650;
+}
+
+.react-profile-website {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: var(--ds-accent);
+    font-size: .9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.react-profile-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 18px;
+    color: var(--ds-text-secondary);
+    font-size: .86rem;
+}
+
+.react-profile-overview span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.react-profile-overview b {
+    color: var(--ds-accent);
+}
+
+.react-profile-overview .react-profile-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.react-profile-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 22px;
+    margin-top: 22px;
+}
+
+.react-profile-metrics :is(button, span) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-text-secondary);
+    font-size: .86rem;
+    text-align: left;
+}
+
+.react-profile-metrics button:hover {
+    color: var(--ds-accent);
+}
+
+.react-profile-metrics b {
+    color: var(--ds-text-primary);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.react-profile-reviews {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ds-border);
+}
+
+.react-profile-reviews > div,
+.react-profile-reviews article > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.react-profile-reviews > div > span:last-child {
+    color: var(--ds-text-secondary);
+    font-size: .85rem;
+}
+
+.react-profile-stars {
+    color: #d8951e;
+    letter-spacing: .08em;
+}
+
+.react-profile-reviews article {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ds-border);
+}
+
+.react-profile-reviews article p {
+    margin: 5px 0 0;
+    color: var(--ds-text-secondary);
+    white-space: pre-line;
+}
+
+.react-profile-tabs {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    padding: 14px var(--profile-inset);
+    border-bottom: 1px solid var(--ds-border);
+    background: var(--ds-bg-0);
+    overflow-x: auto;
+}
+
+.react-profile-tabs > * {
+    max-width: 100%;
+}
+
+.react-profile-panel {
+    min-width: 0;
+    padding: 20px var(--profile-inset) 42px;
+}
+
+.react-profile-panel-loading {
+    display: grid;
+    min-height: 240px;
+    place-items: center;
+    color: var(--ds-text-secondary);
+}
+
+.react-profile-state {
+    display: grid;
+    min-height: 210px;
+    place-items: center;
+    align-content: center;
+    gap: 14px;
+    padding: 38px 20px;
+    border: 1px solid var(--ds-border);
+    border-radius: 18px;
+    background: var(--ds-surface);
+    color: var(--ds-text-secondary);
+    text-align: center;
+}
+
+.react-profile-state p {
+    max-width: 38ch;
+    margin: 0;
+}
+
+.react-profile-footer {
+    padding: 16px var(--profile-inset) 28px;
+    border-top: 1px solid var(--ds-border);
+    color: var(--ds-text-secondary);
+    font-size: .75rem;
+    letter-spacing: .04em;
+}
+
+.react-profile-post-list {
+    display: grid;
+    gap: 12px;
+}
+
+.react-profile-post {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--ds-border);
+    border-radius: 20px;
+    background: var(--ds-surface);
+}
+
+.react-profile-post__body {
+    min-width: 0;
+    padding: 18px 20px 14px;
+}
+
+.react-profile-post__author {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+    padding-right: 36px;
+}
+
+.react-profile-post__avatar {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-post__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-post__author-copy {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.react-profile-post__author-copy button {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-post__author-copy button strong,
+.react-profile-post__author-copy > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-profile-post__author-copy > span {
+    color: var(--ds-text-secondary);
+    font-size: .82rem;
+}
+
+.react-profile-post__verified {
+    color: var(--ds-accent);
+}
+
+.react-profile-post__ad {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-secondary);
+    font-size: .65rem;
+    text-transform: uppercase;
+}
+
+.react-profile-post__pin-label {
+    display: inline-grid;
+    margin-left: auto;
+    color: var(--ds-accent);
+}
+
+.react-profile-post__pin-label .react-profile-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.react-profile-post__menu-wrap {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+}
+
+.react-profile-post__menu summary {
+    width: 38px;
+    height: 38px;
+    border-color: transparent;
+    background: transparent;
+}
+
+.react-profile-post__menu-list {
+    top: calc(100% + 5px);
+}
+
+.react-profile-post__content {
+    margin: 16px 0;
+    color: var(--ds-text-primary);
+    font-size: .98rem;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+}
+
+.react-profile-post__content p {
+    margin: 0 0 8px;
+}
+
+.react-profile-post__content p:last-child {
+    margin-bottom: 0;
+}
+
+.react-profile-post__content a {
+    color: var(--ds-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.react-profile-post__translate {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-accent);
+    font-size: .8rem;
+    font-weight: 650;
+}
+
+.react-profile-post__translate .react-profile-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.react-profile-post__gallery {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin: 16px 0;
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-post__gallery.is-multi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.react-profile-post__image-button {
+    position: relative;
+    min-height: 100px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-post__image-button:first-child:last-child {
+    max-height: 620px;
+}
+
+.react-profile-post__image-button img {
+    width: 100%;
+    height: 100%;
+    max-height: 620px;
+    object-fit: cover;
+}
+
+.react-profile-post__gallery:not(.is-multi) .react-profile-post__image-button img {
+    object-fit: contain;
+}
+
+.react-profile-post__media {
+    margin: 16px 0;
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-post__media video {
+    display: block;
+    width: 100%;
+    max-height: 620px;
+}
+
+.react-profile-post__media--audio {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+}
+
+.react-profile-post__media audio {
+    width: 100%;
+}
+
+.react-profile-post__media-symbol {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ds-accent-subtle);
+    color: var(--ds-accent);
+    font-size: 1.3rem;
+}
+
+.react-profile-post__document,
+.react-profile-post__link-preview,
+.react-profile-post__quote,
+.react-profile-post__age-gate {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0;
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 14px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-post__document {
+    padding: 16px;
+}
+
+.react-profile-post__document .react-profile-icon {
+    margin-left: auto;
+}
+
+.react-profile-post__quote {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 14px;
+}
+
+.react-profile-post__quote span {
+    color: var(--ds-text-secondary);
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.react-profile-post__link-preview {
+    margin-inline: 0;
+}
+
+.react-profile-post__link-preview img {
+    width: 88px;
+    height: 88px;
+    flex: none;
+    object-fit: cover;
+}
+
+.react-profile-post__link-preview span {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px 12px 10px 0;
+}
+
+.react-profile-post__link-preview small {
+    color: var(--ds-text-secondary);
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.react-profile-post__age-gate {
+    position: relative;
+    min-height: 130px;
+    justify-content: center;
+    margin: 16px 0;
+    isolation: isolate;
+}
+
+.react-profile-post__age-gate img {
+    position: absolute;
+    inset: -18px;
+    z-index: -1;
+    width: calc(100% + 36px);
+    height: calc(100% + 36px);
+    object-fit: cover;
+    filter: blur(22px);
+}
+
+.react-profile-post__age-gate span {
+    padding: 10px 16px;
+    border-radius: 99px;
+    background: var(--ds-surface);
+    font-weight: 650;
+}
+
+.react-profile-post__badges,
+.react-profile-post__collections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.react-profile-post__badges span,
+.react-profile-post__collections button {
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--ds-accent) 32%, var(--ds-border));
+    border-radius: 999px;
+    background: var(--ds-accent-subtle);
+    color: var(--ds-accent);
+    font-size: .72rem;
+}
+
+.react-profile-post__collections button {
+    cursor: pointer;
+}
+
+.react-profile-post__info {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    color: var(--ds-text-secondary);
+    font-size: .82rem;
+}
+
+.react-profile-post__license {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.react-profile-post__license > span {
+    padding: 4px 8px;
+    border: 1px solid color-mix(in srgb, var(--ds-accent) 40%, var(--ds-border));
+    border-radius: 99px;
+    color: var(--ds-accent);
+}
+
+.react-profile-post__info details {
+    border: 1px solid var(--ds-border);
+    border-radius: 10px;
+    padding: 9px 11px;
+}
+
+.react-profile-post__info summary {
+    cursor: pointer;
+    color: var(--ds-text-primary);
+}
+
+.react-profile-post__info dl {
+    display: grid;
+    gap: 5px;
+    margin: 9px 0 0;
+}
+
+.react-profile-post__info dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.react-profile-post__info dd {
+    margin: 0;
+    color: var(--ds-text-primary);
+    text-align: right;
+}
+
+.react-profile-post__poll {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.react-profile-post__poll-choice {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px;
+    border: 1px solid var(--ds-border);
+    border-radius: 10px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    text-align: left;
+    cursor: pointer;
+}
+.react-profile-post__poll-choice:disabled { cursor: default; }
+.react-profile-post__poll-progress { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ds-accent) 12%, transparent); pointer-events: none; }
+.react-profile-post__poll-copy { position: relative; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; }
+.react-profile-post__poll-error { color: var(--ds-danger); font-size: .8rem; }
+
+.react-profile-post__poll > small {
+    color: var(--ds-text-secondary);
+}
+
+.react-profile-post__glass-menu {
+    z-index: 80;
+    max-height: min(68vh, 560px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.react-profile-post__ad-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 9px 14px;
+    border: 1px solid var(--ds-border);
+    border-radius: 99px;
+    color: var(--ds-accent);
+    font-size: .84rem;
+    font-weight: 650;
+}
+
+.react-profile-post__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    margin-top: 12px;
+}
+
+.react-profile-post__actions > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ds-text-secondary);
+}
+
+.react-profile-post__actions > button:hover {
+    background: var(--ds-bg-2);
+    color: var(--ds-accent);
+}
+
+.react-profile-post__actions > button[aria-pressed="true"] {
+    color: var(--ds-accent);
+}
+
+.react-profile-post__actions .react-profile-icon {
+    width: 19px;
+    height: 19px;
+}
+
+.react-profile-post__actions-spacer {
+    flex: 1;
+}
+
+.react-profile-post__views {
+    padding-inline: 6px;
+    color: var(--ds-text-tertiary, var(--ds-text-secondary));
+    font-size: .74rem;
+}
+
+.react-profile-post__share-popover {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+    padding-top: 6px;
+}
+
+.react-profile-post__share-popover button {
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    font-size: .78rem;
+}
+
+.react-profile-load-more {
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+}
+
+.react-profile-dialog__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgb(7 8 13 / 54%);
+    backdrop-filter: blur(8px);
+}
+
+.react-profile-dialog {
+    display: grid;
+    width: min(100%, 520px);
+    max-height: min(720px, calc(100dvh - 40px));
+    overflow: auto;
+    border: 1px solid var(--ds-border);
+    border-radius: 22px;
+    background: var(--ds-surface);
+    box-shadow: 0 25px 80px rgb(0 0 0 / 28%);
+}
+
+.react-profile-dialog > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.react-profile-dialog > header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    letter-spacing: -.02em;
+}
+
+.react-profile-dialog > header button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+
+.react-profile-dialog__loading {
+    display: grid;
+    min-height: 160px;
+    place-items: center;
+    color: var(--ds-text-secondary);
+}
+
+.react-profile-dialog__collection-list {
+    display: grid;
+    gap: 8px;
+    padding: 16px 20px 4px;
+}
+
+.react-profile-dialog__collection-list > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid var(--ds-border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-dialog__collection-list > button:hover {
+    border-color: var(--ds-accent);
+}
+
+.react-profile-dialog__collection-list > button > img,
+.react-profile-dialog__collection-list > button > .react-profile-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    object-fit: cover;
+    border-radius: 9px;
+    background: var(--ds-bg-2);
+    color: var(--ds-accent);
+}
+
+.react-profile-dialog__collection-list > button > span:nth-child(2) {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 3px;
+}
+
+.react-profile-dialog__collection-list small {
+    color: var(--ds-text-secondary);
+}
+
+.react-profile-spinner {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border: 2px solid var(--ds-border);
+    border-top-color: var(--ds-accent);
+    border-radius: 50%;
+    animation: react-profile-spin .7s linear infinite;
+}
+
+.react-profile-dialog__empty,
+.react-profile-dialog__error {
+    margin: 0;
+    padding: 25px 20px;
+    color: var(--ds-text-secondary);
+    text-align: center;
+}
+
+.react-profile-dialog__error {
+    color: var(--ds-danger, #ba2d50);
+}
+
+.react-profile-dialog__new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 20px 20px;
+    min-height: 44px;
+    border: 1px dashed var(--ds-accent);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ds-accent);
+    font-weight: 650;
+}
+
+.react-profile-dialog__create {
+    display: grid;
+    gap: 10px;
+    margin: 14px 20px 20px;
+    padding: 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: 12px;
+}
+
+.react-profile-dialog__create input {
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: 9px;
+    background: var(--ds-bg-0);
+    color: var(--ds-text-primary);
+}
+
+.react-profile-dialog__create > div {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.react-profile-dialog__create button {
+    min-height: 40px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+
+.react-profile-dialog__create button[type="submit"] {
+    background: var(--ds-accent-solid);
+    color: var(--ds-on-accent);
+}
+
+.react-profile-edit-dialog {
+    padding-bottom: 20px;
+}
+
+.react-profile-edit-dialog > .react-profile-edit-preview {
+    margin: 0 20px;
+}
+
+.react-profile-edit-preview {
+    position: relative;
+    min-height: 210px;
+}
+
+.react-profile-edit-cover {
+    position: relative;
+    height: 180px;
+    overflow: hidden;
+    border-radius: 0 0 16px 16px;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-edit-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-edit-cover button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 60%);
+    color: white;
+}
+
+.react-profile-edit-avatar {
+    position: absolute;
+    bottom: 0;
+    left: 20px;
+    display: grid;
+    width: 104px;
+    height: 104px;
+    place-items: center;
+    overflow: hidden;
+    border: 4px solid var(--ds-surface);
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-edit-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-edit-avatar button {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 46%);
+    color: white;
+    opacity: 0;
+    transition: opacity .16s ease;
+}
+
+.react-profile-edit-avatar:hover button,
+.react-profile-edit-avatar:focus-within button {
+    opacity: 1;
+}
+
+.react-profile-edit-help {
+    margin: 16px 20px;
+    color: var(--ds-text-secondary);
+    font-size: .84rem;
+    line-height: 1.5;
+}
+
+.react-profile-edit-dialog > .glass-button,
+.react-profile-edit-dialog > button:last-of-type {
+    margin: 0 20px;
+}
+
+.react-profile-upload-progress {
+    height: 5px;
+    margin: 0 20px 16px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-upload-progress span {
+    display: block;
+    height: 100%;
+    background: var(--ds-accent-solid);
+    transition: width .12s ease;
+}
+
+.react-profile-verified-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--ds-border);
+    color: var(--ds-text-secondary);
+    font-size: .85rem;
+}
+
+.react-profile-connections__list {
+    display: grid;
+    gap: 2px;
+    padding: 8px 20px 20px;
+}
+
+.react-profile-connections__list > .glass-button {
+    justify-self: center;
+}
+
+.react-profile-connection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.react-profile-connection__identity {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-connection__identity > :first-child {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--ds-bg-2);
+}
+
+.react-profile-connection__identity img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-connection__identity > span:last-child {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.react-profile-connection__identity small,
+.react-profile-connection__identity em {
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    font-size: .78rem;
+    font-style: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-profile-connection__follow {
+    min-height: 36px;
+    padding: 6px 11px;
+    border: 1px solid var(--ds-border);
+    border-radius: 99px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    font-size: .78rem;
+    font-weight: 650;
+}
+
+.react-profile-info {
+    display: grid;
+    gap: 18px;
+}
+
+.react-profile-info__section {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.react-profile-info__section h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+}
+
+.react-profile-info__section > div {
+    display: grid;
+    gap: 9px;
+}
+
+.react-profile-info__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.react-profile-info__item > .react-profile-icon {
+    margin-top: 2px;
+    color: var(--ds-accent);
+}
+
+.react-profile-info__item > span {
+    display: grid;
+    gap: 3px;
+}
+
+.react-profile-info__item small {
+    color: var(--ds-text-secondary);
+    font-size: .76rem;
+}
+
+.react-profile-info__item strong {
+    font-weight: 550;
+}
+
+.react-profile-social-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.react-profile-social-links a {
+    display: inline-flex;
+    min-width: 40px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 10px;
+    border: 1px solid var(--ds-border);
+    border-radius: 99px;
+    color: var(--ds-text-primary);
+}
+
+.react-profile-social-links img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+.react-profile-info__privacy {
+    margin: 0;
+    color: var(--ds-text-secondary);
+    font-size: .8rem;
+}
+
+.react-profile-info__last-seen {
+    color: var(--ds-accent);
+    font-size: .9rem;
+}
+
+.react-profile-collections {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+}
+
+.react-profile-collection-grid {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 14px;
+}
+
+.react-profile-collection-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 18px;
+    background: var(--ds-surface);
+}
+
+.react-profile-collection-card__cover {
+    position: relative;
+    display: grid;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    place-items: center;
+    overflow: hidden;
+    padding: 0;
+    background: var(--ds-bg-2);
+    color: var(--ds-accent);
+}
+
+.react-profile-collection-card__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.react-profile-collection-card__cover b {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 8px;
+    border-radius: 99px;
+    background: rgb(8 9 15 / 78%);
+    color: white;
+    font-size: .68rem;
+    font-weight: 600;
+}
+
+.react-profile-collection-card__copy {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+}
+
+.react-profile-collection-card__copy > button {
+    padding: 0;
+    background: transparent;
+    color: var(--ds-text-primary);
+    text-align: left;
+}
+
+.react-profile-collection-card__copy h3 {
+    margin: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 680;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-profile-collection-card__copy p {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    font-size: .82rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.react-profile-collection-card__copy > div,
+.react-profile-collection-card__copy > small {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--ds-text-secondary);
+    font-size: .75rem;
+}
+
+.react-profile-collection-card__copy > div button {
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--ds-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.react-profile-collection-card__copy > div span,
+.react-profile-collection-card__copy > small {
+    white-space: nowrap;
+}
+
+.react-profile-post-skeleton,
+.react-profile-skeletons__cover,
+.react-profile-skeletons__copy i,
+.react-profile-skeletons__line {
+    display: block;
+    background: linear-gradient(105deg, var(--ds-bg-2), var(--ds-surface-hover, var(--ds-bg-2)), var(--ds-bg-2));
+    background-size: 220% 100%;
+    animation: react-profile-shimmer 1.5s ease-in-out infinite;
+}
+
+.react-profile-post-skeleton {
+    height: 285px;
+    border: 1px solid var(--ds-border);
+    border-radius: 20px;
+}
+
+.react-profile-skeletons {
+    overflow: hidden;
+    border: 1px solid var(--ds-border);
+    border-radius: 0 0 24px 24px;
+    background: var(--ds-surface);
+}
+
+.react-profile-skeletons__cover {
+    aspect-ratio: 5 / 2;
+}
+
+.react-profile-skeletons__copy {
+    display: grid;
+    gap: 10px;
+    padding: 24px;
+}
+
+.react-profile-skeletons__copy i {
+    height: 18px;
+    border-radius: 99px;
+}
+
+.react-profile-skeletons__copy i:first-child {
+    width: 42%;
+    height: 28px;
+}
+
+.react-profile-skeletons__copy i:nth-child(2) {
+    width: 24%;
+}
+
+.react-profile-skeletons__copy i:nth-child(3) {
+    width: 74%;
+}
+
+.react-profile-skeletons__line {
+    height: 44px;
+    margin: 16px 24px;
+    border-radius: 10px;
+}
+
+@keyframes react-profile-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+@keyframes react-profile-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+    .react-profile-header__content {
+        padding-inline: 16px;
+    }
+
+    .react-profile-actions {
+        gap: 5px;
+    }
+
+    .react-profile-actions .react-profile-edit {
+        display: none;
+    }
+
+    .react-profile-actions :is(.react-profile-follow, .react-profile-edit) {
+        padding-inline: 11px;
+    }
+
+    .react-profile-panel {
+        padding-inline: 16px;
+    }
+
+    .react-profile-post__body {
+        padding-inline: 14px;
+    }
+
+    .react-profile-post__menu-wrap {
+        right: 8px;
+    }
+
+    .react-profile-post__author {
+        padding-right: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .react-profile-skeletons__cover,
+    .react-profile-skeletons__copy i,
+    .react-profile-skeletons__line,
+    .react-profile-post-skeleton {
+        animation: none;
+    }
+
+    .react-profile-avatar button,
+    .react-profile-upload-progress span {
+        transition: none;
+    }
+}

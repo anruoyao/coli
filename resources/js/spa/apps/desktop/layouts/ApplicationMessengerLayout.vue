@@ -1,5 +1,5 @@
 <template>
-	<RouterView></RouterView>
+    <RouterView></RouterView>
 
 	<AccountSwitcherModal></AccountSwitcherModal>
 
@@ -21,6 +21,7 @@
 	import AccountSwitcherModal from '@D/components/accounts/AccountSwitcherModal.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
 
+
 	export default defineComponent({
 		components: {
 			AccountSwitcherModal: AccountSwitcherModal,
@@ -28,6 +29,7 @@
 			ReportModal: ReportModal,
 			ToastNotification: ToastNotification,
             LightboxPlayer: LightboxPlayer,
+
 		}
 	});
 </script>
