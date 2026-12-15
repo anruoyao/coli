@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { toast } from '@/kernel/services/liquid-glass/toast.js'
-import { reloadAfterSave } from '@/kernel/vue/components/settings/settings-feedback.js'
 import type { SettingsPageProps } from '../types'
+import { reloadAfterSave } from './settings-feedback'
 
 type Translate = SettingsPageProps['t']
 type SettingsResponse<T> = { data: { data: T } }

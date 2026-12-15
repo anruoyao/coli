@@ -45,21 +45,26 @@
 - 桌面通知设置中的 Web Push 订阅控制已经改为 React 实现，保留 Service Worker 注册、浏览器权限、订阅创建/删除、VAPID key 读取和现有通知 API；移动端继续使用原 Vue 组件。
 - 桌面壳层按媒体查询只挂载当前视口对应的一个“更多”菜单，保留稳定的三点触发标记并同步 `aria-expanded`，避免桌面与移动菜单同时挂载导致触发按钮消失。
 
-本轮 `npm run build` 已通过，Vite 转换 1323 个模块，五套暗色 CSS 校验通过；`node --test tests/Frontend/*.test.mjs` 15 项通过；`git diff --check` 通过。真实登录态、真实 API 业务动作、全路由浏览器交互和真实设备 WebGL 性能仍待验收。
+本轮继续完成了 React 设置依赖收口和全桌面路由审计：
+
+- React 设置页的保存反馈工具已移入 `settings-remaining/preferences/settings-feedback.ts`，保留 `colibri-settings-saved` session key、重载后全局提示和受限浏览器环境下的行为；桌面 React 设置页不再直接引用 Vue 保存反馈模块。
+- 对桌面 Router、布局和 `NestedRouteHost.vue` 做了静态完整性审计。68 个命名叶子路由全部进入 React Host，未发现旧桌面 Vue 业务页面作为路由组件直接挂载。ChatLauncher、Pinia/useHomeFeed、全局弹窗和故事播放控制器仍是有明确边界的基础设施或兼容桥。
+
+本轮 `npm run build` 已通过，Vite 转换 1324 个模块，五套暗色 CSS 校验通过；`node --test tests/Frontend/*.test.mjs` 15 项通过；`node --check resources/js/spa/apps/desktop/router/index.js` 和 `git diff --check` 通过。真实登录态、真实 API 业务动作、全路由浏览器交互和真实设备 WebGL 性能仍待验收。
 
 ## 重要工作区状态
 
 - 仓库：`/home/zyb/code/coli`
 - 分支：`night/delivery`
 - 本阶段开始时 HEAD：`38a24de docs(deploy): record same-origin bootstrap fix`
-- 上一交付提交：`157d135 Record final test deployment`。
-- 本轮代码提交：`57584f7 Complete desktop React migration cleanup`；工作簿提交：`4e172d1 Document desktop React cleanup state`。代码已推送，测试站已更新到 `4e172d1`；真实登录态和完整页面浏览器验收仍未完成。
+- 上一交付提交：`786aa42 Record final React deployment verification`。
+- 本轮设置反馈改动尚未提交。代码审计、完整构建和前端测试已完成，真实登录态和完整页面浏览器验收仍未完成。
 - 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
   - `.source-aware/`
   - `tools/`
 - 本次交付只纳入本阶段迁移相关源码、样式和工作簿；`.source-aware/`、`tools/` 不纳入提交，保持原样。
 - Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫、i18n、API client、全局事件桥和必要业务弹窗；React 页面通过现有桥接使用路由和业务状态。
-- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `4e172d1`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 913 MB 可用（98% 已用）；部署时仅同步本地构建后由 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
+- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `786aa42`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 886 MB 可用（98% 已用）；部署时仅同步本地构建后由 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
 
 ### 测试机交接资料（只读）
 
@@ -255,6 +260,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 商城 `/marketplace` 采用普通材质商品卡、按内容栏宽度自适应的网格、独立横向滚动的分类条、以及只有选项区滚动的筛选面板。搜索与价格使用上游 `GlassInput` 的全宽布局；较窄时搜索和筛选分行。应用重置筛选同步清空搜索框；不修改 API、Vue 路由或 vendor 源码。
 - 桌面通知设置的 PushSubscription 控件已由 `NotificationsSettingsPages.tsx` 直接实现，桌面设置页不再通过 `createApp` 嵌套 Vue 组件。移动端及旧桌面 Vue 表单仍保留 `PushSubscriptionButton.vue`，不影响未迁移入口。
 - `DesktopShell.tsx` 的桌面和移动“更多”菜单按视口只挂载一套，菜单打开状态通过 `onOpenChange` 同步到触发器，并保留稳定的三点标记。该改动已通过完整构建，真实设备上的菜单连续点击仍待验收。
+- 桌面 Router 静态审计结果为 68/68 个命名叶子路由进入 React Host，非 React 路由组件 0 个。`NestedRouteHost.vue` 只负责嵌套路由出口。ChatLauncher、`useHomeFeed`、Pinia、Vue Router、i18n 和全局弹窗继续作为兼容桥或基础设施保留。
 
 ### 当前待验收事项
 
@@ -263,7 +269,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 桌面业务路由 | 全部指向 React host，Vue 仅保留 bootstrap、Pinia、认证、权限守卫、API 和兼容桥 | 路由构建通过，测试站首页匿名 Chromium smoke 通过 | 全路由真实登录态、真实 API 和业务动作 |
 | 帖子时间线与编辑器 | React feed、媒体、互动、菜单、删除/举报/翻译、无限加载已接入 | 构建通过，组件夹具验证菜单开合和焦点恢复 | 登录态发帖、上传、评论、连续快速点击、WebGL 帧率 |
 | 个人主页和内容页 | React profile、marketplace content、discovery、collections、publication 已接入 | 构建通过，菜单引用运行时错误已修复 | 真实数据字段、关注、编辑资料、收藏和详情动作 |
-| 设置和工具页面 | React account、remaining settings、Messenger、Stories、Wallet、Creator、Events、Contests、Live、About Author、错误页和桌面 Push 订阅控制已接入 | 构建通过 | 登录态表单、Push 权限和真实订阅、实时通信、播放、支付和错误路径 |
+| 设置和工具页面 | React account、remaining settings、Messenger、Stories、Wallet、Creator、Events、Contests、Live、About Author、错误页和桌面 Push 订阅控制已接入；保存反馈工具已移入 React | 构建通过 | 登录态表单、Push 权限和真实订阅、实时通信、播放、支付和错误路径 |
 | 移动端 SPA | 保留现有 Vue/mobile 入口 | 不属于本阶段 | 后续另行迁移 |
 - 首页时间线已经由 React host 承载。帖子右上角更多使用官方 `GlassButtonGroup` + `GlassMenu`；关闭态只保留轻量触发按钮，点击后按需挂载一个 React island，菜单在关闭动画完成后立即卸载，避免每帖常驻 WebGL。共享的 `SolidTabs` 桥接官方 React `GlassTabs` + `GlassLens`；首页关注/推荐、推荐来源、通知、搜索、发现、标签、活动、委托、编辑器和消息选择均使用同一实现。原业务数据加载和 Vue Router 导航保持在现有桥接中。
 - 移除了全局压平 `rounded-full` 的规则，避免官方移动镜片在初始态、滑动中、落定后切换成方形。统一浅色镜片背景和深色文字；Tailwind `dark:` 变体现在跟随 `data-theme`，不随访客操作系统的深色媒体查询切到暗色控件。
@@ -276,7 +282,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 
 | 范围 | 已编码 | 已构建 | 已浏览器验证 | 尚未验证 |
 | --- | --- | --- | --- | --- |
-| 桌面 shell | Vue/React 桥、根级统一左栏、MAIN 共享 React 右栏；推荐/广告/tags 复用既有 store/API；桌面/移动更多菜单按视口单挂载 | 是，完整 `npm run build` | 测试站首页匿名 Chromium smoke 通过，组件夹具验证菜单开合和焦点恢复 | 真实登录/登出、真实尺寸下侧栏布局、推荐/广告刷新、连续点击、发帖与发布权限 |
+| 桌面 shell | Vue/React 桥、根级统一左栏、MAIN 共享 React 右栏；推荐/广告/tags 复用既有 store/API；桌面/移动更多菜单按视口单挂载 | 是，完整 `npm run build` | 测试站首页匿名 Chromium smoke 通过，组件夹具验证菜单开合和焦点恢复；Router 静态审计 68/68 叶子路由进入 React | 真实登录/登出、真实尺寸下侧栏布局、推荐/广告刷新、连续点击、发帖与发布权限 |
 | 搜索 | `search_index` React | 是 | 本轮未做独立验收 | 建议展开/收起、URL 同步、筛选和分页 |
 | 通知 | `notifications_index` React + 全局通知 bridge；桌面设置 Push 订阅控制已 React 化 | 是 | 首页匿名 smoke 通过，通知设置真实权限和 API 动作未验收 | 登录态广播、未读数、通知动作、Push 权限/订阅、返回按钮和窄屏 |
 | 商城列表、详情和收藏 | React host，样式和响应式已补齐，内容卡为普通材质 | 是，完整 `npm run build` | 列表已用本地 Chromium + 模拟 API 验证，组件夹具已验证玻璃控件 | 真实登录态、Laravel 数据、详情/收藏动作和实际设备 |
@@ -333,7 +339,7 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - HTTPS smoke：`/`、`/marketplace`、`/search`、`/notifications`、`/build/manifest.json` 均返回 200。部署后磁盘约 1.4G 可用（96% 使用率）；未改 `.env`、未执行数据库迁移或清理旧备份；正式环境未操作。
 - 尚未使用真实浏览器完整跑完 Vue/Pinia bootstrap（本地无 Playwright）；用户刷新测试站后可验证原主页不再进入 bootstrap error。若仍复现，需收集刷新后的新控制台记录。
 
-### 当前测试服务器状态（2026-12-15，本轮部署后）
+### 当前测试服务器状态（2026-12-15，上一轮部署后）
 
 - 测试服务器 `/www/wwwroot/mariawk.cn` 的 `night/delivery` 已运行 `4e172d1`，与本地和 `origin/night/delivery` 同步。
 - 本轮资源来自本地构建结果，没有在测试服务器执行 `npm build`、`npm install` 或 `npm ci`。上传包约 5.3 MB，包含 manifest 引用的 375 个资源和五套主题 CSS，manifest 原子替换后引用的 375 个实际资源全部存在。
@@ -341,6 +347,12 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - `/`、`/marketplace`、`/search`、`/notifications` 和 `/build/manifest.json` 的 HTTPS smoke 返回 200。Chromium 匿名冒烟中首页和搜索页正常渲染，没有 bootstrap error 或页面级 JavaScript error；商城和通知页按权限显示登录引导。首页唯一控制台错误是匿名受保护 API 的预期 401，路由切换产生的后台请求取消没有 5xx。
 - 测试服务器约剩 913 MB 可用空间，使用率约 98%。后续部署继续本地构建、只同步 manifest 引用资源，不在服务器编译，不删除旧备份、日志或未知文件。正式环境未操作。
 - 本轮没有创建服务器备份目录，上一份部署备份仍为 `/root/mariawk-night/backup/codex-react-82459f4-20261215/`。
+
+### 本轮 React 设置收口状态（2026-12-15，尚未部署）
+
+- 本地工作树新增 `settings-feedback.ts`，并将 React 设置工具引用从 Vue 模块切换到该文件；未修改 vendor、路由或测试服务器。
+- 本地 `npm run build` 成功，Vite 转换 1324 个模块；五套暗色 CSS 校验通过；前端测试 15/15 通过；Router `node --check` 和 `git diff --check` 通过。
+- Router 静态审计覆盖 72 个命名路由记录、68 个命名叶子路由：React Host 68/68，非 React 路由组件 0 个。该审计不替代真实登录态和浏览器业务验收。
 
 ## 继续工作时的操作顺序
 
@@ -377,3 +389,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-15 | 修复共享帖子菜单的 props 类型不匹配和运行时崩溃风险，关闭动画完成后立即卸载玻璃菜单，避免快速点击时短时间积累多个实例。完整 `npm run build`、15 项前端测试、`git diff --check` 和 manifest 376 项资源完整性检查通过。 |
 | 2026-12-15 | 提交 `82459f4` 已推送并部署测试站。服务器未执行 npm 构建，仅同步本地 manifest 引用资源和五套主题 CSS；manifest 376 个资源缺失 0 个，HTTPS smoke 和首页 Chromium 匿名 smoke 通过，服务器约剩 948 MB 可用。 |
 | 2026-12-15 | 继续收口桌面 React 迁移：通知设置中的 PushSubscription 控件改为 React，侧栏按视口只挂载一套“更多”菜单并保持触发标记稳定。代码提交 `57584f7`、工作簿提交 `4e172d1` 已推送并部署测试站。完整 `npm run build`、15 项前端测试、`git diff --check`、manifest 375 项资源检查和 HTTPS/Chromium 匿名 smoke 通过；真实登录态和 Push 权限动作仍待验收。 |
+| 2026-12-15 | 继续收口桌面 React 迁移：React 设置页保存反馈工具已脱离 Vue 模块；静态审计确认 68/68 命名叶子路由进入 React Host，ChatLauncher、Pinia/useHomeFeed、Vue Router/i18n 和全局弹窗保留为明确兼容桥或基础设施。完整 `npm run build`、15 项前端测试、Router 语法检查和 `git diff --check` 通过；尚未提交、推送或部署。 |
