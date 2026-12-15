@@ -11,10 +11,11 @@ import {
 export type PostMenuAction = {
   value: string
   label: string
+  disabled?: boolean
   destructive?: boolean
 }
 
-type Props = {
+export type PostMoreMenuProps = {
   label: string
   items: PostMenuAction[]
   onSelect: (value: string) => void
@@ -28,19 +29,14 @@ function MoreIcon() {
   )
 }
 
-export default function PostMoreMenu({ label, items, onSelect }: Props) {
+export default function PostMoreMenu({ label, items, onSelect }: PostMoreMenuProps) {
   const [controller] = useState(() => createMenuController())
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const recycleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const initialFocus = useRef<'first' | 'none'>('none')
   const keyboardOpened = useRef(false)
   const selectedAction = useRef(false)
-
-  useEffect(() => () => {
-    if (recycleTimer.current) clearTimeout(recycleTimer.current)
-  }, [])
 
   useEffect(() => {
     if (!mounted) return
@@ -53,8 +49,6 @@ export default function PostMoreMenu({ label, items, onSelect }: Props) {
   }, [controller, mounted])
 
   const requestOpen = (focus: 'first' | 'none') => {
-    if (recycleTimer.current) clearTimeout(recycleTimer.current)
-    recycleTimer.current = null
     initialFocus.current = focus
     keyboardOpened.current = focus === 'first'
     selectedAction.current = false
@@ -68,19 +62,12 @@ export default function PostMoreMenu({ label, items, onSelect }: Props) {
   }
 
   const handleCloseComplete = (isOpen: boolean) => {
-    if (isOpen) {
-      if (recycleTimer.current) clearTimeout(recycleTimer.current)
-      recycleTimer.current = null
-      return
-    }
+    if (isOpen) return
 
-    if (recycleTimer.current) clearTimeout(recycleTimer.current)
-    recycleTimer.current = setTimeout(() => {
-      setMounted(false)
-      if (keyboardOpened.current && !selectedAction.current) {
-        window.requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }))
-      }
-    }, 500)
+    setMounted(false)
+    if (keyboardOpened.current && !selectedAction.current) {
+      window.requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }))
+    }
   }
 
   const openFromKeyboard = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -136,6 +123,7 @@ export default function PostMoreMenu({ label, items, onSelect }: Props) {
               {items.map(item => (
                 <GlassMenuItem
                   key={item.value}
+                  disabled={item.disabled}
                   destructive={item.destructive || undefined}
                   onSelect={() => {
                     selectedAction.current = true

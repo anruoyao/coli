@@ -4,7 +4,7 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { colibriTranslator } from '@/kernel/services/translator/index.js'
 import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { smileysAndEmotionEmojis } from '@/assets/emojis/apple/categories/smileys-and-emotions.js'
-import PostMoreMenu from '../../home/PostMoreMenu'
+import PostMoreMenu, { type PostMenuAction } from '../../home/PostMoreMenu'
 
 export type PostData = {
   id: number | string
@@ -819,6 +819,56 @@ export default function ProfilePostCard({
     }
   }
 
+  const menuItems = useMemo<PostMenuAction[]>(() => [
+    { value: 'reaction', label: labels.addReaction || labels.like },
+    ...(post.content && post.meta?.is_translatable
+      ? [{
+          value: 'translate',
+          label: translated ? labels.showUntranslated : labels.translate,
+          disabled: translating,
+        }]
+      : []),
+    { value: 'open', label: labels.openPost },
+    { value: 'quote', label: labels.quote },
+    ...(author?.username ? [{ value: 'mention', label: labels.mention(author.username) }] : []),
+    { value: 'collection', label: labels.addToCollection },
+    {
+      value: 'bookmark',
+      label: bookmarked ? labels.unbookmark : labels.bookmark,
+      disabled: bookmarkBusy,
+    },
+    ...(post.meta?.permissions?.can_pin
+      ? [{
+          value: 'pin',
+          label: pinned ? labels.unpin : labels.pin,
+          disabled: pinBusy,
+        }]
+      : []),
+    { value: 'share', label: labels.share },
+    { value: 'link', label: labels.copyLink },
+    ...(post.content ? [{ value: 'content', label: labels.copyText }] : []),
+    ...(post.meta?.permissions?.can_report
+      ? [{ value: 'report', label: labels.report, destructive: true }]
+      : []),
+    ...(post.meta?.permissions?.can_delete
+      ? [{ value: 'delete', label: labels.delete, destructive: true }]
+      : []),
+  ], [
+    author?.username,
+    bookmarkBusy,
+    bookmarked,
+    labels,
+    pinBusy,
+    pinned,
+    post.content,
+    post.meta?.is_translatable,
+    post.meta?.permissions?.can_delete,
+    post.meta?.permissions?.can_pin,
+    post.meta?.permissions?.can_report,
+    translated,
+    translating,
+  ])
+
   return (
     <article className="react-profile-post">
       <div className="react-profile-post__body">
@@ -905,10 +955,8 @@ export default function ProfilePostCard({
       </div>
       <div className="react-profile-post__menu-wrap" ref={menuRef}>
         <PostMoreMenu
-          post={{ ...post, meta: { ...post.meta, activity: { ...post.meta?.activity, bookmarked } } }}
-          labels={labels}
-          isGuest={isGuest}
-          canPin={Boolean(post.meta?.permissions?.can_pin)}
+          label={labels.postActions}
+          items={menuItems}
           onSelect={value => void selectMenuAction(value)}
         />
       </div>
