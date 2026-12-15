@@ -57,14 +57,14 @@
 - 仓库：`/home/zyb/code/coli`
 - 分支：`night/delivery`
 - 本阶段开始时 HEAD：`38a24de docs(deploy): record same-origin bootstrap fix`
-- 上一交付提交：`786aa42 Record final React deployment verification`。
-- 本轮设置反馈改动尚未提交。代码审计、完整构建和前端测试已完成，真实登录态和完整页面浏览器验收仍未完成。
+- 上一交付提交：`6b0b741 Decouple React settings feedback from Vue`。
+- 本轮设置反馈改动已提交、推送并部署到测试服务器。代码审计、完整构建和匿名浏览器冒烟已完成，真实登录态和完整页面业务验收仍未完成。
 - 工作树有以下未跟踪内容，均为已有内容，必须保留，不可清理或覆盖：
   - `.source-aware/`
   - `tools/`
 - 本次交付只纳入本阶段迁移相关源码、样式和工作簿；`.source-aware/`、`tools/` 不纳入提交，保持原样。
 - Vue 仍负责应用启动、Pinia、认证、Vue Router 路由守卫、i18n、API client、全局事件桥和必要业务弹窗；React 页面通过现有桥接使用路由和业务状态。
-- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `786aa42`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 886 MB 可用（98% 已用）；部署时仅同步本地构建后由 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
+- 测试服务器应用仓库为 `/www/wwwroot/mariawk.cn`，分支为 `night/delivery`，当前为 `6b0b741`，唯一未跟踪项目 `.user.ini` 必须保留。当前磁盘约 879 MB 可用（98% 已用）；部署时仅使用本地构建产物同步 manifest 引用的构建文件，禁止在服务器构建、安装依赖或删除未知文件。正式环境不操作。
 
 ### 测试机交接资料（只读）
 
@@ -232,6 +232,15 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 真实 GPU/WebGL 设备性能；
 - 移动端 SPA。
 
+以下 React 页面已经接入路由，但功能本身仍有明确缺口，不能视为完整迁移完成：
+
+- `live_index` 仍显示 Coming Soon，旧 Vue 页面也没有直播实现。
+- `settings_hotkey` 仍显示 Coming Soon，旧 Vue 页面也没有快捷键实现。
+- `settings_api` 仍显示 Coming Soon，旧 Vue 页面也没有 API 设置实现。
+- Stories 的隐藏和举报动作仍显示 Coming Soon，React 页面尚未接入对应后端动作。
+
+这些页面没有回退到旧 Vue 业务组件，仍由 React Host 承载。当前保留的 Vue 代码主要是 bootstrap、Pinia、认证、权限守卫、API client、`useHomeFeed`、ChatLauncher、纯逻辑控制器和全局弹窗等桥接基础设施。
+
 - 2026-12-14 本阶段交付前状态：本地完整 `npm run build` 成功（Vite 转换 1482 个模块，五套暗色主题 CSS 校验通过）；`git diff --check` 通过。环境未安装 Playwright、Selenium 或 Puppeteer，本阶段新增页面和全局 shell 尚未完成浏览器验收。
 - 2026-12-14 历史阶段：主桌面 SPA 的左侧导航由根级 React host 接管，右侧推荐关注／热门标签／广告改为统一 React rail；当时仍有 Vue 页面由共享内容栏承载。原 Vue Router、Pinia 推荐/广告 store、认证 gate、关注 API 和路由守卫继续复用。
 - 2026-12-14 新阶段：帖子 ActionMenu 使用实际 React Liquid Glass 组件；关闭态只保留轻量 Vue 图标按钮，菜单按需挂载，关闭动画结束后延迟回收 island，短时间快速重开复用实例，避免每帖常驻 WebGL。鼠标打开不强制聚焦首项，键盘 ArrowDown 打开会聚焦首项；保留稳定的点阵标记，目标是解决收起/展开期间点阵消失。此实现仍需真实浏览器连续点击验证。
@@ -348,11 +357,16 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 - 测试服务器约剩 913 MB 可用空间，使用率约 98%。后续部署继续本地构建、只同步 manifest 引用资源，不在服务器编译，不删除旧备份、日志或未知文件。正式环境未操作。
 - 本轮没有创建服务器备份目录，上一份部署备份仍为 `/root/mariawk-night/backup/codex-react-82459f4-20261215/`。
 
-### 本轮 React 设置收口状态（2026-12-15，尚未部署）
+### 本轮 React 设置收口和最新部署核验状态（2026-12-15）
 
 - 本地工作树新增 `settings-feedback.ts`，并将 React 设置工具引用从 Vue 模块切换到该文件；未修改 vendor、路由或测试服务器。
 - 本地 `npm run build` 成功，Vite 转换 1324 个模块；五套暗色 CSS 校验通过；前端测试 15/15 通过；Router `node --check` 和 `git diff --check` 通过。
 - Router 静态审计覆盖 72 个命名路由记录、68 个命名叶子路由：React Host 68/68，非 React 路由组件 0 个。该审计不替代真实登录态和浏览器业务验收。
+- 代码已提交为 `6b0b741`，`origin/night/delivery` 与本地提交一致，测试服务器 `/www/wwwroot/mariawk.cn` 也运行该提交。
+- 测试服务器没有执行 `npm install`、`npm ci` 或 `npm run build`。服务器仅保留并使用本地构建后同步的资源，manifest SHA-256 为 `691bebab9bf5c87db5c5b8a2f8ba3e7ead31ff22fc41d9c9086b25dfc2279818`，361 条 manifest、375 个资源引用缺失 0。
+- 测试站匿名 Chromium 冒烟已覆盖 `/`、`/search`、`/marketplace` 和 `/notifications`。首页与搜索页正常显示，商城与通知按匿名权限跳转登录，没有 bootstrap error、页面级 JavaScript 异常或 5xx。首页的 Stories API 匿名 401 不阻塞页面，受保护路由切换期间的 `ERR_ABORTED` 属于页面卸载时取消的请求。
+- 测试服务器磁盘约剩 879 MB、使用率约 98%，inode 使用率约 28%。后续继续禁止服务器编译和依赖安装，部署前后必须检查空间并保留 `.user.ini`、日志、数据库和未知备份。
+- 本轮真实登录态、上传、发帖、通知动作、Messenger、支付、Push 权限、实际设备 WebGL 性能和移动端 SPA 仍待验收。
 
 ## 继续工作时的操作顺序
 
@@ -390,3 +404,4 @@ React host 实际放置点确认后，更新上述结构，不要为了漂亮目
 | 2026-12-15 | 提交 `82459f4` 已推送并部署测试站。服务器未执行 npm 构建，仅同步本地 manifest 引用资源和五套主题 CSS；manifest 376 个资源缺失 0 个，HTTPS smoke 和首页 Chromium 匿名 smoke 通过，服务器约剩 948 MB 可用。 |
 | 2026-12-15 | 继续收口桌面 React 迁移：通知设置中的 PushSubscription 控件改为 React，侧栏按视口只挂载一套“更多”菜单并保持触发标记稳定。代码提交 `57584f7`、工作簿提交 `4e172d1` 已推送并部署测试站。完整 `npm run build`、15 项前端测试、`git diff --check`、manifest 375 项资源检查和 HTTPS/Chromium 匿名 smoke 通过；真实登录态和 Push 权限动作仍待验收。 |
 | 2026-12-15 | 继续收口桌面 React 迁移：React 设置页保存反馈工具已脱离 Vue 模块；静态审计确认 68/68 命名叶子路由进入 React Host，ChatLauncher、Pinia/useHomeFeed、Vue Router/i18n 和全局弹窗保留为明确兼容桥或基础设施。完整 `npm run build`、15 项前端测试、Router 语法检查和 `git diff --check` 通过；尚未提交、推送或部署。 |
+| 2026-12-15 | 完成设置反馈收口后的最终核验。`npm run build` 成功，前端测试 15/15 通过，最新代码提交 `6b0b741` 已与 `origin/night/delivery` 和测试服务器同步。服务器未编译，仅使用本地构建资源，manifest 361 条、资源引用 375 项、缺失 0，磁盘余量约 879 MB。Chromium 匿名冒烟覆盖首页、搜索、商城和通知，未发现 bootstrap error、页面级 JavaScript 异常或 5xx；真实登录态和完整业务动作仍待用户验收。 |
