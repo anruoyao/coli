@@ -2,19 +2,21 @@
 import { computed } from 'vue';
 import SettingsSwitch from '../settings/SettingsSwitch.vue';
 
-defineProps({ disabled: Boolean });
+defineProps({ disabled: Boolean, hideRating: Boolean });
 const rating = defineModel('rating', { type: String, required: true });
 const aiGenerated = defineModel('aiGenerated', { type: Boolean, required: true });
 const ratings = ['general', 'sensitive', 'nsfw'];
 const sensitive = computed({
     get: () => rating.value !== 'general',
-    set: enabled => { rating.value = enabled ? 'sensitive' : 'general'; }
+    set: enabled => {
+        if (enabled !== sensitive.value) rating.value = enabled ? 'sensitive' : 'general';
+    }
 });
 </script>
 
 <template>
-    <div class="ios-editor-compliance">
-        <label class="ios-editor-field">
+    <div class="ios-editor-compliance" :class="{ 'desktop-composer__compliance': hideRating }">
+        <label v-if="!hideRating" class="ios-editor-field">
             {{ $t('compliance.rating') }}
             <select v-model="rating" :disabled="disabled">
                 <option v-for="value in ratings" :key="value" :value="value">{{ $t(`compliance.ratings.${value}`) }}</option>

@@ -72,7 +72,7 @@ function Icon({ name, className = '' }: { name: IconName; className?: string }) 
   const paths: Record<IconName, React.ReactNode> = {
     home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
     search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
-    explore: <><path d="M4 5h.01M9 5h.01M14 5h.01M19 5h.01M4 10h.01M9 10h.01M14 10h.01M19 10h.01M4 15h.01M9 15h.01M14 15h.01M19 15h.01M4 20h.01M9 20h.01M14 20h.01M19 20h.01" /></>,
+    explore: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></>,
     notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
     messages: <><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-3.5-.7L4 20l1.5-4A7.2 7.2 0 0 1 4 11.5 7.5 7.5 0 0 1 12 4a7.5 7.5 0 0 1 8 7.5Z" /><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" /></>,
     marketplace: <><path d="M4 8h16l-1 12H5L4 8Z" /><path d="m4 8 2-5h12l2 5M9 8a3 3 0 0 0 6 0" /></>,
@@ -135,9 +135,9 @@ function NavItem({
   onClick: () => void
 }) {
   return (
-    <button type="button" className={`react-desktop-navitem${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined} onClick={onClick}>
+    <button type="button" className={`react-desktop-navitem${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={label} title={label} onClick={onClick}>
       <Icon name={icon} />
-      <span className="ml-3">{label}</span>
+      <span className="react-desktop-navitem__label">{label}</span>
       <Count value={count ?? 0} />
     </button>
   )
@@ -163,7 +163,7 @@ function MoreMenu({
       <GlassMenu tempo="default" onOpenChange={setOpen}>
         <GlassButtonGroup
           aria-label={labels.more}
-          size="lg"
+          size="md"
           className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-group'}
         >
           <GlassMenuTrigger asChild>
@@ -173,7 +173,7 @@ function MoreMenu({
               className={mobile ? 'react-desktop-mobile-more-item' : 'react-desktop-more-trigger'}
             >
               <Icon name="more" />
-              {mobile && <span>{labels.more}</span>}
+              <span className="react-desktop-more-label">{labels.more}</span>
             </GlassButtonGroupItem>
           </GlassMenuTrigger>
         </GlassButtonGroup>
@@ -255,12 +255,13 @@ export default function DesktopShell(props: ShellProps) {
             <div className="ios-desktop-sidebar__inner react-desktop-sidebar__inner">
               <div className="ios-desktop-sidebar__brand react-desktop-brand">
                 <button type="button" onClick={() => props.navigate({ name: 'home_index' })} aria-label={props.appName}>
-                  {props.logoUrl ? <img src={props.logoUrl} alt={props.appName} /> : <span>{props.appName}</span>}
+                  {props.logoUrl && <img src={props.logoUrl} alt="" width="32" height="32" />}
+                  <span className="react-desktop-brand__name" data-logo={Boolean(props.logoUrl)}>{props.appName}</span>
                 </button>
               </div>
 
               <div className="ios-desktop-sidebar__nav react-desktop-sidebar__nav">
-                <nav className="app-desktop-navigation react-desktop-navigation" aria-label={labels.home}>
+                <nav className="react-desktop-navigation" aria-label={props.appName}>
                   <NavItem label={labels.home} icon="home" active={props.routeName === 'home_index'} onClick={() => props.navigate({ name: 'home_index' })} />
                   <NavItem label={labels.search} icon="search" active={props.routeName === 'search_index'} onClick={() => props.navigate({ name: 'search_index' })} />
                   <NavItem label={labels.explore} icon="explore" active={props.routeName.startsWith('explore_')} onClick={() => navigateTo(props, 'explore_posts', '/explore/posts')} />
@@ -274,19 +275,21 @@ export default function DesktopShell(props: ShellProps) {
                     <NavItem label={labels.jobs} icon="jobs" active={routeActive(props, '/jobs', ['jobs_index', 'jobs_show', 'saved_jobs'])} onClick={() => navigateTo(props, 'jobs_index', '/jobs')} />
                   )}
 
-                  <span className="pl-icon-normal react-desktop-divider" aria-hidden="true"><span /></span>
+                  <span className="react-desktop-divider" aria-hidden="true" />
 
                   {!mobileNavigation && <MoreMenu props={props} />}
                   {!guest && (
                     <GlassButton
-                      size="lg"
+                      size="md"
                       material="tinted"
                       className="react-desktop-publish"
+                      aria-label={labels.newPost}
+                      title={labels.newPost}
                       onClick={props.openEditor}
                       icon={<Icon name="plus" />}
                       iconPosition="start"
                     >
-                      {labels.newPost}
+                      <span className="react-desktop-publish__label">{labels.newPost}</span>
                     </GlassButton>
                   )}
                 </nav>

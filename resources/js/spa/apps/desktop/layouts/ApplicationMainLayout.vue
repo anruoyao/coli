@@ -1,6 +1,6 @@
 <template>
     <div class="ios-desktop-app ml-page-offset">
-        <DesktopGlobalBarReactHost v-if="$route.name !== 'search_index'" />
+        <DesktopGlobalBarReactHost />
         <div class="ios-desktop-app__body">
             <main class="ios-desktop-page">
                 <RouterView></RouterView>
@@ -13,12 +13,9 @@
     <AccountSuccess :authenticated="authStore.authCheck" />
     <DesktopJobsApplicationBridge v-if="$route.name === 'jobs_show'" />
 
-    <PublicationEditorModal></PublicationEditorModal>
     <AccountSwitcherModal></AccountSwitcherModal>
 
     <StoriesEditorModal v-if="openStoriesEditorModal"></StoriesEditorModal>
-
-    <CheatSheetsPanel></CheatSheetsPanel>
 
     <SoundbarMainContext></SoundbarMainContext>
 
@@ -47,10 +44,8 @@
     import DesktopGlobalBarReactHost from '@D/react/DesktopGlobalBarReactHost.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
-    import CheatSheetsPanel from '@D/components/layout/parts/cheat-sheets/CheatSheetsPanel.vue';
     import ConfirmationModal from '@D/components/general/modals/prompt/ConfirmationModal.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
-    import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
     import AccountSwitcherModal from '@D/components/accounts/AccountSwitcherModal.vue';
 
 
@@ -71,7 +66,6 @@
         },
         components: {
             AccountSuccess,
-            CheatSheetsPanel: CheatSheetsPanel,
             DesktopContextRailReactHost,
 
             DesktopJobsApplicationBridge,
@@ -80,7 +74,6 @@
             ConfirmationModal: ConfirmationModal,
             NotificationsModal: defineAsyncComponent(() => import('@D/components/notifications/native/NotificationsModal.vue')),
             LightboxPlayer: LightboxPlayer,
-            PublicationEditorModal: PublicationEditorModal,
             SoundbarMainContext: defineAsyncComponent(() => {
                 return import('@D/components/soundbar/SoundbarMainContext.vue')
             }),

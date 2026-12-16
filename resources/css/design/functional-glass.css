@@ -1,5 +1,5 @@
 /* Keep the same surface tokens on teleported controls and their parent page. */
-body:is(.account-page, :has(.settings-page, .night-commissions, .events-page, .night-profile, .night-search-page, .react-search-page)) {
+body:is(.account-page, :has(.settings-page, .night-commissions, .events-page, .night-profile, .night-search-page)) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Feed SC', sans-serif;
     --ds-accent: #00649c;
     --ds-accent-solid: #006ca8;
@@ -107,7 +107,7 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
 
 /* Only the bars float over scrolling content. The inner shadow protects
    contrast when a cover or a bright image moves under the scroll edge. */
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-commissions, .events-page, .night-profile, .night-search-page, .react-search-page) {
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-commissions, .events-page, .night-profile, .night-search-page) {
     background: var(--ds-bg-0);
     font: 15px/20px var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
@@ -143,7 +143,7 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
         min-width: 44px;
         min-height: 44px;
     }
-    :is(.ios-desktop-global-bar, .ios-mobile-header, .night-search-page .search-header, .react-search-page .react-search-header) {
+    :is(.ios-desktop-global-bar, .ios-mobile-header, .night-search-page .search-header) {
         border-color: var(--ds-border);
         box-shadow: inset 0 -1px var(--bar-highlight), 0 6px 12px -6px var(--bar-shadow);
     }
@@ -152,7 +152,7 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
         -webkit-backdrop-filter: var(--bar-filter);
         backdrop-filter: var(--bar-filter);
     }
-    :is(.night-search-page .search-header, .react-search-page .react-search-header) {
+    .night-search-page .search-header {
         background: color-mix(in srgb, var(--ds-bg-1) 48%, transparent);
         -webkit-backdrop-filter: var(--bar-filter);
         backdrop-filter: var(--bar-filter);
@@ -169,8 +169,8 @@ body :is(.night-commissions, .events-filters, .night-profile-toolbar, .ios-filte
     }
     .ios-mobile-tabbar::before { inset: auto 0 100%; transform: scaleY(-1); }
     .ios-desktop-global-bar .ios-icon-button > span { pointer-events: none; }
-    .ios-desktop-app__body:has(.night-search-page, .react-search-page) { padding-top: 0; }
-    .ios-desktop-app__body:has(.night-search-page, .react-search-page) > .ios-desktop-context-rail { top: 0; max-height: 100dvh; }
+    .ios-desktop-app__body:has(.night-search-page) { padding-top: 0; }
+    .ios-desktop-app__body:has(.night-search-page) > .ios-desktop-context-rail { top: 0; max-height: 100dvh; }
     .ios-mobile-tab { color: var(--ds-text-primary); }
     .ios-mobile-tab:is(.active, .router-link-active) { color: var(--ds-accent); background: var(--ds-accent-subtle); }
     :is(input, button, a, [tabindex]) { scroll-margin-block: 64px calc(76px + env(safe-area-inset-bottom)); }

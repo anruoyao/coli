@@ -20,7 +20,7 @@ watchEffect(() => {
     if (!root.value || !host.value) return;
 
     root.value.render(createElement(SearchPage, {
-        routeQuery: { ...route.query },
+        routeQuery: route.query,
         locale: locale.value,
         navigate: location => router.push(location),
         replace: location => router.replace(location),

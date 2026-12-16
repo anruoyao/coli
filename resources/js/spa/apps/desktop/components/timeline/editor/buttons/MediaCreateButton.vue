@@ -1,6 +1,7 @@
 <template>
     <button class="size-icon-medium disabled:opacity-70 outline-hidden smoothing hover:text-lab-pr cursor-pointer text-lab-pr3" type="button" v-bind:disabled="disabled">
-        <SvgIcon v-bind:type="iconType" v-bind:name="iconName"></SvgIcon>
+        <SvgIcon :type="iconType" :name="iconName" aria-hidden="true" />
+        <slot />
     </button>
 </template>
 

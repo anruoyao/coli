@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from '@ui-sdk/react/autocomplete'
 import { GlassButton } from '@glass/glass-button'
-import { GlassSearch } from '@glass/glass-search'
-import type { GlassSearchItem, GlassSearchLayer } from '@glass/glass-search'
+import { GlassLayer } from '@glass/glass-layer'
 import { GlassSelect } from '@glass/glass-select'
 import { GlassTabs } from '@glass/glass-tabs'
 import { Checkbox } from '@glass/controls/Checkbox'
@@ -34,6 +34,7 @@ type SearchResult = {
   author?: { username?: string }
   owner?: { username?: string }
 }
+type SearchSuggestion = { title: string; type: string }
 type Props = {
   routeQuery: Record<string, string | string[] | undefined>
   locale: string
@@ -56,7 +57,7 @@ function parseFilters(query: Props['routeQuery']): SearchFilters {
   const time = readRouteValue(query.time)
   const engagement = readRouteValue(query.engagement)
   return {
-    query: readRouteValue(query.q),
+    query: readRouteValue(query.q).slice(0, 255),
     type: searchTypes.includes(type as SearchType) ? type as SearchType : 'all',
     sort: readRouteValue(query.sort) === 'latest' ? 'latest' : 'relevance',
     time: timeRanges.includes(time as TimeRange) ? time as TimeRange : 'any',
@@ -196,6 +197,11 @@ export default function SearchPage(props: Props) {
   const initialFilters = useMemo(() => parseFilters(props.routeQuery), [])
   const [filters, setFilters] = useState<SearchFilters>(initialFilters)
   const [draftQuery, setDraftQuery] = useState(initialFilters.query)
+  const [suggestionAnchor, setSuggestionAnchor] = useState<HTMLLabelElement | null>(null)
+  const selectedSuggestion = useRef<{ value: string; event?: Event } | null>(null)
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false)
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([])
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [results, setResults] = useState<SearchResult[]>([])
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
@@ -206,8 +212,9 @@ export default function SearchPage(props: Props) {
   const [page, setPage] = useState(1)
   const generation = useRef(0)
   const resultCount = results.length
-  const hostRef = useRef<HTMLElement>(null)
   const lastRouteSignature = useRef(routeSignature(props.routeQuery))
+  const suggestionQuery = draftQuery.trim()
+  const showSuggestions = suggestionsOpen && Array.from(suggestionQuery).length >= 2
 
   const typeOptions = useMemo(() => searchTypes.map(value => ({
     value,
@@ -226,33 +233,39 @@ export default function SearchPage(props: Props) {
     { value: 'latest', label: props.labels.latest },
   ]), [props.labels])
 
-  const suggestionLayers = useMemo<GlassSearchLayer[]>(() => [{
-    value: 'suggestions',
-    label: props.labels.suggestions,
-    icon: <SearchIcon />,
-    search: async (query, signal) => {
-      if (Array.from(query.trim()).length < 2) return []
-      const response = await AxiosAuth.get('v1/search/suggest', {
-        params: { q: query.trim() },
-        signal,
-      })
-      const suggestions = response.data?.data || []
-      return suggestions.map((suggestion: { title: string; type: string }): GlassSearchItem => ({
-        value: `${suggestion.type}:${suggestion.title}`,
-        label: suggestion.title,
-        description: props.labels[suggestion.type] || suggestion.type,
-      }))
-    },
-  }], [props.labels])
+  useEffect(() => {
+    setSuggestions([])
+    setSuggestionsLoading(showSuggestions)
+    if (!showSuggestions) return
+
+    const request = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await AxiosAuth.get('v1/search/suggest', {
+          params: { q: suggestionQuery },
+          signal: request.signal,
+        })
+        if (!request.signal.aborted) setSuggestions(response.data?.data || [])
+      } catch {
+        // Suggestions are optional. The main search can still be submitted.
+      } finally {
+        if (!request.signal.aborted) setSuggestionsLoading(false)
+      }
+    }, 180)
+    return () => {
+      window.clearTimeout(timer)
+      request.abort()
+    }
+  }, [showSuggestions, suggestionQuery])
 
   const buildRouteQuery = useCallback((next: SearchFilters) => {
-    const query: Record<string, string | number> = {}
+    const query: Record<string, string> = {}
     if (next.query.trim()) query.q = next.query.trim()
     if (next.type !== 'all') query.type = next.type
     if (next.sort !== 'relevance') query.sort = next.sort
     if (next.time !== 'any') query.time = next.time
     if (next.engagement !== 'any') query.engagement = next.engagement
-    if (next.nsfw) query.nsfw = 1
+    if (next.nsfw) query.nsfw = '1'
     return query
   }, [])
 
@@ -286,9 +299,11 @@ export default function SearchPage(props: Props) {
     const token = generation.current
     const nextPage = reset ? 1 : page + 1
     setError(false)
-    const query = buildRouteQuery(nextFilters)
-    lastRouteSignature.current = routeSignature(query as Props['routeQuery'])
-    props.replace({ name: 'search_index', query })
+    if (reset) {
+      const query = buildRouteQuery(nextFilters)
+      lastRouteSignature.current = routeSignature(query)
+      props.replace({ name: 'search_index', query })
+    }
 
     try {
       const response = await colibriAPI().search().params({
@@ -333,6 +348,7 @@ export default function SearchPage(props: Props) {
   const runSearch = useCallback((value = draftQuery, nextFilters = filters) => {
     const query = String(value || '').slice(0, 255)
     const next = { ...nextFilters, query }
+    setSuggestionsOpen(false)
     setFilters(next)
     setDraftQuery(query)
     rememberSearch(query)
@@ -391,18 +407,6 @@ export default function SearchPage(props: Props) {
     else props.navigate({ name: 'home_index' })
   }
 
-  useLayoutEffect(() => {
-    const route = parseFilters(props.routeQuery)
-    const field = hostRef.current?.querySelector<HTMLInputElement>('.react-search-glass input')
-    if (!field || field.value === route.query) return
-
-    // GlassSearch currently owns its input state and has no controlled/defaultValue prop.
-    // Set the native value and emit input so its own command controller remains authoritative.
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-    setter?.call(field, route.query)
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-  }, [props.routeQuery])
-
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem('mariawk.search.recent')
@@ -422,15 +426,20 @@ export default function SearchPage(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    const nextSignature = routeSignature(props.routeQuery)
+  const applyRouteQuery = useEffectEvent((routeQuery: Props['routeQuery']) => {
+    const nextSignature = routeSignature(routeQuery)
     if (nextSignature === lastRouteSignature.current) return
     lastRouteSignature.current = nextSignature
-    const next = parseFilters(props.routeQuery)
+    const next = parseFilters(routeQuery)
+    setSuggestionsOpen(false)
     setFilters(next)
     setDraftQuery(next.query)
     void load(true, next)
-  }, [load, props.routeQuery])
+  })
+
+  useEffect(() => {
+    applyRouteQuery(props.routeQuery)
+  }, [props.routeQuery])
 
   const groupedResults = useMemo(() => (['posts', 'users', 'tags', 'collections'] as const)
     .map(type => ({ type, items: results.filter(item => item.type === type) }))
@@ -439,82 +448,119 @@ export default function SearchPage(props: Props) {
   const countText = props.labels.count.replace('{count}', String(resultCount))
 
   return (
-    <section className="react-search-page" ref={hostRef} aria-label={props.labels.search} onKeyDown={event => {
-      if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement)) closeSearch()
+    <section className="react-search-page" aria-label={props.labels.search} onKeyDown={event => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof HTMLInputElement)) closeSearch()
     }}>
       <header className="react-search-header">
         <button type="button" className="react-search-back" aria-label={props.labels.close} onClick={closeSearch}>
           <BackIcon />
         </button>
         <form className="react-search-form" role="search" onSubmit={handleSubmit}>
-          <GlassSearch
-            layers={suggestionLayers}
-            label={props.labels.search}
-            placeholder={props.labels.placeholder}
-            onQueryChange={query => setDraftQuery(query.slice(0, 255))}
-            onAction={item => runSearch(item.label)}
-            empty={props.labels.empty}
-            className="react-search-glass"
-          />
+          <div className="react-search-field">
+            <Autocomplete
+              value={draftQuery}
+              onValueChange={(value, details) => {
+                // The SDK submits a selection before React commits the new controlled value.
+                if (details.reason === 'item-press') selectedSuggestion.current = { value, event: details.event }
+                setDraftQuery(value)
+              }}
+              open={showSuggestions}
+              onOpenChange={setSuggestionsOpen}
+              modal={false}
+              status={suggestionsLoading ? 'loading' : 'idle'}
+              filter={false}
+              submitOnSelect
+              onSubmit={(value, details) => {
+                details.event?.preventDefault()
+                const selection = selectedSuggestion.current
+                selectedSuggestion.current = null
+                runSearch(selection && selection.event === details.event ? selection.value : value)
+              }}
+            >
+              <label ref={setSuggestionAnchor} className="react-search-input" data-glass-host="">
+                <GlassLayer material="tinted" swell={false} />
+                <SearchIcon />
+                <AutocompleteInput
+                  type="search"
+                  aria-label={props.labels.search}
+                  placeholder={props.labels.placeholder}
+                  enterKeyHint="search"
+                  maxLength={255}
+                />
+              </label>
+              <AutocompleteContent anchor={suggestionAnchor} sideOffset={8} className="react-search-suggestions">
+                <AutocompleteEmpty>{props.labels.empty}</AutocompleteEmpty>
+                <AutocompleteList aria-label={props.labels.suggestions}>
+                  {suggestions.map(({ type, title }) => (
+                    <AutocompleteItem key={`${type}:${title}`} value={`${type}:${title}`} label={title} className="react-search-suggestion">
+                      <span>{title}</span>
+                      <small>{props.labels[type] || type}</small>
+                    </AutocompleteItem>
+                  ))}
+                </AutocompleteList>
+              </AutocompleteContent>
+            </Autocomplete>
+          </div>
           <GlassButton
             type="submit"
             size="lg"
             material="tinted"
             className="react-search-submit"
-            icon={<SearchIcon />}
             aria-label={props.labels.search}
           >
+            <SearchIcon />
             <span className="react-search-submit__label">{props.labels.search}</span>
           </GlassButton>
         </form>
       </header>
 
-      <div className="react-search-filter-row">
-        <GlassTabs
-          aria-label={props.labels.all}
-          highlightClassName="bg-white"
-          value={filters.type}
-          onValueChange={handleTypeChange}
-          options={typeOptions}
-          size="lg"
-          className="react-search-tabs"
-        />
-        <button type="button" className="react-search-explore" onClick={() => props.navigate('/explore/posts')}>
-          {props.labels.explore}
-          <span aria-hidden="true">↗</span>
-        </button>
-      </div>
-
-      <section className="react-search-controls" aria-label={props.labels.filters}>
-        <GlassSelect
-          label={<span className="sr-only">{props.labels.time}</span>}
-          value={filters.time}
-          onValueChange={handleTimeChange}
-          options={timeOptions}
-          className="react-search-select"
-        />
-        <GlassSelect
-          label={<span className="sr-only">{props.labels.engagement}</span>}
-          value={filters.engagement}
-          onValueChange={handleEngagementChange}
-          options={engagementOptions}
-          className="react-search-select"
-        />
-        <GlassSelect
-          label={<span className="sr-only">{props.labels.sort}</span>}
-          value={filters.sort}
-          onValueChange={handleSortChange}
-          options={sortOptions}
-          className="react-search-select"
-        />
-        <div className="react-search-nsfw">
-          <Checkbox
-            checked={filters.nsfw}
-            onChange={handleNsfwChange}
-            label={props.labels.includeNsfw}
-            color="#66666d"
+      <section className="react-search-filters" aria-label={props.labels.filters}>
+        <div className="react-search-filter-row">
+          <GlassTabs
+            aria-label={props.labels.filters}
+            highlightClassName="bg-white"
+            value={filters.type}
+            onValueChange={handleTypeChange}
+            options={typeOptions}
             size="md"
+            className="react-search-tabs"
           />
+          <button type="button" className="react-search-explore" onClick={() => props.navigate('/explore/posts')}>
+            {props.labels.explore}
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div className="react-search-controls">
+          <GlassSelect
+            label={<span className="sr-only">{props.labels.time}</span>}
+            value={filters.time}
+            onValueChange={handleTimeChange}
+            options={timeOptions}
+            className="react-search-select"
+          />
+          <GlassSelect
+            label={<span className="sr-only">{props.labels.engagement}</span>}
+            value={filters.engagement}
+            onValueChange={handleEngagementChange}
+            options={engagementOptions}
+            className="react-search-select"
+          />
+          <GlassSelect
+            label={<span className="sr-only">{props.labels.sort}</span>}
+            value={filters.sort}
+            onValueChange={handleSortChange}
+            options={sortOptions}
+            className="react-search-select"
+          />
+          <div className="react-search-nsfw">
+            <Checkbox
+              checked={filters.nsfw}
+              onChange={handleNsfwChange}
+              label={props.labels.includeNsfw}
+              color="#145a70"
+              size="sm"
+            />
+          </div>
         </div>
       </section>
 

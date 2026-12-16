@@ -1,7 +1,7 @@
 @import "@fontsource/noto-sans-sc/chinese-simplified-400.css";
 @import "@fontsource/noto-emoji/emoji-400.css";
 
-body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-search-page, .react-search-page) {
+body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-search-page) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Droid Sans Fallback", "PingFang TC", "Noto Sans CJK TC", "Feed SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Feed Emoji", sans-serif;
     --font-sans: var(--ds-font-sans);
     font-family: var(--ds-font-sans);
@@ -11,7 +11,7 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
 
 /* The document can paint before translations resolve and Vue mounts. */
 :is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app]),
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.social-start, .social-error, .night-home, .night-explore-nav, .react-search-page) {
+:is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.social-start, .social-error, .night-home, .night-explore-nav, .night-search-page) {
     font: 15px/20px var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
     --bar-height: 53px;
@@ -247,13 +247,13 @@ body:has(.social-start, .social-error, .night-home, .night-explore-nav, .night-s
 }
 
 .compact-navigation { display: none; }
-html:has(.night-home, .night-explore-nav, .react-search-page) {
+html:has(.night-home, .night-explore-nav, .night-search-page) {
     scroll-padding-block: calc(60px + env(safe-area-inset-top)) calc(72px + env(safe-area-inset-bottom));
 }
 html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-inset-top)); }
 @media (max-width: 639px) {
-    :is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-search-page, .react-search-page) {
-        .ios-desktop-sidebar, .react-desktop-sidebar, .ios-desktop-global-bar, .ios-mobile-tabbar, .react-desktop-mobilebar { display: none !important; }
+    :is(#colibriplus-desktop-app, #colibriplus-mobile-app):has(.night-search-page) {
+        .ios-desktop-sidebar, .ios-desktop-global-bar, .ios-mobile-tabbar { display: none !important; }
         .ios-desktop-app { margin: 0 !important; }
         .ios-mobile-content, .ios-desktop-app__body { padding: 0; grid-template-columns: minmax(0, 1fr); }
         .ios-desktop-page { max-width: none; min-height: 100dvh; border: 0; }
@@ -275,7 +275,8 @@ html:has(.night-explore-nav) { scroll-padding-top: calc(108px + env(safe-area-in
     height: 100dvh;
 }
 /* Only bridge the time before the entry module can render the route skeleton. */
-:is(#colibriplus-desktop-app, #colibriplus-mobile-app):not([data-v-app], :has(.social-start))::before {
+#colibriplus-desktop-app:not([data-v-app], [data-desktop-home], :has(.social-start))::before,
+#colibriplus-mobile-app:not([data-v-app], :has(.social-start))::before {
     content: '';
     display: block;
     height: 100%;

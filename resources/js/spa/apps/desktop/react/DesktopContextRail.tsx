@@ -156,8 +156,48 @@ function RecommendationList({ props }: { props: Props }) {
         onClick={() => props.navigate({ name: 'explore_people' })}
       >
         {props.labels.moreRecommendations}
+        <span aria-hidden="true">↗</span>
       </button>
     </section>
+  )
+}
+
+function TagRowsPlaceholder() {
+  return (
+    <div className="react-context-tags" aria-hidden="true">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div className="react-context-tag react-context-tag-skeleton" key={index}>
+          <span className="react-context-tag__symbol" />
+          <span className="react-context-skeleton-line" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function DesktopContextRailPlaceholder({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="react-context-rail" aria-hidden="true">
+      {signedIn && (
+        <div className="react-context-section">
+          <span className="react-context-skeleton-line" />
+          <div className="react-context-people">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="react-context-person" key={index}>
+                <div className="react-context-person__identity">
+                  <span className="react-context-person__avatar" />
+                  <span className="react-context-skeleton-line" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="react-context-section">
+        <span className="react-context-skeleton-line" />
+        <TagRowsPlaceholder />
+      </div>
+    </div>
   )
 }
 
@@ -187,7 +227,7 @@ function TrendingTags({ props }: { props: Props }) {
     <section className="react-context-section react-context-trending" aria-labelledby="react-context-trending">
       <h2 id="react-context-trending">{props.labels.trending}</h2>
       {loading ? (
-        <div className="react-context-tag-skeleton" role="status">{props.labels.loading}</div>
+        <div role="status" aria-label={props.labels.loading}><TagRowsPlaceholder /></div>
       ) : error ? (
         <div className="react-context-feedback" role="alert">
           <span>{props.labels.tagError}</span>
@@ -202,7 +242,8 @@ function TrendingTags({ props }: { props: Props }) {
               type="button"
               onClick={() => props.navigate({ name: 'tag_show', params: { slug: tag.slug } })}
             >
-              <span>#{tag.name}</span>
+              <span className="react-context-tag__symbol" aria-hidden="true">#</span>
+              <span className="react-context-tag__text">{tag.name}</span>
               <small>{tag.posts_count}</small>
             </button>
           ))}

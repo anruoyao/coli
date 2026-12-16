@@ -1,5 +1,6 @@
 import '../../../../../css/design/ios.css';
 import '../react/styles.css';
+import '../react/home/home.css';
 import { installGlassToaster } from '@/kernel/services/liquid-glass/toast.js';
 import { liquidGlassDirective } from '@/kernel/services/liquid-glass/islands.js';
 import { initializeTheme } from '@/kernel/services/theme/index.js';
@@ -16,6 +17,8 @@ import Router from '@D/router/index.js';
 import LanguageMessages from '@/lang/index.js';
 
 import ColibriPlusDesktop from '@D/bootstrap/boot/ColibriPlusDesktop.vue';
+import { desktopHomeEntry, previewDesktopHome } from '@D/react/home/DesktopHomeStart.vue';
+import { previewSocialStart } from '@/kernel/vue/components/timeline/SocialStart.vue';
 import PrimeVue from 'primevue/config';
 import globalProperties from '@/kernel/vue/plugins/global.properties.js';
 
@@ -38,6 +41,13 @@ async function initializeI18n() {
             [BackendEmbeds.locale]: messages
         }
     });
+}
+
+let removeHomePreview;
+if (desktopHomeEntry) {
+    removeHomePreview = previewDesktopHome();
+} else {
+    previewSocialStart(document.getElementById('colibriplus-desktop-app'));
 }
 
 const ColibriPlusI18n = await initializeI18n();
@@ -91,4 +101,5 @@ Application.component('PrimarySpinAnimation', defineAsyncComponent(() => {
     return import("@D/components/general/animations/PrimarySpinAnimation.vue");
 }));
 
+removeHomePreview?.();
 Application.mount("#colibriplus-desktop-app");

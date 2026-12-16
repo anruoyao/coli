@@ -1,6 +1,7 @@
 <template>
     <template v-if="appLoading || !$route.matched.length">
-        <SocialStart v-if="socialEntry" :label="$t('pages.loading')" />
+        <DesktopHomeStart v-if="desktopHomeEntry" />
+        <SocialStart v-else-if="socialEntry" :label="$t('pages.loading')" />
         <div v-else class="flex-center w-screen h-screen relative">
             <span class="absolute top-6 left-6 text-par-m text-lab-pr">{{ $t('labels.hi_there') }}</span>
             <span class="absolute top-6 right-6 text-par-m text-lab-pr">{{ $t('labels.one_moment') }}...</span>
@@ -25,6 +26,7 @@
     </template>
 
     <DesktopReactHost v-if="!appLoading && $route.matched.length"></DesktopReactHost>
+    <PublicationEditorModal v-if="!appLoading && $route.matched.length" />
     <DesktopNotificationsBridge />
     <NetworkStatusBar></NetworkStatusBar>
 
@@ -39,7 +41,7 @@
 <script>
     import AppToaster from '@/kernel/vue/components/settings/SettingsToaster.vue';
     import InstallPrompt from '@/kernel/vue/components/notifications/InstallPrompt.vue';
-    import SocialStart, { previewSocialStart, socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
+    import SocialStart, { socialEntry } from '@/kernel/vue/components/timeline/SocialStart.vue';
     import { defineComponent, computed, onMounted, onUnmounted, ref, watch, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { useAppStore } from '@D/store/app/app.store.js';
@@ -56,8 +58,8 @@
     import BRD from '@/kernel/websockets/brd/index.js';
     import DesktopReactHost from '@D/react/DesktopReactHost.vue';
     import DesktopNotificationsBridge from '@D/react/DesktopNotificationsBridge.vue';
-
-    previewSocialStart(document.getElementById('colibriplus-desktop-app'));
+    import DesktopHomeStart, { desktopHomeEntry } from '@D/react/home/DesktopHomeStart.vue';
+    import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
 
     // 公共命令频道：维护模式等全局指令广播（与 App 端一致）
     const PUBLIC_COMMAND_CHANNEL = 'App.Commands';
@@ -180,6 +182,7 @@
             });
 
             return {
+                desktopHomeEntry,
                 socialEntry,
                 appLoading: appLoading,
                 appStore: appStore,
@@ -204,6 +207,8 @@
             InstallPrompt,
             DesktopReactHost,
             DesktopNotificationsBridge,
+            DesktopHomeStart,
+            PublicationEditorModal,
             SocialStart,
             UserBlockedOverlay: UserBlockedOverlay,
             MaintenanceOverlay: MaintenanceOverlay,

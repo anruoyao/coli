@@ -671,6 +671,43 @@
     object-fit: contain;
 }
 
+.react-profile-post__gallery-wrap,
+.react-profile-post__media-wrap {
+    position: relative;
+    display: flow-root;
+    margin-block: 16px;
+    border-radius: 14px;
+    isolation: isolate;
+}
+
+.react-profile-post__gallery-wrap > .react-profile-post__gallery,
+.react-profile-post__media-wrap > :is(.react-profile-post__media, .react-profile-post__document) {
+    margin: 0;
+}
+
+.react-profile-post__sensitive-cover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    width: 100%;
+    align-content: center;
+    justify-items: center;
+    gap: 4px;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--ds-border);
+    border-radius: inherit;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    font-size: .8rem;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+}
+
+.react-profile-post__sensitive-cover-action { color: var(--ds-accent); font-weight: 650; }
+.react-profile-post__sensitive-cover:focus-visible { outline-offset: -3px; }
+
 .react-profile-post__media {
     margin: 16px 0;
     overflow: hidden;
@@ -902,6 +939,42 @@
 .react-profile-post__poll > small {
     color: var(--ds-text-secondary);
 }
+
+.react-profile-post__poll-voters,
+.react-profile-post__reaction-picker,
+.react-profile-post__reaction-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.react-profile-post__poll-voters img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.react-profile-post__poll-label { color: var(--ds-text-secondary); font-size: .8rem; }
+.react-profile-post__reaction-list { margin-block-start: 10px; }
+.react-profile-post__reaction-picker { margin-block-start: 8px; padding: 8px; border: 1px solid var(--ds-border); border-radius: 12px; }
+
+.react-profile-post__reaction-picker button,
+.react-profile-post__reaction-list button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    gap: 4px;
+    padding: 4px 7px;
+    border: 1px solid var(--ds-border);
+    border-radius: 8px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+    font-size: .8rem;
+    cursor: pointer;
+}
+
+.react-profile-post__reaction-picker img,
+.react-profile-post__reaction-list img { width: 18px; height: 18px; object-fit: contain; }
+.react-profile-post__reaction-list button.is-active { border-color: var(--ds-accent); background: var(--ds-accent-subtle); }
+.react-profile-post__reaction-list button:disabled { cursor: default; }
 
 .react-profile-post__glass-menu {
     z-index: 80;

@@ -2,15 +2,29 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { GlassActionButton } from '@glass/glass-action-button.tsx';
+import { GlassButton } from '@glass/glass-button.tsx';
 import { GlassSlideToConfirm } from '@glass/glass-slide-to-confirm.tsx';
 import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 
-const props = defineProps({ disabled: Boolean, submit: { type: Function, required: true } });
+const props = defineProps({
+    disabled: Boolean,
+    desktop: Boolean,
+    publishing: Boolean,
+    scheduled: Boolean,
+    submit: { type: Function, required: true },
+});
 const { locale } = useI18n();
 const slide = ref(false);
 const actionHost = ref(null);
 const slideHost = ref(null);
-const slideLabel = computed(() => locale.value.startsWith('zh') ? '滑动发布' : 'Slide to publish');
+const chinese = computed(() => locale.value.startsWith('zh'));
+const publishLabel = computed(() => props.scheduled ? (chinese.value ? '定时发布' : 'Schedule post') : __t('editor.publish'));
+const slideLabel = computed(() => {
+    if (props.scheduled) return chinese.value ? '滑动定时发布' : 'Slide to schedule';
+    return chinese.value ? '滑动发布' : 'Slide to publish';
+});
+const modeLabel = computed(() => props.desktop ? (chinese.value ? '滑动确认' : 'Slide to confirm') : slideLabel.value);
+const help = computed(() => chinese.value ? '拖动滑块，或按住空格键确认' : 'Drag the slider or hold Space to confirm');
 let actionIsland;
 let slideIsland;
 
@@ -19,10 +33,20 @@ async function publish() {
 }
 
 function updateIslands() {
-    const actionProps = {
-        children: __t('editor.publish'),
+    const successLabel = props.scheduled ? (chinese.value ? '已安排发布' : 'Scheduled') : __t('toast.post_published');
+    const actionProps = props.desktop ? {
+        children: props.publishing ? __t('pages.loading') : publishLabel.value,
+        'aria-busy': props.publishing,
+        onClick: props.submit,
+        disabled: props.disabled,
+        size: 'lg',
+        material: 'tinted',
+        pull: false,
+        className: 'desktop-composer__publish-button',
+    } : {
+        children: publishLabel.value,
         pendingLabel: __t('pages.loading'),
-        successLabel: __t('toast.post_published'),
+        successLabel,
         errorLabel: __t('pages.retry'),
         onAction: publish,
         disabled: props.disabled,
@@ -35,12 +59,13 @@ function updateIslands() {
         onConfirm: publish,
         disabled: props.disabled,
         pendingLabel: __t('pages.loading'),
-        successLabel: __t('toast.post_published'),
+        successLabel,
         errorLabel: __t('pages.retry'),
         hint: false,
         shimmer: false,
         mirror: false,
-        className: 'ios-editor-publish-slider',
+        className: props.desktop ? 'desktop-composer__publish-slider' : 'ios-editor-publish-slider',
+        ...(props.desktop ? { fillClassName: 'desktop-composer__slider-fill' } : {}),
     };
     if (slide.value) {
         actionIsland?.unmount();
@@ -51,14 +76,14 @@ function updateIslands() {
         slideIsland?.unmount();
         slideIsland = null;
         if (actionIsland) actionIsland.update(actionProps);
-        else actionIsland = mountGlassIsland(actionHost.value, GlassActionButton, actionProps);
+        else actionIsland = mountGlassIsland(actionHost.value, props.desktop ? GlassButton : GlassActionButton, actionProps);
     }
 }
 
 onMounted(() => {
     updateIslands();
 });
-watch(() => [props.disabled, slide.value, locale.value], updateIslands, { flush: 'post' });
+watch(() => [props.disabled, props.scheduled, props.publishing, slide.value, locale.value], updateIslands, { flush: 'post' });
 onBeforeUnmount(() => {
     actionIsland?.unmount();
     slideIsland?.unmount();
@@ -66,10 +91,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div v-if="!slide" ref="actionHost" class="publish-control-island"></div>
-    <div v-else ref="slideHost" class="publish-control-island"></div>
-    <button v-glass="{ material: 'tinted', pull: false }" type="button" class="ios-icon-button editor-publish-mode" :disabled="disabled" :title="slideLabel"
-        :aria-label="slideLabel" :aria-pressed="slide" @click="slide = !slide">
-        <SvgIcon name="hand" type="line" classes="size-5" />
+    <div v-if="!desktop && !slide" ref="actionHost" class="publish-control-island"></div>
+    <div v-if="!desktop && slide" ref="slideHost" class="publish-control-island"></div>
+    <button v-glass="{ material: 'tinted', pull: false }" type="button" class="ios-icon-button editor-publish-mode" :disabled="disabled" :title="modeLabel"
+        :aria-label="modeLabel" :aria-pressed="slide" @click="slide = !slide">
+        <SvgIcon name="hand" type="line" classes="size-5" aria-hidden="true" />
     </button>
+    <div v-if="desktop && !slide" ref="actionHost" class="publish-control-island desktop-composer__action-host"></div>
+    <div v-if="desktop && slide" ref="slideHost" class="publish-control-island desktop-composer__slide-host"></div>
+    <p v-if="desktop && slide" class="desktop-composer__slide-help">{{ help }}</p>
 </template>

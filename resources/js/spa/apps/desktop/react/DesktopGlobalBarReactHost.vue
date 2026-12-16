@@ -19,16 +19,13 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const notificationsStore = useNotificationsStore();
-const { t, locale } = useI18n({ useScope: 'global' });
+const { t } = useI18n({ useScope: 'global' });
 
 watchEffect(() => {
     if (!root.value || !host.value) return;
     const user = authStore.userData;
     root.value.render(createElement(DesktopGlobalBar, {
         routeName: String(route.name || ''),
-        routePath: route.path,
-        routeQuery: { ...route.query },
-        locale: locale.value,
         user: user ? {
             username: user.username,
             avatarUrl: user.avatar_url,
@@ -36,12 +33,11 @@ watchEffect(() => {
         isGuest: authStore.isGuest,
         unreadNotifications: notificationsStore.unreadCount?.formatted ?? 0,
         labels: {
-            home: t('labels.home'),
-            explore: t('labels.explore'),
             search: t('labels.search'),
             notifications: t('labels.notifications'),
             myProfile: t('labels.my_profile'),
             searchPlaceholder: t('pages.search_placeholder'),
+            clearSearch: t('pages.search_clear_recent'),
             scrollTop: t('labels.scroll_to_top'),
         },
         navigate: location => router.push(location),

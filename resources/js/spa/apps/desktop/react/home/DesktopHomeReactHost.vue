@@ -3,7 +3,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, shallowRef, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch, watchEffect } from 'vue';
 import { createRoot } from 'react-dom/client';
 import { createElement } from 'react';
 import { useRoute, useRouter } from 'vue-router';
@@ -19,7 +19,6 @@ import { useLightboxStore } from '@D/store/lightbox/lightbox.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { useHomeFeed } from '@/kernel/vue/components/timeline/useHomeFeed.js';
 import HomePage from './HomePage.tsx';
-import './home.css';
 
 const host = shallowRef(null);
 const root = shallowRef(null);
@@ -32,6 +31,7 @@ const explore = useExplorePostsStore();
 const pins = usePinsStore();
 const stories = useStoriesStore();
 const storiesEditor = useStoriesEditorStore();
+const storiesLoading = shallowRef(false);
 const lightbox = useLightboxStore();
 const { t, locale } = useI18n({ useScope: 'global' });
 const feed = useHomeFeed({
@@ -82,10 +82,17 @@ const postLabels = () => ({
     aiGenerated: t('labels.ai_generated'),
     linkPreview: t('labels.view'),
     document: t('labels.document'),
+    addReaction: t('dd.add_reaction'),
+    sensitiveTitle: t('labels.sensitive_content.title'),
+    sensitiveDescription: t('labels.sensitive_content.description'),
+    revealSensitive: t('labels.sensitive_content.button'),
+    publicPoll: t('labels.public_poll'),
+    votes: count => t('labels.votes_number', { number: count }),
+    activePoll: t('labels.active_poll'),
+    finalResults: t('labels.final_results'),
 });
 const labels = () => ({
     feed: t('labels.home'),
-    homeEyebrow: locale.value.startsWith('zh') ? '你的创作空间' : 'YOUR CREATOR SPACE',
     following: t('labels.following'),
     forYou: t('labels.for_you'),
     recommendationSource: t('tag.followed_source'),
@@ -118,14 +125,32 @@ const removePost = post => {
     pins.posts = pins.posts.filter(item => item.id !== post.id);
 };
 
-onMounted(() => { void stories.fetchStoriesFeed().catch(() => {}); });
+const loadMorePosts = () => { void feed.loadMorePosts(); };
+const retryFeed = () => { void feed.retryFeed(); };
+
+watch(() => auth.userData?.id, async (userId, previousId, onCleanup) => {
+    if (!userId) {
+        storiesLoading.value = false;
+        return;
+    }
+    if (previousId && previousId !== userId) stories.storiesFeed = [];
+
+    let active = true;
+    onCleanup(() => { active = false; });
+    storiesLoading.value = true;
+    try {
+        await stories.fetchStoriesFeed();
+    } catch {
+        // The composer and the Create Story action remain available.
+    } finally {
+        if (active) storiesLoading.value = false;
+    }
+}, { immediate: true });
+
 watchEffect(() => {
     if (!root.value || !host.value) return;
     const user = auth.userData;
     root.value.render(createElement(HomePage, {
-        routeName: String(route.name || ''),
-        routePath: route.path,
-        routeQuery: { ...route.query },
         isGuest: auth.isGuest,
         user: user ? { id: user.id, name: user.name, username: user.username, avatarUrl: user.avatar_url } : null,
         locale: locale.value,
@@ -138,13 +163,14 @@ watchEffect(() => {
         globalPinnedPosts: feed.globalPinnedPosts.value.map(post => ({ ...post })),
         feedError: feed.feedError.value,
         stories: stories.storiesFeed.map(story => ({ ...story, relations: story.relations ? { ...story.relations } : story.relations })),
+        storiesLoading: storiesLoading.value,
         navigate: destination => router.push(destination),
         requestGate: () => colibriEventBus.emit('auth-gate:request', { returnTo: route.fullPath }),
         switchTab: feed.switchTab,
         switchSource: feed.switchSource,
         applyUpdate: feed.applyUpdate,
-        loadMorePosts: () => { void feed.loadMorePosts(); },
-        retryFeed: () => { void feed.retryFeed(); },
+        loadMorePosts,
+        retryFeed,
         openEditor: section => colibriEventBus.emit('post-editor:open', { section }),
         createStory: () => storiesEditor.openEditor(),
         openLightbox: data => lightbox.add(data),

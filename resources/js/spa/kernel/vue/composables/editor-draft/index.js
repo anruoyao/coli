@@ -1,11 +1,11 @@
-import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue';
+import { getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const databaseName = 'mariawk-editor-drafts';
 const storeName = 'drafts';
 
 // Media endpoints only update attachments. Read the other fields at response time
 // so typing during an upload survives the round trip as well.
-export async function fetchDraftPost({ initial = false } = {}) {
+export async function fetchDraftPost({ initial = false, applyInitial } = {}) {
     const current = this.draftPost;
     const api = (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
     let data;
@@ -15,11 +15,16 @@ export async function fetchDraftPost({ initial = false } = {}) {
     } catch (error) {
         if (this.draftPost !== current) return;
         if (!initial) throw error;
-        this.draftPost = this.getDraftPostDefaultValue();
+        if (!applyInitial) this.draftPost = this.getDraftPostDefaultValue();
         toastError(error.response?.data?.message || __t('pages.draft_failed'));
         return;
     }
     if (this.draftPost !== current) return;
+    if (initial && applyInitial) {
+        applyInitial(data.draft);
+        this.quotedPost = data.quoted_post || null;
+        return;
+    }
     if (!initial) {
         const { content, license, scheduled_at, shot_metadata } = current;
         this.preservedPostData = { content, license, scheduled_at, shot_metadata };
@@ -32,6 +37,10 @@ function normalizeDraft(draft) {
     if (draft.payload) return draft;
     const { key, savedAt, ...payload } = draft;
     return { payload, savedAt };
+}
+
+function mergeDraftFields(base, changes) {
+    return { ...base, ...changes, marks: { ...base?.marks, ...changes.marks } };
 }
 
 function openDraftDatabase() {
@@ -72,18 +81,25 @@ async function deleteIndexedDraft(key) {
     });
 }
 
-export function useEditorDraft(editorStore, authStore) {
+const getDraftApi = async () => (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
+
+export function useEditorDraft(editorStore, authStore, { preserveEdits = false, getApi = getDraftApi } = {}) {
     const status = ref('');
     const error = ref('');
-    const storageKey = computed(() => `mariawk:post-draft:${authStore.userData.id}`);
+    const userId = authStore.userData?.id;
+    const storageKey = `mariawk:post-draft:${userId}`;
     let saveTimer = null;
     let localSaveTimer = null;
     let latestDraft = null;
     let disposed = false;
     let restoring = false;
+    let waitingForLocalDraft = false;
+    let waitingForServerDraft = false;
+    let localDraftRead;
+    let applyingRestore = false;
+    const edited = new Set();
 
-    const canUseServer = () => typeof window !== 'undefined' && Boolean(authStore.userData?.id);
-    const getApi = async () => (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
+    const canUseServer = () => typeof window !== 'undefined' && Boolean(userId) && authStore.userData?.id === userId;
     const payload = () => ({
         content: editorStore.draftPost?.content || '',
         marks: editorStore.marks,
@@ -97,26 +113,36 @@ export function useEditorDraft(editorStore, authStore) {
     async function writeLocalDraft(draft) {
         latestDraft = draft;
         let saved = false;
-        try { localStorage.setItem(storageKey.value, JSON.stringify(draft)); saved = true; }
+        try { localStorage.setItem(storageKey, JSON.stringify(draft)); saved = true; }
         catch { /* IndexedDB can still store the draft when local storage is full. */ }
-        try { await writeIndexedDraft({ ...draft, key: storageKey.value }); saved = true; }
+        try { await writeIndexedDraft({ ...draft, key: storageKey }); saved = true; }
         catch { /* Fall back to localStorage when IndexedDB is disabled. */ }
         if (!saved) throw new Error('No local draft storage is available.');
     }
 
     async function saveServerDraft(draft = latestDraft) {
-        if (!canUseServer() || !draft || !navigator.onLine) return;
+        if (disposed || waitingForServerDraft || !canUseServer() || !draft || draft.partial || !navigator.onLine) return;
+        const post = editorStore.draftPost;
         try {
             const api = await getApi();
+            if (disposed || waitingForServerDraft || !canUseServer() || post !== editorStore.draftPost) return;
             const response = await api.contentTools().with({
                 payload: draft.payload,
-                post_id: editorStore.draftPost?.id || null,
+                post_id: post?.id || null,
                 client_updated_at: draft.savedAt,
-            }).putTo(`post/drafts/${encodeURIComponent(authStore.userData.id)}`);
+            }).putTo(`post/drafts/${encodeURIComponent(userId)}`);
+            if (disposed || post !== editorStore.draftPost || latestDraft !== draft) return;
             const serverDraft = response.data.data;
             const serverTimestamp = serverDraft.client_updated_at_precise || serverDraft.client_updated_at || serverDraft.updated_at;
             if (serverDraft.conflict && Date.parse(serverTimestamp) > Date.parse(draft.savedAt)) {
                 const winner = { ...draft, payload: serverDraft.payload, savedAt: serverTimestamp };
+                if (preserveEdits) {
+                    const saved = draft.payload;
+                    const current = payload();
+                    if (saved.content !== current.content || saved.license !== current.license
+                        || saved.scheduled_at !== current.scheduled_at || JSON.stringify(saved.marks) !== JSON.stringify(current.marks)
+                        || JSON.stringify(saved.shot_metadata) !== JSON.stringify(current.shot_metadata)) return;
+                }
                 applyPayload(winner.payload);
                 await writeLocalDraft(winner);
                 status.value = 'pages.draft_conflict';
@@ -128,10 +154,33 @@ export function useEditorDraft(editorStore, authStore) {
         }
     }
 
+    function editedFields(draftPayload) {
+        const changes = { marks: {} };
+        for (const field of edited) {
+            if (Object.hasOwn(draftPayload.marks, field)) changes.marks[field] = draftPayload.marks[field];
+            else changes[field] = draftPayload[field];
+        }
+        return changes;
+    }
+
+    function pendingSnapshot(base, changes, savedAt) {
+        return {
+            payload: mergeDraftFields(base?.payload, changes),
+            baseSavedAt: base?.partial ? base.baseSavedAt : base?.savedAt,
+            changes: mergeDraftFields(base?.partial ? base.changes || base.payload : undefined, changes),
+            savedAt,
+            partial: true,
+        };
+    }
+
     async function snapshotDraft() {
         // Vue proxies cannot be stored via IndexedDB's structured clone.
         const draftPayload = JSON.parse(JSON.stringify(payload()));
-        const draft = { payload: draftPayload, savedAt: new Date().toISOString() };
+        const savedAt = new Date().toISOString();
+        // Defaults in the editor cannot stand in for a cloud draft that has not loaded.
+        const draft = waitingForServerDraft
+            ? pendingSnapshot(latestDraft, editedFields(draftPayload), savedAt)
+            : { payload: draftPayload, savedAt };
         await writeLocalDraft(draft);
         status.value = 'pages.draft_saved';
         error.value = '';
@@ -139,14 +188,15 @@ export function useEditorDraft(editorStore, authStore) {
     }
 
     function scheduleSave() {
-        if (disposed || restoring) return;
+        if (disposed || applyingRestore || waitingForLocalDraft || (restoring && !preserveEdits)) return;
         clearTimeout(localSaveTimer);
         localSaveTimer = setTimeout(async () => {
+            localSaveTimer = null;
             try {
                 const draft = await snapshotDraft();
                 if (disposed) return;
                 clearTimeout(saveTimer);
-                saveTimer = setTimeout(() => saveServerDraft(draft), 20000);
+                if (!draft.partial) saveTimer = setTimeout(() => saveServerDraft(draft), 20000);
             } catch {
                 error.value = 'pages.draft_failed';
             }
@@ -156,6 +206,7 @@ export function useEditorDraft(editorStore, authStore) {
     async function saveDraft() {
         clearTimeout(saveTimer);
         clearTimeout(localSaveTimer);
+        localSaveTimer = null;
         try {
             await saveServerDraft(await snapshotDraft());
         } catch {
@@ -163,77 +214,118 @@ export function useEditorDraft(editorStore, authStore) {
         }
     }
 
-    function applyPayload(saved) {
-        if (typeof saved.content === 'string') {
-            editorStore.draftPost.content = saved.content;
-            editorStore.preservedPostData.content = saved.content;
+    function applyRestoredDraft(apply, preserve = preserveEdits) {
+        applyingRestore = true;
+        try {
+            apply(field => !preserve || !edited.has(field));
+        } finally {
+            applyingRestore = false;
         }
-        if (saved.marks && typeof saved.marks === 'object') {
-            editorStore.marks.contentRating = ['general', 'sensitive', 'nsfw'].includes(saved.marks.contentRating)
-                ? saved.marks.contentRating
-                : (saved.marks.isSensitive ? 'sensitive' : 'general');
-            editorStore.marks.isAiGenerated = Boolean(saved.marks.isAiGenerated);
-        }
-        ['license', 'shot_metadata', 'scheduled_at'].forEach((field) => {
-            if (saved[field] !== undefined) editorStore.draftPost[field] = saved[field];
-        });
+    }
+
+    function applyPayload(saved, preserve = false) {
+        applyRestoredDraft(canRestore => {
+            if (canRestore('content') && typeof saved.content === 'string') {
+                editorStore.draftPost.content = saved.content;
+                editorStore.preservedPostData.content = saved.content;
+            }
+            if (saved.marks && typeof saved.marks === 'object') {
+                if (canRestore('contentRating') && ('contentRating' in saved.marks || 'isSensitive' in saved.marks)) {
+                    editorStore.marks.contentRating = ['general', 'sensitive', 'nsfw'].includes(saved.marks.contentRating)
+                        ? saved.marks.contentRating
+                        : (saved.marks.isSensitive ? 'sensitive' : 'general');
+                }
+                if (canRestore('isAiGenerated') && 'isAiGenerated' in saved.marks) {
+                    editorStore.marks.isAiGenerated = Boolean(saved.marks.isAiGenerated);
+                }
+            }
+            ['license', 'shot_metadata', 'scheduled_at'].forEach(field => {
+                if (canRestore(field) && saved[field] !== undefined) editorStore.draftPost[field] = saved[field];
+            });
+        }, preserve);
     }
 
     async function readLocalDraft() {
         const candidates = [];
+        let invalidLocalDraft = false;
         try {
-            const indexed = await readIndexedDraft(storageKey.value);
-            if (indexed) candidates.push(normalizeDraft(indexed));
-        } catch { /* Read the localStorage copy below. */ }
-        try {
-            const local = JSON.parse(localStorage.getItem(storageKey.value) || 'null');
+            const local = JSON.parse(localStorage.getItem(storageKey) || 'null');
             if (local) candidates.push(normalizeDraft(local));
-        } catch {
-            if (!candidates.length) error.value = 'pages.draft_failed';
-        }
+        } catch { invalidLocalDraft = true; }
+        try {
+            const indexed = await readIndexedDraft(storageKey);
+            if (indexed) candidates.push(normalizeDraft(indexed));
+        } catch { /* Use the localStorage copy. */ }
+        if (invalidLocalDraft && !candidates.length) error.value = 'pages.draft_failed';
         return candidates.sort((a, b) => Date.parse(b.savedAt || 0) - Date.parse(a.savedAt || 0))[0] || null;
     }
 
-    async function restoreDraft() {
-        if (disposed || restoring || editorStore.mentionName || editorStore.quotePostId) return;
+    async function restoreDraft({ after, previousSave, onLocalReady } = {}) {
+        if (disposed || restoring || editorStore.mentionName || editorStore.quotePostId) {
+            onLocalReady?.();
+            return;
+        }
         restoring = true;
-        clearTimeout(localSaveTimer);
+        waitingForLocalDraft = preserveEdits;
+        waitingForServerDraft = preserveEdits && canUseServer();
+        if (!preserveEdits) clearTimeout(localSaveTimer);
+        const post = editorStore.draftPost;
+        const isActive = () => !disposed && authStore.userData?.id === userId && (preserveEdits || post === editorStore.draftPost);
         try {
-            await restoreSavedPost();
+            localDraftRead = previousSave ? previousSave.then(readLocalDraft) : readLocalDraft();
+            const localDraft = await localDraftRead;
+            if (after) await after;
+            if (!isActive()) return;
+            if (localDraft) {
+                if (!latestDraft || Date.parse(localDraft.savedAt) > Date.parse(latestDraft.savedAt)) latestDraft = localDraft;
+                applyPayload(localDraft.payload, preserveEdits);
+                status.value = 'pages.draft_restored';
+            }
+            waitingForLocalDraft = false;
+            if (edited.size) scheduleSave();
+            onLocalReady?.();
+            if (canUseServer()) await restoreServerDraft(localDraft, isActive);
         } finally {
+            waitingForLocalDraft = false;
             restoring = false;
         }
     }
 
-    async function restoreSavedPost() {
-        const post = editorStore.draftPost;
-        const localDraft = await readLocalDraft();
-        if (disposed || post !== editorStore.draftPost) return;
-        if (localDraft) {
-            latestDraft = localDraft;
-            applyPayload(localDraft.payload || localDraft);
-            status.value = 'pages.draft_restored';
-        }
-        if (!canUseServer()) return;
-
+    async function restoreServerDraft(localDraft, isActive) {
         try {
             const response = await (await getApi()).contentTools().getFrom('post/drafts');
-            if (disposed || post !== editorStore.draftPost) return;
-            const serverDraft = response.data.data.find((item) => item.key === String(authStore.userData.id));
-            if (!serverDraft?.payload) return;
+            if (!isActive()) return;
+            const serverDraft = response.data.data.find((item) => item.key === String(userId));
+            waitingForServerDraft = false;
+            if (!serverDraft?.payload) {
+                if (edited.size || (preserveEdits && localDraft?.partial)) scheduleSave();
+                return;
+            }
             const localTime = Date.parse(localDraft?.savedAt || 0);
             const serverTime = Date.parse(serverDraft.client_updated_at_precise || serverDraft.client_updated_at || serverDraft.updated_at || 0);
             if (!localDraft || serverTime > localTime) {
                 const winner = { payload: serverDraft.payload, savedAt: new Date(serverTime).toISOString() };
-                applyPayload(winner.payload);
-                await writeLocalDraft(winner);
+                applyPayload(winner.payload, preserveEdits);
+                if (!edited.size) await writeLocalDraft(winner);
                 status.value = localDraft ? 'pages.draft_conflict' : 'pages.draft_restored';
-            } else if (localTime > serverTime) {
-                await saveServerDraft(localDraft);
-                if (status.value !== 'pages.draft_conflict') status.value = 'pages.draft_conflict';
+            } else if (localTime > serverTime || localDraft.partial) {
+                if (localDraft.partial) {
+                    // When the cloud copy is newer than the local base, only the actual edits win.
+                    const merged = Date.parse(localDraft.baseSavedAt) > serverTime
+                        ? localDraft.payload
+                        : mergeDraftFields(serverDraft.payload, localDraft.changes || localDraft.payload);
+                    const winner = { payload: merged, savedAt: localDraft.savedAt };
+                    applyPayload(winner.payload, preserveEdits);
+                    if (!edited.size) await writeLocalDraft(winner);
+                }
+                if (!edited.size) {
+                    await saveServerDraft();
+                    if (status.value !== 'pages.draft_conflict') status.value = 'pages.draft_conflict';
+                }
             }
+            if (edited.size) scheduleSave();
         } catch {
-            if (!localDraft) error.value = 'pages.draft_failed';
+            if (!localDraft && isActive()) error.value = 'pages.draft_failed';
         }
     }
 
@@ -242,19 +334,60 @@ export function useEditorDraft(editorStore, authStore) {
         clearTimeout(saveTimer);
         clearTimeout(localSaveTimer);
         let removed = false;
-        try { localStorage.removeItem(storageKey.value); removed = true; } catch { /* IndexedDB may still be available. */ }
-        try { await deleteIndexedDraft(storageKey.value); removed = true; } catch { /* localStorage may still be available. */ }
+        try { localStorage.removeItem(storageKey); removed = true; } catch { /* IndexedDB may still be available. */ }
+        try { await deleteIndexedDraft(storageKey); removed = true; } catch { /* localStorage may still be available. */ }
         if (!removed) error.value = 'pages.draft_failed';
         if (canUseServer() && navigator.onLine) {
-            getApi().then((api) => api.contentTools().delete(`post/drafts/${encodeURIComponent(authStore.userData.id)}`)).catch(() => {});
+            getApi().then((api) => api.contentTools().delete(`post/drafts/${encodeURIComponent(userId)}`)).catch(() => {});
         }
         latestDraft = null;
         status.value = '';
     }
 
+    async function saveBeforeClose() {
+        if (disposed) return;
+        disposed = true;
+        clearTimeout(localSaveTimer);
+        clearTimeout(saveTimer);
+        if (authStore.userData?.id !== userId) return;
+        if (!waitingForLocalDraft) {
+            if (localSaveTimer) await snapshotDraft();
+            return;
+        }
+        if (!edited.size) return;
+
+        // The attachment request can still be pending when the editor closes. Store only
+        // the changed fields so defaults cannot overwrite marks and metadata we haven't read.
+        const needsReconciliation = waitingForServerDraft;
+        const changes = editedFields(JSON.parse(JSON.stringify(payload())));
+        const savedAt = new Date().toISOString();
+        const localDraft = await localDraftRead;
+        try {
+            const newer = JSON.parse(localStorage.getItem(storageKey) || 'null');
+            if (Date.parse(newer?.savedAt) > Date.parse(savedAt)) return;
+        } catch { /* IndexedDB can still accept the edit. */ }
+        await writeLocalDraft(needsReconciliation ? pendingSnapshot(localDraft, changes, savedAt) : {
+            payload: mergeDraftFields(localDraft?.payload, changes),
+            savedAt,
+            partial: !localDraft || Boolean(localDraft.partial),
+        });
+    }
+
     function syncWhenOnline() {
-        if (latestDraft) saveServerDraft(latestDraft);
-        else restoreDraft();
+        if (!latestDraft || latestDraft.partial || waitingForServerDraft) restoreDraft();
+        else saveServerDraft(latestDraft);
+    }
+
+    if (preserveEdits) {
+        watch(() => {
+            const { content, marks, license, scheduled_at, shot_metadata } = payload();
+            return { content, ...marks, license, scheduled_at, shot_metadata: JSON.stringify(shot_metadata || {}) };
+        }, (current, previous) => {
+            if (applyingRestore) return;
+            Object.keys(current).forEach(field => {
+                if (current[field] !== previous[field]) edited.add(field);
+            });
+        }, { flush: 'sync' });
     }
 
     watch(() => ({
@@ -277,5 +410,5 @@ export function useEditorDraft(editorStore, authStore) {
         });
     }
 
-    return { draftStatus: status, draftError: error, saveDraft, restoreDraft, clearDraft };
+    return { draftStatus: status, draftError: error, saveDraft, restoreDraft, clearDraft, applyRestoredDraft, saveBeforeClose };
 }

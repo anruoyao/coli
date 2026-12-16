@@ -6,6 +6,8 @@ import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { smileysAndEmotionEmojis } from '@/assets/emojis/apple/categories/smileys-and-emotions.js'
 import PostMoreMenu, { type PostMenuAction } from '../../home/PostMoreMenu'
 
+const LIKE_ID = '2764-fe0f'
+
 export type PostData = {
   id: number | string
   hash_id: string
@@ -77,6 +79,7 @@ export type PostData = {
     blurred_preview?: string
     ai_generated?: boolean
     ai_badge_visible?: boolean
+    content_rating?: string
     is_sensitive?: boolean
   }
 }
@@ -210,37 +213,17 @@ function isSensitivePost(post?: PostData | null) {
   )
 }
 
-function SensitiveContentGate({
-  labels,
-  onReveal,
-}: {
-  labels: PostLabels
-  onReveal: () => void
-}) {
-  return (
-    <section className="react-profile-post__sensitive-gate">
-      <strong>{labels.sensitiveTitle || 'Sensitive content'}</strong>
-      <p>{labels.sensitiveDescription || 'This publication may contain sensitive content.'}</p>
-      <button type="button" onClick={onReveal}>
-        {labels.revealSensitive || 'Click to view'}
-      </button>
-    </section>
-  )
-}
-
 function MediaContent({
   post,
   labels,
   openLightbox,
-  sensitive,
-  sensitiveRevealed,
+  covered,
   onRevealSensitive,
 }: {
   post: PostData
   labels: PostLabels
   openLightbox: ProfilePostCardProps['openLightbox']
-  sensitive: boolean
-  sensitiveRevealed: boolean
+  covered: boolean
   onRevealSensitive: () => void
 }) {
   const media = post.relations?.media || []
@@ -254,6 +237,7 @@ function MediaContent({
   }
   if (!media.length) return null
 
+  const cover = covered && <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
   const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
   const onOpenImages = () => {
     const sources = images.map(mediaSource).filter(Boolean)
@@ -270,27 +254,23 @@ function MediaContent({
     const item = media[0]
     return (
       <div className="react-profile-post__media-wrap">
-        <div className={sensitive && !sensitiveRevealed ? 'react-profile-post__media is-sensitive' : 'react-profile-post__media'}>
-          <video controls={!sensitive || sensitiveRevealed} preload="metadata" poster={item.thumbnail_url || undefined}>
+        <div className="react-profile-post__media" inert={covered} aria-hidden={covered || undefined}>
+          <video controls={!covered} preload="metadata" poster={item.thumbnail_url || undefined}>
             <source src={item.source_url || undefined} />
           </video>
         </div>
-        {sensitive && !sensitiveRevealed && (
-          <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
-        )}
+        {cover}
       </div>
     )
   }
   if (post.type === 'audio' || media.some(item => item.type === 'audio')) {
     return (
       <div className="react-profile-post__media-wrap">
-        <div className="react-profile-post__media react-profile-post__media--audio">
+        <div className="react-profile-post__media react-profile-post__media--audio" inert={covered} aria-hidden={covered || undefined}>
           <span className="react-profile-post__media-symbol" aria-hidden="true">♫</span>
-          <audio controls={!sensitive || sensitiveRevealed} preload="metadata" src={media[0].source_url || undefined} />
+          <audio controls={!covered} preload="metadata" src={media[0].source_url || undefined} />
         </div>
-        {sensitive && !sensitiveRevealed && (
-          <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
-        )}
+        {cover}
       </div>
     )
   }
@@ -298,40 +278,34 @@ function MediaContent({
     const item = media[0]
     return (
       <div className="react-profile-post__media-wrap">
-        <a className="react-profile-post__document" href={item.source_url || '#'} target="_blank" rel="noreferrer">
+        <a className="react-profile-post__document" href={item.source_url || '#'} target="_blank" rel="noreferrer"
+          inert={covered} aria-hidden={covered || undefined}>
           <span className="react-profile-post__media-symbol" aria-hidden="true">▤</span>
           <span>{item.extension?.toUpperCase() || labels.document}</span>
           <Icon name="arrow" />
         </a>
-        {sensitive && !sensitiveRevealed && (
-          <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
-        )}
+        {cover}
       </div>
     )
   }
 
+  if (!images.length) return null
+  const galleryClass = images.length > 1 ? 'react-profile-post__gallery is-multi' : 'react-profile-post__gallery'
   return (
-    <div className={`react-profile-post__gallery-wrap${images.length > 1 ? ' is-multi' : ''}`}>
-      <div className={`react-profile-post__gallery${images.length > 1 ? ' is-multi' : ''}`}>
-      {images.map((item, index) => {
-        const source = mediaSource(item)
-        return (
-          <div className="react-profile-post__image-cell" key={item.id ?? `${source}-${index}`}>
-            <button
-              type="button"
-              className="react-profile-post__image-button"
-              aria-label={labels.viewMedia}
-              onClick={sensitive && !sensitiveRevealed ? onRevealSensitive : onOpenImages}
-            >
-              {source && <img src={source} alt="" loading="lazy" decoding="async" />}
-            </button>
-            {sensitive && !sensitiveRevealed && (
-              <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
-            )}
-          </div>
-        )
-      })}
+    <div className="react-profile-post__gallery-wrap">
+      <div className={galleryClass} inert={covered} aria-hidden={covered || undefined}>
+        {images.map((item, index) => {
+          const source = mediaSource(item)
+          return (
+            <div className="react-profile-post__image-cell" key={item.id ?? `${source}-${index}`}>
+              <button type="button" className="react-profile-post__image-button" aria-label={labels.viewMedia} onClick={onOpenImages}>
+                {source && <img src={source} alt="" loading="lazy" decoding="async" />}
+              </button>
+            </div>
+          )
+        })}
       </div>
+      {cover}
     </div>
   )
 }
@@ -422,7 +396,7 @@ function PollContent({ poll, isGuest, requestGate, onUpdate, labels }: {
   }
   return (
     <div className="react-profile-post__poll">
-      <span className="react-profile-post__poll-label">{labels.publicPoll || 'Public poll'}</span>
+      {!poll.is_anonymous && <span className="react-profile-post__poll-label">{labels.publicPoll || 'Public poll'}</span>}
       {poll.choices?.map((choice, index) => (
         <button type="button" className="react-profile-post__poll-choice" key={`${choice.label || choice.text}-${index}`}
           disabled={!isGuest && (busy || poll.has_voted || poll.is_expired)} onClick={() => void vote(index)}>
@@ -438,7 +412,7 @@ function PollContent({ poll, isGuest, requestGate, onUpdate, labels }: {
         {' · '}
         {poll.is_expired ? labels.finalResults || 'Final results' : labels.activePoll || 'Active poll'}
       </small>
-      {poll.voter_users?.length ? (
+      {!poll.is_anonymous && poll.voter_users?.length ? (
         <div className="react-profile-post__poll-voters" aria-label={(labels.votes || (count => `${count} votes`))(totalVotes)}>
           {poll.voter_users.slice(0, 7).map((voter, index) => (
             <span key={voter.id ?? index} title={voter.name || undefined}>
@@ -455,32 +429,39 @@ function PollContent({ poll, isGuest, requestGate, onUpdate, labels }: {
 function ReactionPicker({
   labels,
   onSelect,
+  onClose,
 }: {
   labels: PostLabels
   onSelect: (unifiedId: string) => void
+  onClose: () => void
 }) {
   const emojiBase = (globalThis as any).embedder?.('links.assets.emoji') || ''
   return (
-    <div className="react-profile-post__reaction-picker" role="group" aria-label={labels.addReaction || labels.postActions}>
-      {smileysAndEmotionEmojis.emojis.slice(0, 45).map(emoji => (
+    <div className="react-profile-post__reaction-picker" role="group" aria-label={labels.addReaction || labels.postActions}
+      onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
+      {smileysAndEmotionEmojis.emojis.slice(0, 45).map((emoji, index) => (
         <button
           key={emoji.unified}
           type="button"
+          autoFocus={index === 0}
           title={emoji.short_name}
           onClick={() => onSelect(emoji.unified.toLowerCase())}
         >
           <img src={`${emojiBase}/${emoji.image}`} alt={emoji.short_name} loading="lazy" />
         </button>
       ))}
+      <button type="button" onClick={onClose}>{labels.cancel}</button>
     </div>
   )
 }
 
 function ReactionList({
   reactions,
+  disabled,
   onSelect,
 }: {
   reactions: NonNullable<PostData['relations']>['reactions']
+  disabled: boolean
   onSelect: (unifiedId: string) => void
 }) {
   if (!reactions?.length) return null
@@ -491,7 +472,9 @@ function ReactionList({
           key={reaction.unified_id}
           type="button"
           className={reaction.has_reacted ? 'is-active' : undefined}
+          aria-label={`${reaction.native_symbol || reaction.unified_id} ${reaction.total || 0}`}
           aria-pressed={Boolean(reaction.has_reacted)}
+          disabled={disabled}
           onClick={() => reaction.unified_id && onSelect(reaction.unified_id)}
         >
           {reaction.image_url
@@ -644,9 +627,11 @@ export default function ProfilePostCard({
   const reactionBusyRef = useRef(false)
   const bookmarkBusyRef = useRef(false)
   const pinBusyRef = useRef(false)
-  const menuRef = useRef<HTMLDivElement | null>(null)
+  const likeButton = useRef<HTMLButtonElement>(null)
   const author = post.relations?.user
-  const like = reactions.find(item => item.unified_id?.toLowerCase() === '2764-fe0f')
+  const like = reactions.find(item => item.unified_id?.toLowerCase() === LIKE_ID)
+  const otherReactions = reactions.filter(item => item.unified_id && item.unified_id.toLowerCase() !== LIKE_ID)
+  const canReact = isGuest || post.meta?.permissions?.can_like !== false
   const ageLocked = Boolean(post.meta?.age_locked)
   const sensitive = isSensitivePost(post)
   const contentAvailable = !ageLocked
@@ -658,11 +643,12 @@ export default function ProfilePostCard({
     setTranslated('')
     setSourceLanguage('')
     setSensitiveRevealed(false)
+    setReactionPickerOpen(false)
     setBookmarked(Boolean(post.meta?.activity?.bookmarked))
     setPinned(Boolean(isPinned || post.meta?.profile_pinned))
     setReactions(post.relations?.reactions || [])
     setPoll(post.relations?.poll)
-  }, [post.id])
+  }, [post.id, isGuest])
 
   const guard = () => {
     if (!isGuest) return true
@@ -670,12 +656,17 @@ export default function ProfilePostCard({
     return false
   }
 
+  const closeReactionPicker = () => {
+    setReactionPickerOpen(false)
+    likeButton.current?.focus()
+  }
+
   const updateReaction = async (unifiedId: string) => {
     if (reactionBusyRef.current || !guard()) return
-    if (post.meta?.permissions?.can_like === false) return
+    if (!canReact) return
+    if (reactionPickerOpen) closeReactionPicker()
     reactionBusyRef.current = true
     setReactionBusy(true)
-    setReactionPickerOpen(false)
     try {
       const response = await colibriAPI().userTimeline().with({ unified_id: unifiedId, post_id: post.id }).sendTo('post/reaction/add')
       const updated = response.data.data || []
@@ -775,7 +766,7 @@ export default function ProfilePostCard({
     if (value === 'open') return navigate({ name: 'publication_index', params: { hash_id: post.hash_id } })
     if (value === 'translate') return void translate()
     if (value === 'reaction') {
-      if (guard()) setReactionPickerOpen(true)
+      if (canReact && guard()) setReactionPickerOpen(true)
       return
     }
     if (value === 'quote') {
@@ -820,7 +811,7 @@ export default function ProfilePostCard({
   }
 
   const menuItems = useMemo<PostMenuAction[]>(() => [
-    { value: 'reaction', label: labels.addReaction || labels.like },
+    ...(canReact ? [{ value: 'reaction', label: labels.addReaction || labels.like, disabled: reactionBusy }] : []),
     ...(post.content && post.meta?.is_translatable
       ? [{
           value: 'translate',
@@ -857,6 +848,7 @@ export default function ProfilePostCard({
     author?.username,
     bookmarkBusy,
     bookmarked,
+    canReact,
     labels,
     pinBusy,
     pinned,
@@ -865,6 +857,7 @@ export default function ProfilePostCard({
     post.meta?.permissions?.can_delete,
     post.meta?.permissions?.can_pin,
     post.meta?.permissions?.can_report,
+    reactionBusy,
     translated,
     translating,
   ])
@@ -887,16 +880,16 @@ export default function ProfilePostCard({
           {(pinned || post.meta?.profile_pinned) && <span className="react-profile-post__pin-label"><Icon name="pin" /></span>}
         </div>
 
-        <MediaContent post={post} labels={labels} openLightbox={openLightbox} />
-        {post.relations?.poll && <PollContent post={post} isGuest={isGuest} requestGate={requestGate}
-          onUpdate={poll => { post.relations ??= {}; post.relations.poll = poll }} />}
-        {post.relations?.quoted_post && (
+        <MediaContent post={post} labels={labels} openLightbox={openLightbox}
+          covered={sensitive && !sensitiveRevealed} onRevealSensitive={() => setSensitiveRevealed(true)} />
+        {contentAvailable && poll && <PollContent poll={poll} isGuest={isGuest} requestGate={requestGate} onUpdate={updatePoll} labels={labels} />}
+        {contentAvailable && post.relations?.quoted_post && (
           <button type="button" className="react-profile-post__quote" onClick={() => navigate({ name: 'publication_index', params: { hash_id: post.relations?.quoted_post?.hash_id || '' } })}>
             <strong>{post.relations.quoted_post.relations?.user?.name}</strong>
             <span>{post.relations.quoted_post.content}</span>
           </button>
         )}
-        {post.relations?.link_snapshot && (
+        {contentAvailable && post.relations?.link_snapshot && (
           <a className="react-profile-post__link-preview" href={post.relations.link_snapshot.url || '#'} target="_blank" rel="noreferrer">
             {post.relations.link_snapshot.metadata?.image_url || post.relations.link_snapshot.metadata?.image
               ? <img src={post.relations.link_snapshot.metadata.image_url || post.relations.link_snapshot.metadata.image} alt="" />
@@ -912,7 +905,7 @@ export default function ProfilePostCard({
           </div>
         )}
         {displayContent && <div className="react-profile-post__content" dangerouslySetInnerHTML={{ __html: postHtml }} />}
-        {post.meta?.is_translatable && (
+        {displayContent && post.meta?.is_translatable && (
           <button type="button" className="react-profile-post__translate" disabled={translating} onClick={() => void translate()}>
             <Icon name="translate" />
             {translating ? labels.translating : translated ? (sourceLanguage ? labels.translatedFrom(sourceLanguage) : labels.showUntranslated) : labels.translate}
@@ -930,8 +923,10 @@ export default function ProfilePostCard({
           </a>
         )}
 
+        <ReactionList reactions={otherReactions} disabled={reactionBusy || !canReact} onSelect={unifiedId => void updateReaction(unifiedId)} />
         <div className="react-profile-post__actions" role="group" aria-label={labels.postActions}>
-          <button type="button" aria-label={labels.like} aria-pressed={Boolean(like?.has_reacted)} disabled={reactionBusy} onClick={() => void updateReaction()}>
+          <button ref={likeButton} type="button" aria-label={labels.like} aria-pressed={Boolean(like?.has_reacted)}
+            disabled={reactionBusy || !canReact} onClick={() => void updateReaction(LIKE_ID)}>
             <Icon name="heart" filled={Boolean(like?.has_reacted)} /><span>{like?.total || ''}</span>
           </button>
           <button type="button" aria-label={labels.comments} onClick={() => navigate({ name: 'publication_index', params: { hash_id: post.hash_id } })}>
@@ -941,11 +936,12 @@ export default function ProfilePostCard({
             <Icon name="share" />
           </button>
           <span className="react-profile-post__actions-spacer" />
-          <button type="button" aria-label={bookmarked ? labels.unbookmark : labels.bookmark} aria-pressed={bookmarked} disabled={reactionBusy} onClick={() => void updateBookmark()}>
+          <button type="button" aria-label={bookmarked ? labels.unbookmark : labels.bookmark} aria-pressed={bookmarked} disabled={bookmarkBusy} onClick={() => void updateBookmark()}>
             <Icon name="bookmark" filled={bookmarked} />
           </button>
           {post.views_count?.formatted !== undefined && <span className="react-profile-post__views">{labels.views(post.views_count.formatted)}</span>}
         </div>
+        {reactionPickerOpen && <ReactionPicker labels={labels} onSelect={unifiedId => void updateReaction(unifiedId)} onClose={closeReactionPicker} />}
         {shareOpen && (
           <div className="react-profile-post__share-popover">
             <button type="button" onClick={() => void copy(postLink, 'Link has been copied to clipboard!')}>{labels.copyLink}</button>
@@ -953,7 +949,7 @@ export default function ProfilePostCard({
           </div>
         )}
       </div>
-      <div className="react-profile-post__menu-wrap" ref={menuRef}>
+      <div className="react-profile-post__menu-wrap">
         <PostMoreMenu
           label={labels.postActions}
           items={menuItems}

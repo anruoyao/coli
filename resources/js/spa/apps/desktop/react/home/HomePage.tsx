@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { GlassButton } from '@glass/glass-button'
+import { useEffect, useRef, type ComponentProps } from 'react'
 import { GlassTabs } from '@glass/glass-tabs'
+import { HomeFeedSkeleton, HomeLayout, HomeStorySkeletons } from './HomeLoading'
 import PostCard from './PostCard'
 
 type FeedState = {
@@ -16,20 +16,41 @@ type Story = {
   relations?: { user?: { name?: string; avatar_url?: string } }
 }
 
-export type HomePost = {
-  id: number | string
-  hash_id: string
-  [key: string]: any
+type PostCardProps = ComponentProps<typeof PostCard>
+type HomePost = PostCardProps['post']
+
+type HomeLabels = {
+  feed: string
+  following: string
+  forYou: string
+  recommendationSource: string
+  allSources: string
+  followedTags: string
+  stories: string
+  newStory: string
+  story: string
+  composerPlaceholder: string
+  uploadImages: string
+  addToCollection: string
+  emptyFeed: string
+  emptyFeedCaption: string
+  search: string
+  newPost: string
+  explore: string
+  pinned: string
+  newPosts: string
+  loadError: string
+  retry: string
+  loading: string
+  loadMore: string
+  post: PostCardProps['labels']
 }
 
 export type HomePageProps = {
-  routeName: string
-  routePath: string
-  routeQuery: Record<string, any>
   isGuest: boolean
   user: null | { id: number | string; name?: string; username?: string; avatarUrl?: string }
   locale: string
-  labels: Record<string, any>
+  labels: HomeLabels
   activeTab: number
   recommendationSource: string
   current: FeedState
@@ -38,7 +59,8 @@ export type HomePageProps = {
   globalPinnedPosts: HomePost[]
   feedError: boolean
   stories: Story[]
-  navigate: (to: any) => void
+  storiesLoading: boolean
+  navigate: PostCardProps['navigate']
   requestGate: () => void
   switchTab: (index: number) => void
   switchSource: (source: string) => void
@@ -47,7 +69,7 @@ export type HomePageProps = {
   retryFeed: () => void
   openEditor: (section?: string) => void
   createStory: () => void
-  openLightbox: (album: any) => void
+  openLightbox: PostCardProps['openLightbox']
   removePost: (post: HomePost) => void
 }
 
@@ -73,7 +95,7 @@ function Avatar({ src, name, size = 'normal' }: { src?: string; name?: string; s
 
 function Composer({ props }: { props: HomePageProps }) {
   const { labels, user } = props
-  return <section className="react-home-composer" aria-label={labels.feed}>
+  return <section className="react-home-composer" aria-label={labels.newPost}>
     <Avatar src={user?.avatarUrl} name={user?.name} />
     <button type="button" className="react-home-composer__prompt" onClick={() => props.openEditor()}>
       {labels.composerPlaceholder}
@@ -90,23 +112,23 @@ function Composer({ props }: { props: HomePageProps }) {
 }
 
 function Stories({ props }: { props: HomePageProps }) {
-  const { labels, stories, isGuest, user } = props
-  if (isGuest) return null
+  const { labels, stories, storiesLoading, user } = props
   return <section className="react-home-stories" aria-label={labels.stories}>
     <button type="button" className="react-home-story" onClick={props.createStory}>
       <span className="react-home-story__avatar is-create">
         <Avatar src={user?.avatarUrl} name={user?.name} size="large" />
         <span className="react-home-story__plus">+</span>
       </span>
-      <span>{labels.newStory}</span>
+      <span className="react-home-story__caption">{labels.newStory}</span>
     </button>
+    {storiesLoading && stories.length === 0 && <HomeStorySkeletons count={4} />}
     {stories.map(story => {
       const person = story.relations?.user || {}
       return <button key={story.story_uuid} type="button" className="react-home-story" onClick={() => props.navigate({ name: 'stories_index', params: { story_uuid: story.story_uuid } })}>
         <span className={`react-home-story__avatar${!story.is_seen && !story.is_owner ? ' is-unseen' : ''}`}>
           <Avatar src={person.avatar_url} name={person.name} size="large" />
         </span>
-        <span>{person.name || labels.story}</span>
+        <span className="react-home-story__caption">{person.name || labels.story}</span>
       </button>
     })}
   </section>
@@ -118,79 +140,73 @@ function EmptyFeed({ props }: { props: HomePageProps }) {
     <span className="react-home-state__icon"><Icon name="story" /></span>
     <h2>{labels.emptyFeed}</h2>
     <p>{labels.emptyFeedCaption}</p>
-    {isGuest ? <GlassButton size="md" material="tinted" onClick={() => props.navigate({ name: 'search_index' })}>
-      <Icon name="search" />{labels.search}
-    </GlassButton> : <div className="react-home-state__actions">
-      <GlassButton size="md" material="tinted" onClick={() => props.openEditor()}>{labels.newPost}</GlassButton>
-      <GlassButton size="md" material="tinted" onClick={() => props.navigate({ name: 'explore_posts' })}>
-        <Icon name="explore" />{labels.explore}
-      </GlassButton>
-    </div>}
+    <div className="react-home-state__actions">
+      {isGuest ? (
+        <button type="button" className="react-home-action is-primary" onClick={() => props.navigate({ name: 'search_index' })}>
+          <Icon name="search" />{labels.search}
+        </button>
+      ) : (
+        <>
+          <button type="button" className="react-home-action is-primary" onClick={() => props.openEditor()}>{labels.newPost}</button>
+          <button type="button" className="react-home-action" onClick={() => props.navigate({ name: 'explore_posts' })}>
+            <Icon name="explore" />{labels.explore}
+          </button>
+        </>
+      )}
+    </div>
   </section>
-}
-
-function LoadingFeed({ label }: { label: string }) {
-  return <div className="react-home-skeletons" role="status" aria-label={label} aria-busy="true">
-    {Array.from({ length: 3 }, (_, index) => <article className="react-home-skeleton" key={index}>
-      <span className="react-home-skeleton__avatar" />
-      <span className="react-home-skeleton__line is-author" />
-      <span className="react-home-skeleton__line is-copy" />
-      {index === 0 && <span className="react-home-skeleton__media" />}
-      <span className="react-home-skeleton__actions" />
-    </article>)}
-  </div>
 }
 
 export default function HomePage(props: HomePageProps) {
   const sentinel = useRef<HTMLDivElement>(null)
-  const busyRef = useRef(false)
-  const { labels } = props
-
-  useEffect(() => {
-    busyRef.current = props.current.loading || props.current.paging
-  }, [props.current.loading, props.current.paging])
+  const { labels, isGuest, activeTab, recommendationSource, current, feedError, activePosts, loadMorePosts } = props
+  const canPage = !current.loading && !feedError && activePosts.length > 0 && current.hasMore
+  const showPinned = !isGuest && props.globalPinnedPosts.length > 0
 
   useEffect(() => {
     const node = sentinel.current
-    if (!node || !props.current.hasMore || props.feedError || typeof IntersectionObserver === 'undefined') return
+    if (!node || !canPage || current.paging || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting) || busyRef.current) return
-      busyRef.current = true
-      props.loadMorePosts()
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      loadMorePosts()
     }, { rootMargin: '620px 0px' })
     observer.observe(node)
     return () => observer.disconnect()
-  }, [props.current.hasMore, props.feedError, props.loadMorePosts])
+  }, [isGuest, activeTab, recommendationSource, canPage, current.paging, loadMorePosts])
 
-  const followingLabel = labels.following
-  const recommendedLabel = labels.forYou
+  const renderPost = (post: HomePost) => (
+    <PostCard
+      post={post}
+      isGuest={isGuest}
+      locale={props.locale}
+      labels={labels.post}
+      navigate={props.navigate}
+      requestGate={props.requestGate}
+      openLightbox={props.openLightbox}
+      onDeleted={props.removePost}
+    />
+  )
 
-  return <main className="react-home-page">
-    <header className="react-home-header">
-      <div>
-        <span className="react-home-eyebrow">{labels.homeEyebrow}</span>
-        <h1>{labels.feed}</h1>
-      </div>
-      {!props.isGuest && <GlassTabs
+  return (
+    <HomeLayout
+      title={labels.feed}
+      tabs={!isGuest && <GlassTabs
         aria-label={labels.feed}
-        value={String(props.activeTab)}
+        value={String(activeTab)}
         onValueChange={value => props.switchTab(Number(value))}
         options={[
-          { value: '0', label: followingLabel },
-          { value: '1', label: recommendedLabel },
+          { value: '0', label: labels.following },
+          { value: '1', label: labels.forYou },
         ]}
         size="lg"
         className="react-home-tabs"
       />}
-    </header>
-
-    {!props.isGuest && <Composer props={props} />}
-    <Stories props={props} />
-
-    {!props.isGuest && props.activeTab === 1 && <div className="react-home-source-tabs-wrap">
-      <GlassTabs
+      composer={!isGuest && <Composer props={props} />}
+      stories={!isGuest && <Stories props={props} />}
+      sourceTabs={!isGuest && activeTab === 1 && <GlassTabs
         aria-label={labels.recommendationSource}
-        value={props.recommendationSource}
+        value={recommendationSource}
         onValueChange={props.switchSource}
         options={[
           { value: '', label: labels.allSources },
@@ -198,57 +214,44 @@ export default function HomePage(props: HomePageProps) {
         ]}
         size="md"
         className="react-home-source-tabs"
-      />
-    </div>}
+      />}
+    >
+      {current.loading ? <HomeFeedSkeleton label={labels.loading} /> : (
+        <div className="react-home-feed">
+          {showPinned && props.globalPinnedPosts.map(post => (
+            <div className="react-home-pinned-post" key={`pin_${post.hash_id}`}>
+              <span className="react-home-pinned"><Icon name="pin" />{labels.pinned}</span>
+              {renderPost(post)}
+            </div>
+          ))}
 
-    {props.current.loading ? <LoadingFeed label={labels.loading} /> : <>
-      {!props.isGuest && props.globalPinnedPosts.map(post => <article className="react-home-post-wrap" key={`pin_${post.hash_id}`}>
-        <div className="react-home-pinned"><Icon name="pin" />{labels.pinned}</div>
-        <PostCard
-          post={post}
-          isGuest={props.isGuest}
-          locale={props.locale}
-          labels={labels.post}
-          navigate={props.navigate}
-          requestGate={props.requestGate}
-          openLightbox={props.openLightbox}
-          onDeleted={() => props.removePost(post)}
-        />
-      </article>)}
+          {props.activeUpdates.length > 0 && (
+            <button type="button" className="react-home-action react-home-updates" onClick={props.applyUpdate}>
+              <Icon name="refresh" />
+              {labels.newPosts.replace('{count}', String(props.activeUpdates.length))}
+            </button>
+          )}
 
-      {props.activeUpdates.length > 0 && <button type="button" className="react-home-updates" onClick={props.applyUpdate}>
-        <Icon name="refresh" />
-        <span>{labels.newPosts.replace('{count}', String(props.activeUpdates.length))}</span>
-      </button>}
+          {activePosts.map(post => <div key={post.hash_id}>{renderPost(post)}</div>)}
 
-      {props.activePosts.map(post => <div className="react-home-post-wrap" key={post.hash_id}>
-        <PostCard
-          post={post}
-          isGuest={props.isGuest}
-          locale={props.locale}
-          labels={labels.post}
-          navigate={props.navigate}
-          requestGate={props.requestGate}
-          openLightbox={props.openLightbox}
-          onDeleted={() => props.removePost(post)}
-        />
-      </div>)}
+          {feedError && (
+            <div className="react-home-feedback">
+              <span role="alert">{labels.loadError}</span>
+              <button type="button" className="react-home-action" onClick={props.retryFeed}>{labels.retry}</button>
+            </div>
+          )}
 
-      {props.feedError && <div className="react-home-feedback" role="alert">
-        <span>{labels.loadError}</span>
-        <GlassButton size="md" material="tinted" disabled={props.current.paging} onClick={props.retryFeed}>{labels.retry}</GlassButton>
-      </div>}
+          {!activePosts.length && !feedError && !showPinned && <EmptyFeed props={props} />}
 
-      {!props.activePosts.length && !props.feedError && (!props.globalPinnedPosts.length || props.isGuest)
-        ? <EmptyFeed props={props} />
-        : null}
-
-      {props.activePosts.length > 0 && props.current.hasMore && <div className="react-home-load-more">
-        <div ref={sentinel} aria-hidden="true" />
-        {props.current.paging
-          ? <span className="react-home-loading-more" role="status">{labels.loading}</span>
-          : <GlassButton size="md" material="tinted" onClick={props.loadMorePosts}>{labels.loadMore}</GlassButton>}
-      </div>}
-    </>}
-  </main>
+          {canPage && (
+            <div className="react-home-load-more" ref={sentinel}>
+              <button type="button" className="react-home-action" disabled={current.paging} onClick={loadMorePosts}>
+                {current.paging ? <span className="react-home-loading-more" role="status">{labels.loading}</span> : labels.loadMore}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </HomeLayout>
+  )
 }
