@@ -20,6 +20,14 @@ return [
 	],
 	'editor' => [
 		'add_caption' => 'Add caption...',
+		'caption_label' => 'Add a caption',
+		'caption_limit_reached' => 'Shorten the caption to make room.',
+		'preview_label' => 'Story preview',
+		'format_hint' => 'Photo or video · visible for 24 hours',
+		'choose_media' => 'Choose a photo or video',
+		'emoji_label' => 'Add emoji',
+		'remove_media' => 'Remove selected media',
+		'upload_progress' => 'Upload progress',
 		'publish_story' => 'Publish story',
 	],
 ];

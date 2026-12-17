@@ -17,6 +17,7 @@ namespace App\Http\Controllers\Api\User\Story;
 
 use App\Actions\Story\DeleteStoryFrameAction;
 use App\Database\Configs\Table;
+use App\Enums\Media\MediaStatus;
 use App\Enums\Story\StoryStatus;
 use App\Events\User\Story\StoryCreatedEvent;
 use App\Http\Controllers\Controller;
@@ -31,6 +32,7 @@ use App\Traits\Http\Api\SupportsApiResponses;
 use App\Traits\Http\Controllers\Api\User\Story\InteractsWithDraftStoryFrame;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -39,11 +41,6 @@ class StoryController extends Controller
     use InteractsWithDraftStoryFrame,
         AuthorizesRequests,
         SupportsApiResponses;
-
-    public function __construct()
-    {
-        $this->fetchOrInitializeDraftStoryFrame();
-    }
 
     public function getStories(Request $request, string $storyId)
     {
@@ -85,9 +82,24 @@ class StoryController extends Controller
 
     public function create(Request $request)
     {
-        $storyMedia = $this->draftStoryFrame->media->first();
+        $request->validate([
+            'media_id' => ['sometimes', 'integer', 'min:1'],
+            'content' => ['nullable', 'string', XRule::join('max', config('story.validation.content.max'))]
+        ]);
 
-        if(empty($storyMedia)) {
+        return $this->withLockedStoryDraft(fn () => $this->publishDraft($request));
+    }
+
+    private function publishDraft(Request $request)
+    {
+        $media = $this->draftStoryFrame?->media()->limit(2)->get();
+
+        if ($media && $media->count() > 1) {
+            return $this->responseValidationError(['message' => __('api/error.story_media_replace_required')]);
+        }
+
+        $storyMedia = $media?->first();
+        if (! $storyMedia && ! $request->has('media_id')) {
             return $this->responseError([
                 'message' => __('api/error.story_media_required'),
                 'errors' => [
@@ -98,39 +110,47 @@ class StoryController extends Controller
             ]);
         }
 
-        else{
-            $request->validate([
-                'content' => ['nullable', 'string', XRule::join('max', config('story.validation.content.max'))]
-            ]);
+        if (! $storyMedia || (int) $storyMedia->id !== $request->integer('media_id')) {
+            return $this->storyMediaChanged();
+        }
 
-            $isVideo = $this->draftStoryFrame->type->isVideo();
+        $isVideo = $this->draftStoryFrame->type->isVideo();
+        $sourceDisk = in_array($storyMedia->status, [MediaStatus::PROCESSING, MediaStatus::UNPROCESSED], true)
+            ? 'local'
+            : $storyMedia->disk;
 
-            $updateData = [
-                'content' => e($request->string('content')),
-                'status' => $isVideo ? StoryStatus::PROCESSING : StoryStatus::ACTIVE,
-                'expires_at' => now()->addHours(24)
-            ];
+        if (empty($storyMedia->source_path) || ! Storage::disk($sourceDisk)->fileExists($storyMedia->source_path)
+            || (($isVideo || $storyMedia->thumbnail_path) && (empty($storyMedia->thumbnail_path)
+                || empty($storyMedia->thumbnail_disk)
+                || ! Storage::disk($storyMedia->thumbnail_disk)->fileExists($storyMedia->thumbnail_path)))) {
+            return $this->responseValidationError(['message' => __('api/error.story_media_unavailable')]);
+        }
 
-            if(! $isVideo) {
-                $updateData['duration_seconds'] = config('story.image_clip_size');
-            }
+        $updateData = [
+            'content' => e($request->string('content')),
+            'status' => $isVideo ? StoryStatus::PROCESSING : StoryStatus::ACTIVE,
+            'expires_at' => now()->addHours(24)
+        ];
 
-            $this->draftStoryFrame->update($updateData);
+        if(! $isVideo) {
+            $updateData['duration_seconds'] = config('story.image_clip_size');
+        }
 
-            event(new StoryCreatedEvent($this->draftStoryFrame));
+        $this->draftStoryFrame->update($updateData);
 
-            if(empty($isVideo)) {
-                $myStory = me()->story()->withRelations()->first();
+        event(new StoryCreatedEvent($this->draftStoryFrame));
 
-                return $this->responseSuccess([
-                    'data' => StoryResource::make($myStory)
-                ]);
-            }
+        if(empty($isVideo)) {
+            $myStory = me()->story()->withRelations()->first();
 
             return $this->responseSuccess([
-                'data' => null
+                'data' => StoryResource::make($myStory)
             ]);
         }
+
+        return $this->responseSuccess([
+            'data' => null
+        ]);
     }
 
     public function recordView(Request $request)

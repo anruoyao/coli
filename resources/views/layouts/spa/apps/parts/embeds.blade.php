@@ -84,6 +84,11 @@
 			validation: {
 				user: {
 					bio: @json(config('user.validation.bio'))
+				},
+				story: {
+					content: {
+						max: @json(config('story.validation.content.max'))
+					}
 				}
 			},
 			chat: {

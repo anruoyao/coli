@@ -20,6 +20,14 @@ return [
 	],
 	'editor' => [
 		'add_caption' => 'キャプションを追加...',
+		'caption_label' => 'キャプションを追加',
+		'caption_limit_reached' => 'キャプションを短くしてから追加してください。',
+		'preview_label' => 'ストーリーのプレビュー',
+		'format_hint' => '写真または動画・24時間表示',
+		'choose_media' => '写真または動画を選択',
+		'emoji_label' => '絵文字を追加',
+		'remove_media' => '選択したメディアを削除',
+		'upload_progress' => 'アップロードの進行状況',
 		'publish_story' => 'ストーリーを公開',
 	],
 ];

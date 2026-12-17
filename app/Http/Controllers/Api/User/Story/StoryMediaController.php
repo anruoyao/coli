@@ -15,6 +15,7 @@
 
 namespace App\Http\Controllers\Api\User\Story;
 
+use App\Actions\Media\DeleteMediaAction;
 use Exception;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
@@ -25,7 +26,6 @@ use App\Enums\Media\MediaStatus;
 use Illuminate\Http\UploadedFile;
 use App\Http\Controllers\Controller;
 use App\Traits\Http\Api\SupportsApiResponses;
-use App\Services\Filesystem\Delete\FileDeleteService;
 use App\Services\Filesystem\Upload\ImageUploadService;
 use App\Services\Filesystem\Upload\VideoUploadService;
 use App\Services\Filesystem\RoundRobin\RoundRobinService;
@@ -45,10 +45,14 @@ class StoryMediaController extends Controller
     public function __construct(RoundRobinService $roundRobinService)
     {
         $this->roundRobinService = $roundRobinService;
-        $this->fetchOrInitializeDraftStoryFrame();
     }
 
     public function uploadMedia(Request $request)
+    {
+        return $this->withLockedStoryDraft(fn () => $this->storeDraftMedia($request), initialize: true);
+    }
+
+    private function storeDraftMedia(Request $request)
     {
         if(! $this->canAddStoryFrame()) {
             return $this->responseValidationError([
@@ -67,53 +71,46 @@ class StoryMediaController extends Controller
 
         $mediaFile = $request->file('media_file');
 
-        $mediaType = Str::before($mediaFile->getMimeType(), '/');
+        $isImage = Str::before($mediaFile->getMimeType(), '/') === 'image';
 
-        if($mediaType === 'image') {
+        if ($isImage) {
             $this->validateStoryImage($mediaFile);
-
-            return $this->uploadStoryImage($mediaFile);
-        }
-        else {
+        } else {
             $this->validateStoryVideo($mediaFile);
-
-            return $this->uploadStoryVideo($mediaFile);
         }
+
+        // An abandoned draft can still have media even when the editor opens empty.
+        if (! $this->clearDraftMedia()) {
+            return $this->responseError(['message' => __('api/pages.media_delete_failed')]);
+        }
+
+        return $isImage ? $this->uploadStoryImage($mediaFile) : $this->uploadStoryVideo($mediaFile);
     }
 
-    public function deleteMedia()
+    public function deleteMedia(Request $request)
     {
-        $storyMedia = $this->draftStoryFrame->media->first();
+        $request->validate(['media_id' => ['sometimes', 'integer', 'min:1']]);
 
-        $fileDeleteService = app(FileDeleteService::class);
-
-        if(! empty($storyMedia)) {
-            if($this->draftStoryFrame->type->isImage()) {
-                $fileDeleteService->setStorageDisk($storyMedia->disk)->deleteFile($storyMedia->source_path);
+        return $this->withLockedStoryDraft(function () use ($request) {
+            $currentId = $this->draftStoryFrame?->media()->latest('id')->value('id');
+            if ($currentId !== null && (int) $currentId !== $request->integer('media_id')) {
+                return $this->storyMediaChanged();
             }
 
-            else if($this->draftStoryFrame->type->isVideo()) {
-                $videoStorageDisk = $storyMedia->disk;
-
-                if($this->draftStoryFrame->status->isDraft()) {
-                    // Set the video disk as local, since the video has not
-                    // yet been processed or uploaded to public disks.
-
-                    $videoStorageDisk = 'local';
-                }
-
-                $fileDeleteService->setStorageDisk($videoStorageDisk)->deleteFile($storyMedia->source_path);
-
-                // Since the thumbnail is always uploaded to public disk when the story is created,
-                // we can use its public name on disk to delete it.
-
-                $fileDeleteService->setStorageDisk($storyMedia->thumbnail_disk)->deleteFile($storyMedia->thumbnail_path);
+            if ($currentId !== null && ! $this->clearDraftMedia()) {
+                return $this->responseError(['message' => __('api/pages.media_delete_failed')]);
             }
-        }
 
-        return $this->responseSuccess([
-            'data' => null
-        ]);
+            return $this->responseSuccess(['data' => null]);
+        });
+    }
+
+    private function clearDraftMedia(): bool
+    {
+        // Older editor versions left media rows behind when deleting their files.
+        return $this->draftStoryFrame->media()->eachById(
+            fn ($media) => (new DeleteMediaAction($media))->execute()
+        );
     }
 
     private function uploadStoryImage(UploadedFile $mediaFile)
@@ -138,7 +135,7 @@ class StoryMediaController extends Controller
 
             $this->draftStoryFrame->type = StoryType::IMAGE;
 
-            $this->draftStoryFrame->media()->create([
+            $media = $this->draftStoryFrame->media()->create([
                 'source_path' => $imageData['image_path'],
                 'type' => MediaType::IMAGE,
                 'status' => MediaStatus::PROCESSED,
@@ -158,6 +155,7 @@ class StoryMediaController extends Controller
 
             return $this->responseSuccess([
                 'data' => [
+                    'id' => $media->id,
                     'type' => 'image',
                     'source_url' => storage_url($imageData['image_path'], $imageData['disk'])
                 ]
@@ -202,7 +200,7 @@ class StoryMediaController extends Controller
 
             $this->draftStoryFrame->type = StoryType::VIDEO;
 
-            $this->draftStoryFrame->media()->create([
+            $media = $this->draftStoryFrame->media()->create([
                 'source_path' => $videoData['video_path'],
                 'thumbnail_path' => $imageData['image_path'],
                 'type' => MediaType::VIDEO,
@@ -230,6 +228,7 @@ class StoryMediaController extends Controller
 
             return $this->responseSuccess([
                 'data' => [
+                    'id' => $media->id,
                     'type' => 'video',
                     'source_url' => storage_url($imageData['image_path'], $videoStorageDisk),
                     'duration' => parse_duration(config('story.video_clip_size'))

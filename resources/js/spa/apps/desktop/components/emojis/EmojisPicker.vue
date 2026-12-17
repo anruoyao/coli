@@ -1,7 +1,7 @@
 <template>
     <div class="popup-card">
         <PopupPanel v-outside-click="close">
-            <div class="flex flex-col h-full overflow-hidden">
+            <div class="flex flex-col h-full overflow-hidden" :class="{ 'story-emoji-picker__shell': compact }">
                 <div class="shrink-0 relative">
                     <div class="flex items-center px-1 border-b border-b-fill-pr">
                         <button v-on:click="switchEmojiCategory('fused')" type="button" class="grayscale py-3 px-2 outline-hidden opacity-80 cursor-pointer hover:grayscale-0 relative" v-bind:class="{ 'grayscale-0 emojis-picker-active-tab': TS.activeCategory == 'fused' }">
@@ -32,7 +32,7 @@
                     </div>
                 </template>
                 <template v-else>
-                    <div class="max-h-96 overflow-y-auto">
+                    <div class="max-h-96 overflow-y-auto" :class="{ 'story-emoji-picker__list': compact }">
                         <div class="flex-1 overflow-hidden py-4">
                             <div class="h-full overflow-y-auto">
                                 <div class="px-2 mb-4 last:mb-0" v-for="emojisGroup in emojiMap">
@@ -62,6 +62,9 @@
     import PopupPanel from '@D/components/inter-ui/popups/PopupPanel.vue';
 
     export default defineComponent({
+        props: {
+            compact: { type: Boolean, default: false }
+        },
         emits:['pick', 'close'],
         setup: function(props, context) {
             const isLoading = ref(true);

@@ -5,6 +5,7 @@ namespace App\Actions\Media;
 use Throwable;
 use App\Models\Media;
 use App\Constants\Filesystem;
+use App\Enums\Media\MediaStatus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -38,8 +39,10 @@ class DeleteMediaAction
 					) && $allDeleted;
 				}
 
-				// 处理中的源文件仍在 local 临时盘，完成态在所属磁盘
-				$sourceDisk = $this->mediaData->status->isProcessing() ? 'local' : $this->mediaData->disk;
+				// Processing and unprocessed uploads still live on the local temporary disk.
+				$sourceDisk = in_array($this->mediaData->status, [MediaStatus::PROCESSING, MediaStatus::UNPROCESSED], true)
+					? 'local'
+					: $this->mediaData->disk;
 
 				$allDeleted = $this->deleteFile($sourceDisk, $this->mediaData->source_path) && $allDeleted;
 			}

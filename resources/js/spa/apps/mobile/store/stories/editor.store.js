@@ -29,15 +29,15 @@ const useStoriesEditorStore = defineStore('mobile_stories_editor_store', {
 			const storiesStore = useStoriesStore();
 			if (this.storyMedia) {
 				await colibriAPI().storyEditor().with({
-					content: this.storyData.content
+					content: this.storyData.content,
+					media_id: this.storyMedia.id
 				}).sendTo('create').then((response) => {
 					if(response.data.data) {
 						storiesStore.prependFeedItem(response.data.data);
 					}
 				}).catch((error) => {
-					if(error.response) {
-						throw new Error(error.response.data.message);
-					}
+					if (error.response?.data?.reason === 'story_media_changed') this.storyMedia = null;
+					throw new Error(error.response?.data?.message || error.message);
 				});
 			}
 		},
@@ -54,21 +54,20 @@ const useStoriesEditorStore = defineStore('mobile_stories_editor_store', {
 				this.storyMedia = response.data.data;
 				this.uploadProgress = 0;
 			}).catch((error) => {
-				if(error.response) {
-					this.uploadProgress = 0;
-
-					throw new Error(error.response.data.message);
-				}
+				this.uploadProgress = 0;
+				throw new Error(error.response?.data?.message || error.message || 'Unable to upload media.');
 			});
 		},
 		deleteMedia: async function() {
-			this.storyMedia = null;
+			if (!this.storyMedia) return;
 
-			await colibriAPI().storyEditor().delete('media/delete').catch((error) => {;
-				if(error.response) {
-					throw new Error(error.response.data.message);
-				}
-			});
+			try {
+				await colibriAPI().storyEditor().with({ media_id: this.storyMedia.id }).delete('media/delete');
+				this.storyMedia = null;
+			} catch (error) {
+				if (error.response?.data?.reason === 'story_media_changed') this.storyMedia = null;
+				throw new Error(error.response?.data?.message || error.message);
+			}
 		}
 	}
 });

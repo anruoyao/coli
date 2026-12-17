@@ -20,6 +20,14 @@ return [
 	],
 	'editor' => [
 		'add_caption' => '添加说明...',
+		'caption_label' => '添加文字说明',
+		'caption_limit_reached' => '说明字数不足，请删减部分文字后再添加。',
+		'preview_label' => '故事预览',
+		'format_hint' => '照片或视频 · 24 小时可见',
+		'choose_media' => '选择照片或视频',
+		'emoji_label' => '添加表情',
+		'remove_media' => '移除所选媒体',
+		'upload_progress' => '上传进度',
 		'publish_story' => '发布故事',
 	],
 ];
