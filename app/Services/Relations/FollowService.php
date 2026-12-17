@@ -67,11 +67,12 @@ class FollowService
             ]);
 
             $follow = (clone $query)->lockForUpdate()->firstOrFail();
+            $follow->wasRecentlyCreated = $inserted === 1;
 
-            if ($inserted === 1 && $status === FollowStatus::FOLLOWING) {
-                app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'follow', $this->followerData->id);
+            if ($follow->wasRecentlyCreated && $status === FollowStatus::FOLLOWING) {
                 $this->followingData->increment('followers_count');
                 $this->followerData->increment('following_count');
+                $this->recordAfterCommit('follow');
             }
 
             return $follow;
@@ -87,9 +88,9 @@ class FollowService
                 ->update(['status' => FollowStatus::FOLLOWING->value]);
 
             if ($updated === 1) {
-                app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'follow', $this->followerData->id);
                 $this->followingData->increment('followers_count');
                 $this->followerData->increment('following_count');
+                $this->recordAfterCommit('follow');
             }
         }, 3);
     }
@@ -106,25 +107,44 @@ class FollowService
         ])->delete();
     }
 
-    public function unfollow(): void
+    public function unfollow(): bool
     {
-        $deleted = Follow::where([
+        return DB::transaction(function (): bool {
+            $follow = Follow::where([
+                'follower_id' => $this->followerData->id,
+                'following_id' => $this->followingData->id,
+            ])->whereIn('status', [FollowStatus::FOLLOWING->value, FollowStatus::REQUESTED->value])
+                ->lockForUpdate()->first();
+
+            if (! $follow) {
+                return false;
+            }
+
+            $follow->delete();
+            if ($follow->status === FollowStatus::FOLLOWING->value) {
+                User::where('id', $this->followingData->id)->where('followers_count', '>', 0)->decrement('followers_count');
+                User::where('id', $this->followerData->id)->where('following_count', '>', 0)->decrement('following_count');
+                $this->recordAfterCommit('unfollow');
+            }
+
+            return true;
+        }, 3);
+    }
+
+    public function status(): ?FollowStatus
+    {
+        $status = Follow::where([
             'follower_id' => $this->followerData->id,
             'following_id' => $this->followingData->id,
-            'status' => FollowStatus::FOLLOWING
-        ])->delete();
+        ])->value('status');
 
-        if($deleted) {
-            app(CreatorAnalyticsRecorder::class)->recordFollow($this->followingData, 'unfollow', $this->followerData->id);
-            User::where('id', $this->followingData->id)->where('followers_count', '>', 0)->decrement('followers_count');
-            User::where('id', $this->followerData->id)->where('following_count', '>', 0)->decrement('following_count');
-        }
+        return $status === null ? null : FollowStatus::tryFrom($status);
+    }
 
-        Follow::where([
-            'follower_id' => $this->followerData->id,
-            'following_id' => $this->followingData->id,
-            'status' => FollowStatus::REQUESTED
-        ])->delete();
+    private function recordAfterCommit(string $event): void
+    {
+        DB::afterCommit(fn () => rescue(fn () => app(CreatorAnalyticsRecorder::class)
+            ->recordFollow($this->followingData, $event, $this->followerData->id)));
     }
 
     public function followRequested(): bool

@@ -22,6 +22,7 @@ import { useBookmarksStore } from '@D/store/bookmarks/bookmarks.store.js';
 import { useAudioStore } from '@D/store/audio/audio.store.js';
 import { useLightboxStore } from '@D/store/lightbox/lightbox.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
+import { blockConfirmationCopy } from '@D/react/confirmation/user-block';
 import BookmarksPage from './bookmarks/BookmarksPage.tsx';
 import CollectionDetailPage from './collections/CollectionDetailPage.tsx';
 import CollectionIndexPage from './collections/CollectionIndexPage.tsx';
@@ -192,6 +193,8 @@ const bookmarkLabels = () => ({
         copyText: t('dd.copy_text'),
         report: t('dd.post.report_post'),
         delete: t('dd.post.delete_post'),
+        deleteTitle: t('prompt.delete_post.title'),
+        deleteDescription: t('prompt.delete_post.description'),
         pin: t('dd.post.profile_pin'),
         unpin: t('dd.post.profile_unpin'),
         mediaUnavailable: t('pages.image_failed'),
@@ -240,6 +243,8 @@ const profilePostLabels = () => ({
     copyText: t('dd.copy_text'),
     report: t('dd.post.report_post'),
     delete: t('dd.post.delete_post'),
+    deleteTitle: t('prompt.delete_post.title'),
+    deleteDescription: t('prompt.delete_post.description'),
     pin: t('dd.post.profile_pin'),
     unpin: t('dd.post.profile_unpin'),
     mediaUnavailable: t('pages.image_failed'),
@@ -303,8 +308,15 @@ const profileLabels = () => ({
     unmute: username => t('dd.user.unmute', { username }),
     block: username => t('dd.user.block', { username }),
     unblock: username => t('dd.user.unblock', { username }),
+    blockConfirmation: (blocking, username) => blockConfirmationCopy(t, blocking, username),
     report: username => t('dd.user.report', { username }),
     sanction: t('dd.user.apply_sanctions'),
+    sanctionConfirmation: username => ({
+        title: t('prompt.delete_user.title', { user: `@${username}` }),
+        description: t('prompt.delete_user.description'),
+        confirmLabel: t('prompt.delete_user.confirm'),
+        cancelLabel: t('labels.cancel'),
+    }),
     settings: t('labels.account_settings'),
     uploadAvatar: t('labels.upload_avatar'),
     uploadCover: t('labels.upload_cover'),

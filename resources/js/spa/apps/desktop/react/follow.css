@@ -1,0 +1,58 @@
+[data-theme] .react-follow-control,
+.react-follow-control {
+    display: inline-grid;
+    min-inline-size: 76px;
+    min-block-size: var(--follow-height, 38px);
+    min-height: var(--follow-height, 38px);
+    flex: none;
+    place-items: center;
+    padding: 0 12px;
+    color: var(--ds-on-accent, #fff);
+    background: var(--ds-accent-solid, #145a70);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font: 650 13px/1.15 var(--ds-font-sans, system-ui, sans-serif);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.react-follow-control:hover:not([aria-disabled='true']) { background: var(--ds-accent-hover, #124f62); }
+.react-follow-control:is([data-state='following'], [data-state='requested']) {
+    color: var(--ds-text-secondary);
+    background: var(--ds-surface);
+    border-color: var(--ds-border-strong);
+}
+.react-follow-control:is([data-state='following'], [data-state='requested']):hover:not([aria-disabled='true']) {
+    color: var(--ds-text-primary);
+    background: var(--ds-surface-hover);
+}
+.react-follow-control[aria-busy='true'] { cursor: progress; }
+.react-follow-control:focus-visible {
+    outline: 2px solid var(--ds-focus-ring, #145a70);
+    outline-offset: 2px;
+}
+.react-follow-control__contents { display: inline-grid; place-items: center; }
+.react-follow-control__contents > span { grid-area: 1 / 1; }
+.react-follow-control__contents > [data-visible='false'],
+.react-follow-control[aria-busy='true'] .react-follow-control__contents > [data-visible] { visibility: hidden; }
+.react-follow-control__spinner {
+    inline-size: 14px;
+    block-size: 14px;
+    border: 1.5px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: react-follow-progress .7s linear infinite;
+}
+@keyframes react-follow-progress { to { transform: rotate(1turn); } }
+.react-follow-error {
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+    color: var(--follow-error, #ad2343);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+    .react-follow-control { transition: none; }
+    .react-follow-control__spinner { animation: none; }
+}

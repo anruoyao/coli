@@ -54,4 +54,14 @@ return [
         'description' => '该用户将能够看到您的帖子、关注您并向您发消息。他们不会收到您已取消屏蔽的通知。',
         'confirm' => '取消屏蔽用户',
     ],
+    'block_user' => [
+        'title' => '屏蔽 {user}？',
+        'description' => '对方将无法关注您或给您发私信，双方原有的关注关系也会解除。',
+        'confirm' => '屏蔽用户',
+    ],
+    'delete_user' => [
+        'title' => '删除 {user}？',
+        'description' => '此操作会永久删除该账号，且无法撤销。',
+        'confirm' => '删除账号',
+    ],
 ];

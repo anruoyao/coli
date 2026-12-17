@@ -102,7 +102,7 @@
 .react-discovery-person__avatar { display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center; overflow: hidden; padding: 0; color: var(--rd-muted); background: var(--rd-soft); border: 0; border-radius: 50%; font-size: 18px; cursor: pointer; }
 .react-discovery-person__avatar img { width: 100%; height: 100%; object-fit: cover; }
 .react-discovery-person__main { min-width: 0; flex: 1; }
-.react-discovery-person__top { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
+.react-discovery-person__top { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; }
 .react-discovery-person__identity { display: grid; min-width: 0; gap: 3px; padding: 0; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
 .react-discovery-person__identity strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .react-discovery-person__identity small { overflow: hidden; color: var(--rd-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }

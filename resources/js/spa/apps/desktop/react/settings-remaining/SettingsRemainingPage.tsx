@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import type { SettingsPageProps } from './types'
+import SettingsLayout from '../settings/SettingsLayout'
 import {
   ActionsSettingsPage,
   ApiSettingsPage,
@@ -31,7 +32,6 @@ import {
   PushNotificationsSettingsPage,
   ThemeSettingsPage,
 } from './preferences'
-import './styles.css'
 
 export const remainingSettingsRouteNames = [
   'settings_authorship',
@@ -91,50 +91,6 @@ const pages: Record<RemainingSettingsRouteName, (props: SettingsPageProps) => Re
   settings_api: ApiSettingsPage,
 }
 
-const navigationGroups = [
-  {
-    title: 'settings.personal_info_and_verification',
-    links: [
-      ['settings_account', 'settings.your_account'],
-      ['settings_personal_info', 'settings.personal_info'],
-      ['settings_authorship', 'settings.authorship'],
-      ['settings_verification', 'settings.account_verification'],
-      ['settings_social_media', 'settings.social_media_settings'],
-    ],
-  },
-  {
-    title: 'settings.settings_and_privacy',
-    links: [
-      ['settings_privacy', 'settings.account_privacy'],
-      ['settings_content', 'compliance.preferences'],
-      ['settings_blocked', 'settings.blocked_people'],
-    ],
-  },
-  {
-    title: 'labels.notifications',
-    links: [
-      ['settings_notifications', 'settings.notification_settings'],
-      ['settings_push_notifications', 'settings.push_notifications'],
-      ['settings_email_notifications', 'settings.email_notifications'],
-    ],
-  },
-  {
-    title: 'labels.security',
-    links: [
-      ['settings_credentials', 'settings.account_credentials'],
-      ['settings_sessions', 'settings.active_sessions'],
-      ['settings_actions', 'settings.account_actions'],
-    ],
-  },
-  {
-    title: 'settings.advanced_settings',
-    links: [
-      ['settings_hotkey', 'settings.hotkeys_settings'],
-      ['settings_api', 'settings.api_for_developers'],
-    ],
-  },
-] as const
-
 function activeRouteFor(routeName: RemainingSettingsRouteName): string {
   if (['settings_email', 'settings_email_confirm', 'settings_phone', 'settings_phone_confirm', 'settings_password'].includes(routeName)) {
     return 'settings_credentials'
@@ -153,49 +109,10 @@ export default function SettingsRemainingPage(
 ) {
   if (!isRemainingSettingsRoute(props.routeName)) return null
   const Page = pages[props.routeName]
-  const activeRoute = activeRouteFor(props.routeName)
-  const primaryLinks = [
-    ...(props.showTheme ? [['settings_theme', 'settings.theme_settings'] as const] : []),
-    ['settings_language', 'settings.language_settings'] as const,
-  ]
 
   return (
-    <div className="react-settings-remaining-layout">
-      <aside className="react-settings-remaining-nav">
-        <h2>{props.t('labels.account_settings')}</h2>
-        <nav aria-label={props.t('labels.account_settings')}>
-          {primaryLinks.map(([name, label]) => (
-            <button
-              type="button"
-              key={name}
-              className={`react-settings-remaining-nav__item${activeRoute === name ? ' is-active' : ''}`}
-              aria-current={activeRoute === name ? 'page' : undefined}
-              onClick={() => props.navigate(name)}
-            >
-              {props.t(label)}
-            </button>
-          ))}
-          {navigationGroups.map(group => (
-            <section className="react-settings-remaining-nav__group" key={group.title}>
-              <h3>{props.t(group.title)}</h3>
-              {group.links.map(([name, label]) => (
-                <button
-                  type="button"
-                  key={name}
-                  className={`react-settings-remaining-nav__item${activeRoute === name ? ' is-active' : ''}`}
-                  aria-current={activeRoute === name ? 'page' : undefined}
-                  onClick={() => props.navigate(name)}
-                >
-                  {props.t(label)}
-                </button>
-              ))}
-            </section>
-          ))}
-        </nav>
-      </aside>
-      <main className="react-settings-remaining-content">
-        <Page {...props} />
-      </main>
-    </div>
+    <SettingsLayout activeRoute={activeRouteFor(props.routeName)} showTheme={props.showTheme} t={props.t} navigate={props.navigate}>
+      <Page {...props} />
+    </SettingsLayout>
   )
 }

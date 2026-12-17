@@ -32,7 +32,7 @@ class FollowRequestNotification extends Notification implements ShouldQueue, Ded
     {
         $channels = [];
 
-		if($notifiable->pushNotificationSettings->follow_request) {
+		if($notifiable->pushNotificationSettings?->follow_request) {
 			if($this->isPushEnabled()) {
 				array_push($channels, WebPushChannel::class);
 			}

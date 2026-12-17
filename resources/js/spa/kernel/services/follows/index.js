@@ -37,4 +37,6 @@ const colibriFollow = function() {
 	};
 }
 
-export { colibriFollow };
+const setUserFollow = (id, follow) => colibriAPI().relations().with({ id, follow }).sendTo('follow/user');
+
+export { colibriFollow, setUserFollow };

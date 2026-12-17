@@ -19,8 +19,6 @@
 
     <SoundbarMainContext></SoundbarMainContext>
 
-    <ConfirmationModal></ConfirmationModal>
-
     <LightboxPlayer></LightboxPlayer>
 
     <NotificationsModal v-if="openNotificationsModal"></NotificationsModal>
@@ -44,7 +42,6 @@
     import DesktopGlobalBarReactHost from '@D/react/DesktopGlobalBarReactHost.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
-    import ConfirmationModal from '@D/components/general/modals/prompt/ConfirmationModal.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
     import AccountSwitcherModal from '@D/components/accounts/AccountSwitcherModal.vue';
 
@@ -71,7 +68,6 @@
             DesktopJobsApplicationBridge,
             DesktopGlobalBarReactHost,
             ToastNotification: ToastNotification,
-            ConfirmationModal: ConfirmationModal,
             NotificationsModal: defineAsyncComponent(() => import('@D/components/notifications/native/NotificationsModal.vue')),
             LightboxPlayer: LightboxPlayer,
             SoundbarMainContext: defineAsyncComponent(() => {

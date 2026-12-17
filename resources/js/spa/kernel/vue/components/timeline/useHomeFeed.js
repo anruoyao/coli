@@ -49,11 +49,13 @@ export function useHomeFeed({ authStore, guestFeedStore, timelineStore, exploreP
         const status = current.value;
         const feed = store.value;
         if (status.loading || status.paging || !status.hasMore || !feed.posts.length) return;
+        const generation = feed.generation;
         status.paging = true;
         feed.error = false;
         try {
             if (feed === timelineStore) {
                 const { data } = await feed.loadNextPage();
+                if (generation !== feed.generation) return;
                 if (data.data.length) feed.appendPosts(data.data);
                 else status.hasMore = false;
             } else if (feed === explorePostsStore) {
@@ -63,7 +65,7 @@ export function useHomeFeed({ authStore, guestFeedStore, timelineStore, exploreP
                 status.hasMore = await feed.loadNextPage() || feed.error;
             }
         } catch {
-            feed.error = true;
+            if (generation === feed.generation) feed.error = true;
         } finally {
             status.paging = false;
         }

@@ -54,4 +54,14 @@ return [
         'description' => 'This user will now be able to see your posts, follow and message you. They won’t be notified you unblocked them.',
         'confirm' => 'Unblock user',
     ],
+    'block_user' => [
+        'title' => 'Block {user}?',
+        'description' => 'This account won’t be able to follow or message you, and you’ll both stop following each other.',
+        'confirm' => 'Block user',
+    ],
+    'delete_user' => [
+        'title' => 'Delete {user}?',
+        'description' => 'This permanently deletes the account and cannot be undone.',
+        'confirm' => 'Delete account',
+    ],
 ];

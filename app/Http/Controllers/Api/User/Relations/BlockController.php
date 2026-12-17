@@ -11,6 +11,7 @@ use App\Services\Relations\BlockService;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BlockController extends Controller
 {
@@ -20,6 +21,7 @@ class BlockController extends Controller
     {
         $request->validate([
             'blocked_id' => ['required', 'integer'],
+            'blocking' => ['sometimes', 'required', 'boolean'],
         ]);
 
         $blockedId = $request->integer('blocked_id', 0);
@@ -29,22 +31,32 @@ class BlockController extends Controller
             return $this->responseResourceNotFoundError('User', $blockedId);
         }
 
-        try {
-            $blockService = new BlockService(me(), $blockedData);
-            $isBlocked = $blockService->isBlocked();
+        $blocker = me();
+        $desired = $request->has('blocking') ? $request->boolean('blocking') : null;
 
-            if($isBlocked) {
-                $blockService->unblock();
-            }
-            else {
-                $blockService->block();
-            }
+        try {
+            $blocking = DB::transaction(function () use ($blocker, $blockedData, $desired): bool {
+                // Serialize writes for this pair, including the mute and unfollow side effects.
+                User::whereKey([$blocker->id, $blockedData->id])->orderBy('id')->lockForUpdate()->get(['id']);
+
+                $blockService = new BlockService($blocker, $blockedData);
+                $isBlocked = $blockService->isBlocked();
+                $next = $desired ?? ! $isBlocked;
+
+                if ($next && ! $isBlocked) {
+                    $blockService->block();
+                } elseif (! $next && $isBlocked) {
+                    $blockService->unblock();
+                }
+
+                return $next;
+            }, 3);
 
             return $this->responseSuccess([
                 'data' => [
                     'relationship' => [
                         Relationship::BLOCK_GROUP => [
-                            Relationship::BLOCKING => ! $isBlocked
+                            Relationship::BLOCKING => $blocking
                         ]
                     ]
                 ]

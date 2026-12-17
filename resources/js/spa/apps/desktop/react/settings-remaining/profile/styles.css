@@ -53,6 +53,21 @@
     transform: scale(.96);
 }
 
+.react-settings-glass-quiet {
+    color: var(--settings-ink);
+    background: var(--settings-surface-raised);
+}
+
+.react-settings-glass-back {
+    margin-top: 1px;
+    font-size: 19px;
+}
+
+.react-settings-glass-save {
+    color: var(--settings-surface);
+    background: var(--settings-ink);
+}
+
 .react-settings-page__heading {
     min-width: 0;
 }
@@ -281,17 +296,7 @@
     gap: 22px;
 }
 
-.react-settings-form__grid {
-    display: grid;
-    gap: 14px;
-}
-
-.react-settings-form__grid--three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.react-settings-field,
-.react-settings-select {
+.react-settings-field {
     display: grid;
     min-width: 0;
     gap: 8px;
@@ -304,8 +309,8 @@
     font-weight: 680;
 }
 
-.react-settings-field input,
-.react-settings-field textarea {
+.react-settings-field > input,
+.react-settings-field > textarea {
     width: 100%;
     min-width: 0;
     padding: 11px 13px;
@@ -318,42 +323,37 @@
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.react-settings-field input {
+.react-settings-field > input {
     min-height: 44px;
 }
 
-.react-settings-field textarea {
+.react-settings-field > textarea {
     min-height: 116px;
     resize: vertical;
 }
 
-.react-settings-field input::placeholder,
-.react-settings-field textarea::placeholder {
+.react-settings-field > input::placeholder,
+.react-settings-field > textarea::placeholder {
     color: var(--settings-faint);
 }
 
-.react-settings-field input:focus,
-.react-settings-field textarea:focus,
-.react-settings-select__control:focus-within {
+.react-settings-field > input:focus,
+.react-settings-field > textarea:focus {
     background: var(--settings-surface);
     border-color: color-mix(in srgb, var(--settings-accent) 70%, var(--settings-line-strong));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 12%, transparent);
 }
 
-.react-settings-field input[aria-invalid="true"],
-.react-settings-field textarea[aria-invalid="true"] {
+.react-settings-field > input[aria-invalid="true"],
+.react-settings-field > textarea[aria-invalid="true"] {
     border-color: var(--settings-danger);
 }
 
 .react-settings-field__hint {
+    margin: 0;
     color: var(--settings-muted);
     font-size: 11px;
     line-height: 1.45;
-}
-
-.react-settings-field__hint--block {
-    display: block;
-    margin: 7px 1px 0;
 }
 
 .react-settings-field__errors {
@@ -362,108 +362,81 @@
     line-height: 1.4;
 }
 
-.react-settings-select {
-    gap: 8px;
+.react-settings-date-reel,
+.react-settings-country-select {
+    width: min(100%, 24rem);
 }
 
-.react-settings-select__control {
-    position: relative;
-    display: block;
-    min-width: 0;
+.react-settings-date-reel {
+    padding-inline: 12px;
+    background: var(--settings-surface-soft);
+    border: 1px solid var(--settings-line);
+    border-radius: 16px;
 }
 
-.react-settings-select select {
+.react-settings-date-reel > [role="group"] {
     width: 100%;
-    min-height: 44px;
-    appearance: none;
-    padding: 0 37px 0 13px;
+}
+
+.react-settings-date-reel [data-reel] {
+    flex: 1;
+}
+
+.react-settings-country-select [data-slot="select-label"] {
+    color: var(--settings-ink);
+    font-size: 13px;
+    font-weight: 680;
+}
+
+.react-settings-country-select [aria-invalid="true"]:not(:focus-visible) {
+    outline: 1px solid var(--settings-danger);
+    outline-offset: 1px;
+}
+
+.react-settings-password-input {
     color: var(--settings-ink);
     background: var(--settings-surface-soft);
     border: 1px solid var(--settings-line);
-    border-radius: 12px;
-    outline: none;
-    font: 400 14px/1.2 var(--ds-font-sans, system-ui, sans-serif);
-    cursor: pointer;
 }
 
-.react-settings-select__control > span {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    color: var(--settings-muted);
-    pointer-events: none;
-    transform: translateY(-54%);
+.react-settings-password-input:focus-within {
+    outline: 1px solid var(--settings-accent);
+    outline-offset: 1px;
+}
+
+.react-settings-password-input:has(input[aria-invalid="true"]):not(:focus-within) {
+    outline: 1px solid var(--settings-danger);
+    outline-offset: 1px;
 }
 
 .react-settings-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
     padding: 15px 16px;
     background: var(--settings-surface-soft);
     border: 1px solid var(--settings-line);
     border-radius: 16px;
 }
 
-.react-settings-toggle__copy {
-    min-width: 0;
+.react-settings-toggle > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
 }
 
-.react-settings-toggle__copy strong {
-    display: block;
+.react-settings-toggle label {
+    min-width: 0;
+    gap: 4px;
+}
+
+.react-settings-toggle label > span:first-child {
     color: var(--settings-ink);
     font-size: 13px;
     font-weight: 680;
 }
 
-.react-settings-toggle__copy p {
-    margin: 4px 0 0;
+.react-settings-toggle label > span + span {
     color: var(--settings-muted);
     font-size: 12px;
     line-height: 1.5;
-}
-
-.react-settings-switch {
-    position: relative;
-    display: inline-flex;
-    width: 45px;
-    height: 27px;
-    flex: 0 0 45px;
-    align-items: center;
-    padding: 3px;
-    background: var(--settings-line-strong);
-    border: 0;
-    border-radius: 99px;
-    cursor: pointer;
-    transition: background-color 180ms ease;
-}
-
-.react-settings-switch span {
-    display: block;
-    width: 21px;
-    height: 21px;
-    background: var(--settings-surface);
-    border-radius: 50%;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, .16);
-    transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.react-settings-switch[aria-checked="true"] {
-    background: var(--settings-accent);
-}
-
-.react-settings-switch[aria-checked="true"] span {
-    transform: translateX(18px);
-}
-
-.react-settings-switch:disabled {
-    cursor: not-allowed;
-    opacity: .45;
-}
-
-.react-settings-toggle.is-disabled {
-    opacity: .7;
 }
 
 .react-settings-form__footer {
@@ -899,25 +872,6 @@
         padding: 20px 16px 44px;
     }
 
-    .react-settings-form__grid--three {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .react-settings-form__grid--three > div {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        align-items: start;
-        gap: 10px;
-    }
-
-    .react-settings-form__grid--three > div .react-settings-field__errors {
-        grid-column: 1 / -1;
-    }
-
-    .react-settings-form__grid--three > div:last-child {
-        display: block;
-    }
-
     .react-settings-blocked-row {
         align-items: flex-start;
     }
@@ -945,7 +899,6 @@
 
     .react-settings-button,
     .react-settings-link-row,
-    .react-settings-switch span,
     .react-settings-page__back {
         transition: none;
     }

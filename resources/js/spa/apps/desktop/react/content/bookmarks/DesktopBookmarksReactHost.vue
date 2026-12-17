@@ -58,6 +58,8 @@ const labels = () => ({
         copyText: t('dd.copy_text'),
         report: t('dd.post.report_post'),
         delete: t('dd.post.delete_post'),
+        deleteTitle: t('prompt.delete_post.title'),
+        deleteDescription: t('prompt.delete_post.description'),
         pin: t('dd.post.profile_pin'),
         unpin: t('dd.post.profile_unpin'),
         mediaUnavailable: t('pages.image_failed'),

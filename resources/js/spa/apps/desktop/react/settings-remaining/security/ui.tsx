@@ -5,6 +5,7 @@ import { Switch } from '@glass/controls/Switch'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import type { SettingsPageProps } from '../types'
 import { readSettingsError } from './api'
+import '../password-input.css'
 import './styles.css'
 
 type Translate = SettingsPageProps['t']
@@ -157,6 +158,10 @@ export function SecurityField({ label, value, onValueChange, helper, errors, lim
   const [visible, setVisible] = useState(false)
   const invalid = Boolean(errors?.length)
   const describedBy = [helper && `${id}-help`, invalid && `${id}-error`].filter(Boolean).join(' ') || undefined
+  const inputClassName = [
+    code && 'react-security__code',
+    (passwordLabels || input.type === 'password') && 'react-settings-password-autofill',
+  ].filter(Boolean).join(' ')
 
   return (
     <div className="react-security__field">
@@ -173,7 +178,7 @@ export function SecurityField({ label, value, onValueChange, helper, errors, lim
         material="tinted"
         size="lg"
         className={`react-security__input w-full${invalid ? ' is-invalid' : ''}`}
-        inputClassName={code ? 'react-security__code' : undefined}
+        inputClassName={inputClassName}
         end={passwordLabels && (
           <button type="button" className="react-security__reveal" aria-controls={id}
             aria-label={visible ? passwordLabels.hide : passwordLabels.show} onClick={() => setVisible(current => !current)}>

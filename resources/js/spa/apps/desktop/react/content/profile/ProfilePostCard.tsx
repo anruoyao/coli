@@ -4,6 +4,7 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { colibriTranslator } from '@/kernel/services/translator/index.js'
 import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { smileysAndEmotionEmojis } from '@/assets/emojis/apple/categories/smileys-and-emotions.js'
+import { confirmAction } from '@D/react/confirmation/confirm-action'
 import PostMoreMenu, { type PostMenuAction } from '../../home/PostMoreMenu'
 
 const LIKE_ID = '2764-fe0f'
@@ -116,6 +117,8 @@ export type PostLabels = {
   copyText: string
   report: string
   delete: string
+  deleteTitle: string
+  deleteDescription: string
   pin: string
   unpin: string
   mediaUnavailable: string
@@ -627,7 +630,9 @@ export default function ProfilePostCard({
   const reactionBusyRef = useRef(false)
   const bookmarkBusyRef = useRef(false)
   const pinBusyRef = useRef(false)
+  const deletePending = useRef(false)
   const likeButton = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const author = post.relations?.user
   const like = reactions.find(item => item.unified_id?.toLowerCase() === LIKE_ID)
   const otherReactions = reactions.filter(item => item.unified_id && item.unified_id.toLowerCase() !== LIKE_ID)
@@ -797,16 +802,24 @@ export default function ProfilePostCard({
       return
     }
     if (value === 'delete') {
-      if (!guard() || !post.meta?.permissions?.can_delete) return
-      colibriEventBus.emit('confirmation-modal:open', {
-        title: labels.delete,
-        description: labels.delete,
-        onConfirm: () => {
-          colibriAPI().userTimeline().with({ id: post.id }).delete('post/delete').then(() => onDeleted?.(post)).catch((error: any) => {
-            notify('error', error?.response?.data?.message || 'Unable to delete post.')
-          })
-        },
-      })
+      if (!guard() || !post.meta?.permissions?.can_delete || deletePending.current) return
+      deletePending.current = true
+      try {
+        const answer = await confirmAction({
+          title: labels.deleteTitle,
+          description: labels.deleteDescription,
+          confirmLabel: labels.delete,
+          cancelLabel: labels.cancel,
+          returnFocus: () => menu.current?.querySelector('button'),
+        })
+        if (answer !== 'confirm') return
+        await colibriAPI().userTimeline().with({ id: post.id }).delete('post/delete')
+        onDeleted?.(post)
+      } catch (error: any) {
+        notify('error', error?.response?.data?.message || 'Unable to delete post.')
+      } finally {
+        deletePending.current = false
+      }
     }
   }
 
@@ -949,7 +962,7 @@ export default function ProfilePostCard({
           </div>
         )}
       </div>
-      <div className="react-profile-post__menu-wrap">
+      <div className="react-profile-post__menu-wrap" ref={menu}>
         <PostMoreMenu
           label={labels.postActions}
           items={menuItems}

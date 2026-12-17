@@ -9,6 +9,10 @@ return [
 	'post_published' => '投稿が公開されました！',
     'user_muted' => 'このユーザーからの通知はすべて無効になります！',
     'user_unmuted' => 'ユーザーのミュートが解除されました！今後もこのユーザーからの通知を受け取ります。',
+    'user_blocked' => 'ユーザーをブロックしました。',
+    'user_unblocked' => 'ユーザーのブロックを解除しました。',
+    'block_user_failed' => 'ユーザーをブロックできませんでした。もう一度お試しください。',
+    'unblock_user_failed' => 'ブロックを解除できませんでした。もう一度お試しください。',
 	'media' => [
 		'post_deleted' => '投稿が削除されました！',
 		'comment_deleted' => 'コメントが削除されました！',

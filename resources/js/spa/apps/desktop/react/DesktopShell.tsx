@@ -80,7 +80,12 @@ function Icon({ name, className = '' }: { name: IconName; className?: string }) 
     jobs: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
     more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
-    settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-2.8l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.9h2.8l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 2Z" /></>,
+    settings: (
+      <>
+        <path d="M10 3h4l.6 2.6 1.5.9 2.6-.7 2 3.4-2 1.9v1.8l2 1.9-2 3.4-2.6-.7-1.5.9L14 21h-4l-.6-2.6-1.5-.9-2.6.7-2-3.4 2-1.9v-1.8l-2-1.9 2-3.4 2.6.7 1.5-.9L10 3Z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
     wallet: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 15h.01" /></>,
     bookmarks: <><path d="M6 4h12v17l-6-4-6 4V4Z" /></>,
     user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,

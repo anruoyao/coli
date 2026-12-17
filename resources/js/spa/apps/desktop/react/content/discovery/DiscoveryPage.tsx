@@ -3,8 +3,9 @@ import type { FormEvent, ReactNode } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { GlassTabs } from '@glass/glass-tabs'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
-import { colibriFollow } from '@/kernel/services/follows/index.js'
 import { colibriEventBus } from '@/kernel/events/bus/index.js'
+import FollowControl, { type FollowControlLabels } from '../../FollowControl'
+import { getFollowReadVersion } from '../../follow-state'
 import ProfilePostCard, { type PostData, type PostLabels } from '../profile/ProfilePostCard'
 
 type Count = number | string | { raw?: number; formatted?: string }
@@ -47,8 +48,10 @@ type Props = {
   routeQuery: Record<string, string | string[] | undefined>
   fullPath: string
   isGuest: boolean
+  viewerId: number | string | null
   locale: string
   labels: Record<string, string>
+  followLabels: FollowControlLabels
   navigate: (location: any) => void
   replace: (location: any) => void
   requestGate: (returnTo?: string) => void
@@ -335,7 +338,7 @@ function ExplorePosts({ props }: { props: Props }) {
 
 function People({ props }: { props: Props }) {
   const [query, setQuery] = useState('')
-  const [people, setPeople] = useState<User[]>([])
+  const [people, setPeople] = useState<(User & { followReadVersion: number })[]>([])
   const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -345,8 +348,6 @@ function People({ props }: { props: Props }) {
   const generation = useRef(0)
   const sentinel = useRef<HTMLDivElement | null>(null)
   const requestState = useRef({ loading: true, loadingMore: false, hasMore: true })
-  const [pending, setPending] = useState<Record<string, boolean>>({})
-  const [relationships, setRelationships] = useState<Record<string, { following: boolean; requested: boolean }>>({})
   const labels = props.labels
   requestState.current = { loading, loadingMore, hasMore }
 
@@ -365,11 +366,13 @@ function People({ props }: { props: Props }) {
     } else setLoadingMore(true)
     setError(false)
     const requestedPage = reset ? 1 : page.current
+    const followReadVersion = getFollowReadVersion()
     try {
       const response = await colibriAPI().explore().with({ filter: { query: query.trim(), page: requestedPage } }).sendTo('people')
       if (token !== generation.current) return
       const batch: User[] = response.data.data || []
-      setPeople(current => reset ? batch : [...current, ...batch.filter(person => !current.some(item => item.id === person.id))])
+      const rows = batch.map(person => ({ ...person, followReadVersion }))
+      setPeople(current => reset ? rows : [...current, ...rows.filter(person => !current.some(item => item.id === person.id))])
       page.current = requestedPage + 1
       setHasMore(response.data.meta?.has_more ?? batch.length > 0)
     } catch {
@@ -396,34 +399,6 @@ function People({ props }: { props: Props }) {
     return () => observer.disconnect()
   }, [error, hasMore, load, loading, loadingMore, searching])
 
-  const follow = async (person: User) => {
-    if (props.isGuest) { props.requestGate(props.fullPath); return }
-    const key = String(person.id)
-    if (pending[key]) return
-    setPending(current => ({ ...current, [key]: true }))
-    try {
-      const response = await colibriFollow().user(person.id).follow()
-      const followData = response?.relationship?.follow
-      if (followData) setRelationships(current => ({ ...current, [key]: followData }))
-      else setError(true)
-    } catch {
-      setError(true)
-    } finally {
-      setPending(current => ({ ...current, [key]: false }))
-    }
-  }
-
-  const visiblePeople = people.map(person => ({
-    ...person,
-    meta: {
-      ...person.meta,
-      relationship: {
-        ...person.meta?.relationship,
-        follow: relationships[String(person.id)] || person.meta?.relationship?.follow,
-      },
-    },
-  }))
-
   return (
     <section className="react-discovery-page react-discovery-people">
       <header className="react-discovery-heading">
@@ -432,11 +407,8 @@ function People({ props }: { props: Props }) {
       </header>
       <SearchField value={query} onChange={setQuery} placeholder={labels.searchPlaceholder} label={labels.search} clearLabel={labels.clearSearch} />
       {loading && !people.length ? <div className="react-discovery-people-list">{Array.from({ length: 8 }, (_, index) => <div className="react-discovery-person-skeleton" key={index}><i /><span /><b /></div>)}</div>
-        : visiblePeople.length ? <div className="react-discovery-people-list" aria-busy={searching}>
-          {searching ? <div className="react-discovery-inline-loading" role="status">{labels.loading}</div> : visiblePeople.map(person => {
-            const relation = person.meta?.relationship?.follow || {}
-            const followLabel = relation.following ? labels.unfollow : relation.requested ? labels.followRequested : labels.follow
-            return (
+        : people.length ? <div className="react-discovery-people-list" aria-busy={searching}>
+          {searching ? <div className="react-discovery-inline-loading" role="status">{labels.loading}</div> : people.map(person => (
               <article className="react-discovery-person" key={person.id}>
                 <button type="button" className="react-discovery-person__avatar" onClick={() => props.navigate({ name: 'profile_index', params: { id: person.username } })} aria-label={person.name}>
                   {person.avatar_url ? <img src={person.avatar_url} alt="" loading="lazy" /> : <span>{person.name?.slice(0, 1) || '?'}</span>}
@@ -447,17 +419,21 @@ function People({ props }: { props: Props }) {
                       <strong>{person.name}{person.verified && <span className="react-discovery-verified" aria-label="Verified">✓</span>}</strong>
                       <small>@{person.username}{person.caption ? ` · ${person.caption}` : ''}</small>
                     </button>
-                    <GlassButton size="md" material={relation.following ? 'clear' : 'tinted'} disabled={pending[String(person.id)]} aria-pressed={Boolean(relation.following)} onClick={() => void follow(person)}>
-                      {pending[String(person.id)] ? labels.loading : followLabel}
-                    </GlassButton>
+                    {props.viewerId !== null && String(props.viewerId) !== String(person.id) && <FollowControl
+                      viewerId={props.viewerId}
+                      userId={person.id}
+                      username={person.username}
+                      relationship={person.meta?.relationship?.follow}
+                      readVersion={person.followReadVersion}
+                      labels={props.followLabels}
+                    />}
                   </div>
                   {person.bio && <p className="react-discovery-person__bio">{person.bio}</p>}
                   {person.website && <a className="react-discovery-person__website" href={person.website} target="_blank" rel="noreferrer noopener">{person.website}</a>}
                   {!!person.followers_count && <small className="react-discovery-person__followers">{labels.followers.replace('{count}', formatCount(person.followers_count))}</small>}
                 </div>
               </article>
-            )
-          })}
+          ))}
         </div> : !error ? <PageState title={query ? labels.emptyPeopleFilter : labels.emptyPeople} /> : null}
       {error && <div className="react-discovery-feedback" role="alert"><span>{labels.error}</span><GlassButton size="md" material="tinted" onClick={() => void load(people.length === 0)}>{labels.retry}</GlassButton></div>}
       {hasMore && people.length > 0 && <div ref={sentinel} className="react-discovery-load-more"><GlassButton size="md" material="tinted" disabled={loadingMore} onClick={() => void load()}>{loadingMore ? labels.loading : labels.loadMore}</GlassButton></div>}
@@ -606,6 +582,6 @@ export default function DiscoveryPage(props: Props) {
         <Icon name="arrow" />
       </button>
     </nav>
-    {active === 'explore_people' ? <People props={props} /> : <ExplorePosts props={props} />}
+    {active === 'explore_people' ? <People key={props.viewerId ?? 'guest'} props={props} /> : <ExplorePosts props={props} />}
   </>
 }

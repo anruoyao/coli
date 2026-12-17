@@ -1,0 +1,25 @@
+/* The Switch renderer sets both canvas dimensions on its first paint. */
+.react-settings-glass-switch [role="switch"]:not(:has(> canvas[width][height])) {
+    background: var(--ds-border-strong);
+    border: 1px solid var(--ds-border-strong);
+}
+
+.react-settings-glass-switch [role="switch"][aria-checked="true"]:not(:has(> canvas[width][height])) {
+    background: var(--ds-accent-solid);
+    border-color: var(--ds-accent-solid);
+}
+
+.react-settings-glass-switch [role="switch"]:not(:has(> canvas[width][height]))::after {
+    content: "";
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-start: 2px;
+    inline-size: 60%;
+    border-radius: inherit;
+    background: var(--ds-on-accent);
+    pointer-events: none;
+}
+
+.react-settings-glass-switch [role="switch"][aria-checked="true"]:not(:has(> canvas[width][height]))::after {
+    inset-inline: auto 2px;
+}

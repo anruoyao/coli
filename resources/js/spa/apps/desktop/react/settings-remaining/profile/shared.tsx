@@ -1,12 +1,7 @@
 import { type ButtonHTMLAttributes, type ReactNode } from 'react'
-import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogTitle,
-} from '@glass/glass-dialog'
+import { GlassButton } from '@glass/glass-button'
+import { Switch } from '@glass/controls/Switch'
+import '../switch-fallback.css'
 
 type RuntimeWindow = Window & {
   embedder?: (key: string, fallback?: string) => unknown
@@ -20,12 +15,6 @@ export type SettingsError = {
       errors?: Record<string, string | string[]>
     }
   }
-}
-
-export type SelectOption = {
-  value: string
-  label: ReactNode
-  disabled?: boolean
 }
 
 export function messageOf(error: unknown, fallback: string) {
@@ -80,6 +69,7 @@ export function SettingsPageFrame({
   children,
   eyebrow,
   backTo = 'settings_index',
+  glassBack = false,
   className = '',
 }: {
   title: ReactNode
@@ -89,19 +79,22 @@ export function SettingsPageFrame({
   children: ReactNode
   eyebrow?: ReactNode
   backTo?: string
+  glassBack?: boolean
   className?: string
 }) {
   return (
     <section className={`react-settings-page ${className}`.trim()}>
       <header className="react-settings-page__header">
-        <button
-          type="button"
-          className="react-settings-page__back"
-          aria-label={t('pages.back')}
-          onClick={() => navigate(backTo)}
-        >
-          <span aria-hidden="true">←</span>
-        </button>
+        {glassBack ? (
+          <GlassButton material="tinted" size="md" className="react-settings-glass-quiet react-settings-glass-back w-10 !px-0"
+            aria-label={t('pages.back')} onClick={() => navigate(backTo)}>
+            <span aria-hidden="true">←</span>
+          </GlassButton>
+        ) : (
+          <button type="button" className="react-settings-page__back" aria-label={t('pages.back')} onClick={() => navigate(backTo)}>
+            <span aria-hidden="true">←</span>
+          </button>
+        )}
         <div className="react-settings-page__heading">
           <span className="react-settings-page__eyebrow">{eyebrow || t('settings.settings_and_privacy')}</span>
           <h1>{title}</h1>
@@ -126,18 +119,24 @@ export function ErrorState({
   message,
   retryLabel,
   onRetry,
+  glassRetry = false,
 }: {
   message: string
   retryLabel: string
   onRetry: () => void
+  glassRetry?: boolean
 }) {
   return (
     <div className="react-settings-state react-settings-state--error" role="alert">
       <span className="react-settings-state__mark" aria-hidden="true">!</span>
       <strong>{message}</strong>
-      <button type="button" className="react-settings-button react-settings-button--quiet" onClick={onRetry}>
-        {retryLabel}
-      </button>
+      {glassRetry ? (
+        <GlassButton material="tinted" className="react-settings-glass-quiet" onClick={onRetry}>{retryLabel}</GlassButton>
+      ) : (
+        <button type="button" className="react-settings-button react-settings-button--quiet" onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
     </div>
   )
 }
@@ -160,11 +159,11 @@ export function SettingsButton({
   )
 }
 
-export function FieldMessage({ errors }: { errors?: string[] }) {
+export function FieldMessage({ errors, id }: { errors?: string[]; id?: string }) {
   if (!errors?.length) return null
 
   return (
-    <span className="react-settings-field__errors" role="alert">
+    <span id={id} className="react-settings-field__errors" role="alert">
       {errors.join(' ')}
     </span>
   )
@@ -182,115 +181,24 @@ export function ToggleField({
   onChange,
   disabled = false,
 }: {
-  label: ReactNode
-  description?: ReactNode
+  label: string
+  description?: string
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
 }) {
   return (
-    <div className={`react-settings-toggle${disabled ? ' is-disabled' : ''}`}>
-      <div className="react-settings-toggle__copy">
-        <strong>{label}</strong>
-        {description && <p>{description}</p>}
-      </div>
-      <button
-        type="button"
-        className="react-settings-switch"
-        role="switch"
-        aria-checked={checked}
-        aria-label={typeof label === 'string' ? label : undefined}
+    <div className="react-settings-toggle react-settings-glass-switch">
+      <Switch
+        label={label}
+        description={description}
+        labelSide="left"
+        size="md"
+        checked={checked}
         disabled={disabled}
-        onClick={() => onChange(!checked)}
-      >
-        <span aria-hidden="true" />
-      </button>
+        onChange={onChange}
+      />
     </div>
-  )
-}
-
-export function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-  placeholder,
-  disabled = false,
-  className = '',
-}: {
-  label: ReactNode
-  value: string
-  options: SelectOption[]
-  onChange: (value: string) => void
-  placeholder?: string
-  disabled?: boolean
-  className?: string
-}) {
-  return (
-    <label className={`react-settings-select ${className}`.trim()}>
-      <span className="react-settings-field__label">{label}</span>
-      <span className="react-settings-select__control">
-        <select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
-          {placeholder && <option value="">{placeholder}</option>}
-          {options.map(option => (
-            <option key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <span aria-hidden="true">⌄</span>
-      </span>
-    </label>
-  )
-}
-
-export function ConfirmDialog({
-  open,
-  title,
-  description,
-  confirmLabel,
-  cancelLabel,
-  pending = false,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean
-  title: ReactNode
-  description?: ReactNode
-  confirmLabel: ReactNode
-  cancelLabel: ReactNode
-  pending?: boolean
-  onClose: () => void
-  onConfirm: () => void
-}) {
-  return (
-    <GlassDialog
-      alert
-      open={open}
-      onOpenChange={nextOpen => {
-        if (!nextOpen && !pending) onClose()
-      }}
-    >
-      <GlassDialogContent>
-        <GlassDialogTitle>{title}</GlassDialogTitle>
-        {description && <GlassDialogDescription>{description}</GlassDialogDescription>}
-        <GlassDialogFooter>
-          <GlassDialogClose disabled={pending} onClick={onClose}>
-            {cancelLabel}
-          </GlassDialogClose>
-          <GlassDialogClose
-            variant="solid"
-            disabled={pending}
-            onClick={() => {
-              onConfirm()
-              onClose()
-            }}
-          >
-            {pending ? '…' : confirmLabel}
-          </GlassDialogClose>
-        </GlassDialogFooter>
-      </GlassDialogContent>
-    </GlassDialog>
   )
 }
 

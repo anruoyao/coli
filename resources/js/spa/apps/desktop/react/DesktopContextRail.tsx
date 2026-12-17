@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
-import { colibriFollow } from '@/kernel/services/follows/index.js'
-
-type FollowRelationship = {
-  following?: boolean
-  requested?: boolean
-  [key: string]: unknown
-}
+import FollowControl, { type FollowControlLabels } from './FollowControl'
+import type { FollowRelationship } from './follow-state'
 
 type Recommendation = {
   id: number | string
@@ -40,8 +35,10 @@ type Ad = {
 }
 
 type Props = {
-  authenticated: boolean
+  viewerId: number | string | null
   recommendations: Recommendation[]
+  followReadVersion: number
+  followLabels: FollowControlLabels
   ad: Ad | null
   showAd: boolean
   labels: {
@@ -53,12 +50,8 @@ type Props = {
     tagError: string
     retry: string
     ad: string
-    follow: string
-    following: string
-    requested: string
   }
   navigate: (location: { name: string; params?: Record<string, string> }) => void
-  requestGate: () => void
 }
 
 function PersonIcon() {
@@ -71,57 +64,14 @@ function PersonIcon() {
 }
 
 function RecommendationList({ props }: { props: Props }) {
-  const [relationships, setRelationships] = useState<Record<string, FollowRelationship>>({})
-  const [pending, setPending] = useState<Record<string, boolean>>({})
-  const relationshipSignature = JSON.stringify(props.recommendations.map(user => [
-    user.id,
-    user.meta?.relationship?.follow?.following,
-    user.meta?.relationship?.follow?.requested,
-  ]))
-
-  useEffect(() => {
-    setRelationships(Object.fromEntries(props.recommendations.map(user => [
-      String(user.id),
-      user.meta?.relationship?.follow || {},
-    ])))
-  }, [relationshipSignature])
-
-  const follow = async (user: Recommendation) => {
-    if (!props.authenticated) {
-      props.requestGate()
-      return
-    }
-
-    const key = String(user.id)
-    if (pending[key]) return
-
-    setPending(current => ({ ...current, [key]: true }))
-    try {
-      const response = await colibriFollow().user(Number(user.id)).follow()
-      const relationship = response?.relationship?.follow
-      if (relationship) {
-        setRelationships(current => ({ ...current, [key]: relationship }))
-      }
-    } finally {
-      setPending(current => ({ ...current, [key]: false }))
-    }
-  }
-
-  if (!props.authenticated || props.recommendations.length === 0) return null
+  const { viewerId } = props
+  if (viewerId === null || props.recommendations.length === 0) return null
 
   return (
-    <section className="react-context-section" aria-labelledby="react-context-recommendations">
+    <section className="react-context-section react-context-recommendations" aria-labelledby="react-context-recommendations">
       <h2 id="react-context-recommendations">{props.labels.recommendations}</h2>
       <div className="react-context-people">
-        {props.recommendations.map(user => {
-          const relationship = relationships[String(user.id)] || {}
-          const label = relationship.following
-            ? props.labels.following
-            : relationship.requested
-              ? props.labels.requested
-              : props.labels.follow
-
-          return (
+        {props.recommendations.map(user => (
             <article className="react-context-person" key={user.id}>
               <button
                 className="react-context-person__identity"
@@ -136,19 +86,18 @@ function RecommendationList({ props }: { props: Props }) {
                   <small>@{user.username}</small>
                 </span>
               </button>
-              <button
-                className={`react-context-follow${relationship.following ? ' is-following' : ''}`}
-                type="button"
-                disabled={pending[String(user.id)] || relationship.requested}
-                aria-pressed={Boolean(relationship.following)}
-                onClick={() => void follow(user)}
-              >
-                {pending[String(user.id)] ? '…' : label}
-              </button>
+              <FollowControl
+                className="react-context-follow"
+                viewerId={viewerId}
+                userId={user.id}
+                username={user.username}
+                relationship={user.meta?.relationship?.follow}
+                readVersion={props.followReadVersion}
+                labels={props.followLabels}
+              />
               {user.bio && <p className="react-context-person__bio">{user.bio}</p>}
             </article>
-          )
-        })}
+        ))}
       </div>
       <button
         type="button"

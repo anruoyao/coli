@@ -2,6 +2,7 @@
 
 return [
     'tag' => require __DIR__.'/tag.php',
+    'follow' => require __DIR__.'/follow.php',
     'compliance' => require __DIR__.'/../compliance.php',
     'pages' => require __DIR__ . '/pages.php',
     'notifs' => require __DIR__ . '/notifs.php',

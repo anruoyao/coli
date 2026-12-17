@@ -35,6 +35,7 @@
     <UserBlockedOverlay v-if="appStore.userStatus && appStore.userStatus.status" :status="appStore.userStatus.status" :reason="appStore.userStatus.reason"></UserBlockedOverlay>
 
     <GuestAuthModal></GuestAuthModal>
+    <DesktopConfirmationHost />
     <AppToaster />
 </template>
 
@@ -57,6 +58,7 @@
     import { setAppBootPromise } from '@D/bootstrap/boot-state.js';
     import BRD from '@/kernel/websockets/brd/index.js';
     import DesktopReactHost from '@D/react/DesktopReactHost.vue';
+    import DesktopConfirmationHost from '@D/react/confirmation/DesktopConfirmationHost.vue';
     import DesktopNotificationsBridge from '@D/react/DesktopNotificationsBridge.vue';
     import DesktopHomeStart, { desktopHomeEntry } from '@D/react/home/DesktopHomeStart.vue';
     import PublicationEditorModal from '@D/components/timeline/modals/PublicationEditorModal.vue';
@@ -206,6 +208,7 @@
         components: {
             InstallPrompt,
             DesktopReactHost,
+            DesktopConfirmationHost,
             DesktopNotificationsBridge,
             DesktopHomeStart,
             PublicationEditorModal,

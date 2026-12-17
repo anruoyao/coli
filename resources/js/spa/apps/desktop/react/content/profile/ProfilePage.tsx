@@ -8,6 +8,8 @@ import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { colibriFollow } from '@/kernel/services/follows/index.js'
 import { colibriTranslator } from '@/kernel/services/translator/index.js'
 import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
+import { confirmAction, type ConfirmationOptions } from '@D/react/confirmation/confirm-action'
+import { confirmUserBlock, type BlockConfirmationCopy } from '@D/react/confirmation/user-block'
 import ProfilePostCard, { type PostData, type PostLabels } from './ProfilePostCard'
 
 type RouteLocation = {
@@ -95,8 +97,10 @@ type ProfileLabels = {
   unmute: (username: string) => string
   block: (username: string) => string
   unblock: (username: string) => string
+  blockConfirmation: (blocking: boolean, username: string) => BlockConfirmationCopy
   report: (username: string) => string
   sanction: string
+  sanctionConfirmation: (username: string) => ConfirmationOptions
   settings: string
   uploadAvatar: string
   uploadCover: string
@@ -210,6 +214,7 @@ function ProfileActions({
   requestGate,
   onEdit,
   onProfilePatch,
+  onBlockChanged,
 }: {
   profile: ProfileData
   isGuest: boolean
@@ -218,16 +223,24 @@ function ProfileActions({
   requestGate: ProfilePageProps['requestGate']
   onEdit: () => void
   onProfilePatch: (patch: Partial<ProfileData>) => void
+  onBlockChanged: () => Promise<void>
 }) {
   const [relationship, setRelationship] = useState(profile.meta?.relationship?.follow || {})
   const [muted, setMuted] = useState(Boolean(profile.meta?.relationship?.muting?.muting))
-  const [blocking, setBlocking] = useState(Boolean(profile.meta?.relationship?.block?.blocking))
   const [pending, setPending] = useState('')
+  const blocking = Boolean(profile.meta?.relationship?.block?.blocking)
+  const confirmationPending = useRef(false)
+  const menu = useRef<HTMLDivElement>(null)
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   useEffect(() => {
     setRelationship(profile.meta?.relationship?.follow || {})
     setMuted(Boolean(profile.meta?.relationship?.muting?.muting))
-    setBlocking(Boolean(profile.meta?.relationship?.block?.blocking))
   }, [profile.id, profile.meta?.relationship])
 
   const guard = () => {
@@ -271,30 +284,40 @@ function ProfileActions({
   }
 
   const block = async () => {
-    if (!guard() || pending === 'block') return
+    if (!profile.meta?.permissions?.can_block || !guard() || pending || confirmationPending.current) return
+
+    confirmationPending.current = true
     setPending('block')
     try {
-      const response = await colibriAPI().relations().with({ blocked_id: profile.id }).sendTo('block/user')
-      if (!response.data.data) {
-        notify('error', labels.error)
-        return
-      }
-      setBlocking(!blocking)
-      if (!blocking) window.location.reload()
-    } catch (error) {
-      notify('error', errorMessage(error, labels.error))
+      const changed = await confirmUserBlock(profile.id, !blocking, {
+        ...labels.blockConfirmation(!blocking, profile.username),
+        returnFocus: menu.current?.querySelector('button'),
+      })
+      if (changed && mounted.current) await onBlockChanged()
     } finally {
-      setPending('')
+      confirmationPending.current = false
+      if (mounted.current) setPending('')
     }
   }
 
   const sanction = async () => {
-    if (!profile.meta?.permissions?.can_sanction || !window.confirm(labels.sanction)) return
+    if (!profile.meta?.permissions?.can_sanction || !guard() || pending || confirmationPending.current) return
+
+    confirmationPending.current = true
+    setPending('sanction')
     try {
+      const answer = await confirmAction({
+        ...labels.sanctionConfirmation(profile.username),
+        returnFocus: menu.current?.querySelector('button'),
+      })
+      if (answer !== 'confirm') return
       await colibriAPI().admin().with({ user_id: profile.id }).delete('profile/delete')
-      navigate({ name: 'home_index' })
+      if (mounted.current) navigate({ name: 'home_index' })
     } catch (error) {
       notify('error', errorMessage(error, labels.error))
+    } finally {
+      confirmationPending.current = false
+      if (mounted.current) setPending('')
     }
   }
 
@@ -341,7 +364,7 @@ function ProfileActions({
 
   return (
     <div className="react-profile-actions">
-      <div className="react-profile-actions__menu">
+      <div className="react-profile-actions__menu" ref={menu}>
         <GlassMenu tempo="default">
           <GlassButtonGroup aria-label={labels.profileActions} size="lg" className="react-profile-actions__menu-group">
             <GlassMenuTrigger asChild>
@@ -349,7 +372,7 @@ function ProfileActions({
             </GlassMenuTrigger>
           </GlassButtonGroup>
           <GlassMenuContent align="end" aria-label={labels.profileActions} className="react-profile-actions__glass-menu">
-            {profile.meta?.permissions?.can_sanction && <GlassMenuItem destructive onSelect={() => void select('sanction')}>{labels.sanction}</GlassMenuItem>}
+            {profile.meta?.permissions?.can_sanction && <GlassMenuItem destructive disabled={Boolean(pending)} onSelect={() => void select('sanction')}>{labels.sanction}</GlassMenuItem>}
             {profile.meta?.permissions?.can_message && <GlassMenuItem disabled={pending === 'message'} onSelect={() => void select('message')}>{labels.sendMessage}</GlassMenuItem>}
             {profile.meta?.permissions?.can_mention && <GlassMenuItem onSelect={() => void select('mention')}>{labels.mention(profile.username)}</GlassMenuItem>}
             <GlassMenuItem onSelect={() => void select('copy')}>{labels.copyLink}</GlassMenuItem>
@@ -362,7 +385,7 @@ function ProfileActions({
         </GlassMenu>
         <span className="react-profile-actions__menu-mark" aria-hidden="true"><Icon name="more" /></span>
       </div>
-      {canFollow && <GlassButton size="lg" material="tinted" className={`react-profile-follow${relationship.following ? ' is-following' : ''}`} disabled={pending === 'follow'} aria-pressed={Boolean(relationship.following)} onClick={() => void follow()}>{followLabel}</GlassButton>}
+      {canFollow && <GlassButton size="lg" material="tinted" className={`react-profile-follow${relationship.following ? ' is-following' : ''}`} disabled={Boolean(pending)} aria-pressed={Boolean(relationship.following)} onClick={() => void follow()}>{followLabel}</GlassButton>}
       {profile.meta?.is_owner && <GlassButton size="lg" material="tinted" className="react-profile-edit" onClick={onEdit}>{labels.editProfile}</GlassButton>}
     </div>
   )
@@ -378,6 +401,7 @@ function ProfileHeader({
   openLightbox,
   onEdit,
   onProfilePatch,
+  onBlockChanged,
 }: {
   profile: ProfileData
   isGuest: boolean
@@ -388,6 +412,7 @@ function ProfileHeader({
   openLightbox: ProfilePageProps['openLightbox']
   onEdit: () => void
   onProfilePatch: (patch: Partial<ProfileData>) => void
+  onBlockChanged: () => Promise<void>
 }) {
   const profileName = profile.name || profile.username
   const bioHtml = useMemo(() => mdInlineRenderer(profile.bio || ''), [profile.bio])
@@ -453,6 +478,7 @@ function ProfileHeader({
               {profile.avatar_url && <img src={profile.avatar_url} alt="" loading="lazy" />}
             </button>
             <ProfileActions
+              key={`${profile.id}:${isGuest}`}
               profile={profile}
               isGuest={isGuest}
               labels={labels}
@@ -460,6 +486,7 @@ function ProfileHeader({
               requestGate={requestGate}
               onEdit={onEdit}
               onProfilePatch={onProfilePatch}
+              onBlockChanged={onBlockChanged}
             />
           </div>
           <div className="react-profile-identity">
@@ -1002,20 +1029,26 @@ function ProfileTabs({
 export default function ProfilePage(props: ProfilePageProps) {
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [contentRevision, setContentRevision] = useState(0)
   const [error, setError] = useState(false)
   const [editing, setEditing] = useState(false)
   const generation = useRef(0)
 
-  const fetchProfile = useCallback(async () => {
+  const fetchProfile = useCallback(async (preserveHeader = false) => {
     const current = ++generation.current
-    setLoading(true)
+    if (preserveHeader) setRefreshing(true)
+    else setLoading(true)
     setError(false)
     try {
       const request = props.isGuest
         ? colibriAPI().guest().getFrom(`profile/${encodeURIComponent(props.profileId)}`)
         : colibriAPI().userProfile().params({ id: props.profileId }).getFrom('profile')
       const response = await request
-      if (current === generation.current) setProfile(response.data.data)
+      if (current === generation.current) {
+        setProfile(response.data.data)
+        if (preserveHeader) setContentRevision(current)
+      }
     } catch (requestError: any) {
       if (current !== generation.current) return
       setError(true)
@@ -1028,7 +1061,10 @@ export default function ProfilePage(props: ProfilePageProps) {
         })
       }
     } finally {
-      if (current === generation.current) setLoading(false)
+      if (current === generation.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [props.isGuest, props.profileId, props.routeHash, props.routePath, props.routeQuery, props.navigate])
 
@@ -1058,10 +1094,11 @@ export default function ProfilePage(props: ProfilePageProps) {
         openLightbox={props.openLightbox}
         onEdit={() => setEditing(true)}
         onProfilePatch={patchProfile}
+        onBlockChanged={() => fetchProfile(true)}
       />
       <ProfileTabs routeName={props.routeName} isGuest={props.isGuest} labels={props.labels} navigate={props.navigate} username={profile.username} />
-      <div className="react-profile-panel">
-        {props.routeName === 'profile_info'
+      <div className="react-profile-panel" key={contentRevision} aria-busy={refreshing || undefined}>
+        {refreshing ? <div className="react-profile-panel-loading" role="status">{props.labels.loading}</div> : props.routeName === 'profile_info'
           ? <InfoPanel profile={profile} isGuest={props.isGuest} labels={props.labels} locale={props.locale} requestGate={props.requestGate} />
           : props.routeName === 'profile_collections'
             ? <CollectionsPanel profile={profile} labels={props.labels} navigate={props.navigate} />

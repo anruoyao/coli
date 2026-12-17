@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { GlassButton } from '@glass/glass-button'
+import { GlassDateReel } from '@glass/glass-date-reel'
 import { GlassInput } from '@glass/glass-input'
-import { GlassPopover, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@glass/glass-popover'
+import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@glass/glass-popover'
 import { GlassSelect } from '@glass/glass-select'
 import { GlassTabs } from '@glass/glass-tabs'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
@@ -62,6 +63,11 @@ type Filters = {
   currency: string
   min: string
   max: string
+}
+type PublishingOptions = {
+  currencies: { alpha_3_code: string; name: string }[]
+  wallet_currency: string | null
+  earliest_deadline: string
 }
 type Props = {
   routeName: string
@@ -128,9 +134,10 @@ function budgetLabel(item: Request) {
   return '预算面议'
 }
 
+const deadlineDateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'UTC' })
+
 function deadlineLabel(date?: string | null) {
-  if (!date) return '交付时间可协商'
-  return `${new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long' }).format(new Date(`${date}T00:00:00`))} 截止`
+  return date ? `${deadlineDateFormat.format(new Date(date))} 截止` : '交付时间可协商'
 }
 
 function dateLabel(value?: string | null) {
@@ -177,6 +184,36 @@ function Status({ status }: { status: string }) {
   return <span className={`react-commission-status is-${tone}`}>{statusNames[status] || '状态未知'}</span>
 }
 
+function CommissionDeadlineField({ value, min, onChange }: { value: string; min?: string; onChange: (value: string) => void }) {
+  const labelId = useId()
+  const valueId = useId()
+  const [draft, setDraft] = useState<string | null>(null)
+  const beforeToday = Boolean(draft && min && draft < min)
+
+  return (
+    <div className="react-commission-field">
+      <span id={labelId} className="react-commission-field-label">交付期限</span>
+      <GlassPopover onOpenChange={open => { if (open) setDraft(value || min || null) }}>
+        <GlassPopoverTrigger type="button" disabled={!min} aria-labelledby={`${labelId} ${valueId}`} className="react-commission-deadline-trigger">
+          <span id={valueId}>{value ? deadlineDateFormat.format(new Date(value)) : '未设置（可协商）'}</span>
+        </GlassPopoverTrigger>
+        <GlassPopoverContent over="edge" side="bottom" align="start">
+          <GlassPopoverTitle>选择交付期限</GlassPopoverTitle>
+          <GlassDateReel mode="date" locale="zh-CN" min={min} value={draft} onValueChange={setDraft}
+            intro={false} aria-label="交付期限" className="react-commission-date-reel" />
+          {beforeToday && <p className="react-commission-form-error" role="status">交付期限不能早于今天。</p>}
+          <div className="react-commission-deadline-actions">
+            <GlassPopoverClose type="button" onClick={() => onChange('')}>不设期限</GlassPopoverClose>
+            <GlassPopoverClose type="button" variant="solid" disabled={!draft || beforeToday} onClick={() => { if (draft && !beforeToday) onChange(draft) }}>
+              确认日期
+            </GlassPopoverClose>
+          </div>
+        </GlassPopoverContent>
+      </GlassPopover>
+    </div>
+  )
+}
+
 export default function CommissionsPage({ routeName, uuid, publish, search: initialSearch, authCheck, userId, returnTo, requestGate, navigate, clearPublish }: Props) {
   const dashboardRoute = routeName === 'commissions_dashboard'
   const detailRoute = routeName === 'commissions_show'
@@ -197,7 +234,10 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   const [error, setError] = useState('')
   const [requestFormOpen, setRequestFormOpen] = useState(false)
   const [dashboardTab, setDashboardTab] = useState('requests')
-  const [requestForm, setRequestForm] = useState({ title: '', brief: '', category: '', customCategory: '', deadline: '', currency: '', budget_min: '', budget_max: '', reference_media: '' })
+  const [requestForm, setRequestForm] = useState({ title: '', brief: '', category: '', customCategory: '', deadline: '', budget_min: '', budget_max: '', reference_media: '' })
+  const [publishingOptions, setPublishingOptions] = useState<PublishingOptions | null>(null)
+  const [publishingOptionsError, setPublishingOptionsError] = useState(false)
+  const [publishingOptionsAttempt, setPublishingOptionsAttempt] = useState(0)
   const [offerForm, setOfferForm] = useState({ price: '', message: '', delivery_days: '7' })
   const [search, setSearch] = useState(initialSearch || '')
   const generation = useRef(0)
@@ -205,6 +245,14 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   const loadingMoreRef = useRef(false)
   const requestTitle = useRef<HTMLInputElement | null>(null)
 
+  const showRequestForm = requestFormOpen && !dashboardRoute && !detailRoute && authCheck
+  const walletCurrency = publishingOptions?.wallet_currency
+  const currency = publishingOptions?.currencies.find(item => item.alpha_3_code === walletCurrency)?.alpha_3_code ?? null
+  const publishingCurrencies = (publishingOptions?.currencies ?? []).map(item => ({
+    value: item.alpha_3_code,
+    label: `${item.alpha_3_code} · ${item.name}`,
+    disabled: item.alpha_3_code !== currency,
+  }))
   const query = useMemo(() => queryFor(filters), [filters])
   const narrowedRequests = useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase()
@@ -271,13 +319,18 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   }, [dashboardRoute, detailRoute, query, uuid])
 
   useEffect(() => {
-    if (!requestFormOpen || requestForm.currency) return
-    colibriAPI().wallet().getFrom('data').then(({ data }) => {
-      setRequestForm(current => current.currency ? current : { ...current, currency: data.data.currency?.alpha_3_code || 'CNY' })
+    setPublishingOptions(null)
+    setPublishingOptionsError(false)
+    if (!showRequestForm) return
+
+    let current = true
+    colibriAPI().commissions().getFrom('publishing-options').then(({ data }) => {
+      if (current) setPublishingOptions(data.data)
     }).catch(() => {
-      setRequestForm(current => current.currency ? current : { ...current, currency: 'CNY' })
+      if (current) setPublishingOptionsError(true)
     })
-  }, [requestFormOpen, requestForm.currency])
+    return () => { current = false }
+  }, [showRequestForm, publishingOptionsAttempt, userId])
 
   useEffect(() => {
     setSearch(initialSearch || '')
@@ -285,8 +338,8 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   }, [initialSearch])
 
   useEffect(() => {
-    if (requestFormOpen) requestTitle.current?.focus()
-  }, [requestFormOpen])
+    if (showRequestForm) requestTitle.current?.focus()
+  }, [showRequestForm])
 
   useEffect(() => {
     if (!publish || dashboardRoute || detailRoute) return
@@ -331,6 +384,11 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
 
   const createRequest = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (!currency || !publishingOptions) return
+    if (requestForm.deadline && requestForm.deadline < publishingOptions.earliest_deadline) {
+      setError('交付期限不能早于今天。')
+      return
+    }
     const category = requestForm.category === 'other' && requestForm.customCategory
       ? requestForm.customCategory
       : categories.find(option => option.value === requestForm.category)?.label
@@ -338,7 +396,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
       title: requestForm.title.trim(),
       brief: requestForm.brief.trim(),
       category: requestForm.category ? category : null,
-      currency: requestForm.currency.toUpperCase(),
+      currency,
       deadline: requestForm.deadline || null,
       budget_min: requestForm.budget_min === '' ? null : Math.round(Number(requestForm.budget_min) * 100),
       budget_max: requestForm.budget_max === '' ? null : Math.round(Number(requestForm.budget_max) * 100),
@@ -418,21 +476,40 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
       {error && <div className="react-commissions-feedback is-error" role="alert"><span>{error}</span>{loadError && <button type="button" onClick={() => void load()}>重试</button>}</div>}
       {message && <p className="react-commissions-feedback is-success" role="status">{message}</p>}
 
-      {requestFormOpen && !dashboardRoute && !detailRoute && (
+      {showRequestForm && (
         <form className="react-commission-card react-commission-form" onSubmit={createRequest}>
           <h2>填写委托需求</h2>
           <label>需求标题<input ref={requestTitle} value={requestForm.title} required minLength={5} maxLength={180} placeholder="用一句话描述你想做什么" onChange={event => setRequestForm({ ...requestForm, title: event.target.value })} /></label>
           <label>需求说明<textarea value={requestForm.brief} required minLength={20} maxLength={10000} rows={5} placeholder="说明作品用途、风格与交付要求" onChange={event => setRequestForm({ ...requestForm, brief: event.target.value })} /></label>
           <div className="react-commission-fields">
-            <label>委托类型<GlassSelect label="委托类型" value={requestForm.category || null} placeholder="请选择" options={categories.filter(item => item.value)} onValueChange={value => setRequestForm(current => ({ ...current, category: value || '' }))} className="react-commission-glass-select w-full" /></label>
-            <label>交付期限<input type="date" value={requestForm.deadline} onChange={event => setRequestForm({ ...requestForm, deadline: event.target.value })} /></label>
-            {requestForm.category === 'other' && <label>补充类型<input maxLength={100} value={requestForm.customCategory} onChange={event => setRequestForm({ ...requestForm, customCategory: event.target.value })} /></label>}
-            <label>币种<input value={requestForm.currency} required maxLength={3} pattern="[A-Za-z]{3}" onChange={event => setRequestForm({ ...requestForm, currency: event.target.value })} /></label>
+            <div className="react-commission-field react-commission-category-field">
+              <GlassSelect label="委托类型" value={requestForm.category || null} placeholder="请选择" options={categories.filter(item => item.value)}
+                onValueChange={value => setRequestForm(current => ({ ...current, category: value || '' }))} className="react-commission-glass-select w-full" />
+            </div>
+            {requestForm.category === 'other' && <label className="react-commission-category-field">补充类型<input maxLength={100} value={requestForm.customCategory} onChange={event => setRequestForm({ ...requestForm, customCategory: event.target.value })} /></label>}
+            <CommissionDeadlineField value={requestForm.deadline} min={publishingOptions?.earliest_deadline}
+              onChange={value => setRequestForm(current => ({ ...current, deadline: value }))} />
+            <div className="react-commission-field">
+              <GlassSelect
+                label="币种"
+                value={currency}
+                options={publishingCurrencies}
+                disabled={publishingCurrencies.length === 0}
+                placeholder={publishingOptionsError ? '币种加载失败' : publishingOptions ? '暂无可选币种' : '正在加载币种…'}
+                className="react-commission-glass-select w-full"
+              />
+              {publishingOptionsError && <p className="react-commission-form-error" role="alert">
+                无法加载发布设置。 <button type="button" className="react-commission-link" onClick={() => setPublishingOptionsAttempt(attempt => attempt + 1)}>重试</button>
+              </p>}
+              {publishingOptions && <p className="react-commission-currency-hint">
+                {currency ? '仅可使用与钱包相同的币种结算。' : '你的钱包没有可用于委托结算的币种。'}
+              </p>}
+            </div>
             <label>最低预算<input type="number" min="0" step=".01" value={requestForm.budget_min} onChange={event => setRequestForm({ ...requestForm, budget_min: event.target.value })} /></label>
             <label>最高预算<input type="number" min=".01" step=".01" value={requestForm.budget_max} onChange={event => setRequestForm({ ...requestForm, budget_max: event.target.value })} /></label>
           </div>
           <label>参考链接（每行一个，最多 8 个）<textarea rows={2} value={requestForm.reference_media} onChange={event => setRequestForm({ ...requestForm, reference_media: event.target.value })} /></label>
-          <GlassButton type="submit" size="md" material="tinted" disabled={saving} className="react-commissions-primary">{saving ? '发布中…' : '发布需求'}</GlassButton>
+          <GlassButton type="submit" size="md" material="tinted" disabled={saving || !currency} className="react-commissions-primary">{saving ? '发布中…' : '发布需求'}</GlassButton>
         </form>
       )}
 

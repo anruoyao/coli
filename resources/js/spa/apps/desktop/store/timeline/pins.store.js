@@ -5,15 +5,21 @@ export const usePinsStore = defineStore('pins_store', {
 	deleteAware: true,
     state: function() {
         return {
-            posts: []
+            posts: [],
+            generation: 0
         }
     },
     actions: {
+        invalidatePins: function() {
+            this.generation++;
+            this.posts = [];
+        },
         fetchGlobalPins: function() {
-           	colibriAPI().pins().getFrom('posts/global').then((response) => {
-                this.posts = response.data.data;
+            const generation = this.generation;
+            colibriAPI().pins().getFrom('posts/global').then((response) => {
+                if (generation === this.generation) this.posts = response.data.data;
             }).catch((error) => {
-                this.posts = [];
+                if (generation === this.generation) this.posts = [];
             });
         }
     }

@@ -267,16 +267,25 @@ export function confirmViaEventBus(payload: ConfirmPayload) {
     colibriEventBus.emit('confirmation-modal:open', {
       ...payload,
       onConfirm: async () => {
-        await payload.onConfirm?.()
-        finish('confirm')
+        try {
+          await payload.onConfirm?.()
+        } finally {
+          finish('confirm')
+        }
       },
       onConfirmSecondary: async () => {
-        await payload.onConfirmSecondary?.()
-        finish('secondary')
+        try {
+          await payload.onConfirmSecondary?.()
+        } finally {
+          finish('secondary')
+        }
       },
       onCancel: () => {
-        payload.onCancel?.()
-        finish('cancel')
+        try {
+          payload.onCancel?.()
+        } finally {
+          finish('cancel')
+        }
       },
     })
   })

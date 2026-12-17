@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Field, FieldDescription, FieldError } from '@ui-sdk/react/field'
+import { GlassButton } from '@glass/glass-button'
+import { GlassSelect } from '@glass/glass-select'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { toast } from '@/kernel/services/liquid-glass/toast.js'
 import type { SettingsPageProps } from '../types'
 import './styles.css'
 import {
   ErrorState,
-  FieldMessage,
   LoadingState,
-  SelectField,
-  SettingsButton,
   SettingsPageFrame,
   ToggleField,
   messageOf,
@@ -36,6 +36,7 @@ export function CountrySettingsPage({ t, navigate }: SettingsPageProps) {
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string[]>>({})
+  const notSelected = t('labels.not_selected')
 
   const load = async () => {
     setLoading(true)
@@ -81,28 +82,32 @@ export function CountrySettingsPage({ t, navigate }: SettingsPageProps) {
       description={t('settings.forms.country.page_desc')}
       t={t}
       navigate={navigate}
+      glassBack
     >
       {loading ? (
         <LoadingState label={t('labels.loading')} />
       ) : failed ? (
-        <ErrorState message={t('pages.error')} retryLabel={t('pages.retry')} onRetry={() => void load()} />
+        <ErrorState message={t('pages.error')} retryLabel={t('pages.retry')} onRetry={() => void load()} glassRetry />
       ) : (
-        <form className="react-settings-form" onSubmit={save} noValidate>
-          <div>
-            <SelectField
+        <form className="react-settings-form" onSubmit={save} noValidate aria-busy={saving}>
+          <Field className="react-settings-field" invalid={Boolean(errors.country?.length)}>
+            <GlassSelect
+              className="react-settings-country-select"
               label={t('settings.forms.personal_info.country')}
-              value={country}
-              options={countries}
-              onChange={value => {
-                setCountry(value)
+              value={country || null}
+              options={[{ value: '', label: notSelected }, ...countries]}
+              onValueChange={value => {
+                setCountry(value ?? '')
                 setErrors({})
               }}
-              placeholder={t('labels.not_selected')}
+              placeholder={notSelected}
               disabled={saving}
             />
-            <p className="react-settings-field__hint react-settings-field__hint--block">{t('settings.forms.country.country_helper')}</p>
-            <FieldMessage errors={errors.country} />
-          </div>
+            <FieldDescription className="react-settings-field__hint">{t('settings.forms.country.country_helper')}</FieldDescription>
+            {!!errors.country?.length && (
+              <FieldError match={true} className="react-settings-field__errors" role="alert">{errors.country.join(' ')}</FieldError>
+            )}
+          </Field>
           <ToggleField
             label={t('labels.privacy')}
             description={t('settings.forms.country.privacy_helper')}
@@ -114,9 +119,9 @@ export function CountrySettingsPage({ t, navigate }: SettingsPageProps) {
             disabled={saving}
           />
           <div className="react-settings-form__footer">
-            <SettingsButton type="submit" disabled={saving}>
+            <GlassButton type="submit" material="tinted" className="react-settings-glass-save" disabled={saving}>
               {saving ? `${t('labels.save_changes')}…` : t('labels.save_changes')}
-            </SettingsButton>
+            </GlassButton>
           </div>
         </form>
       )}

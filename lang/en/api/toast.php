@@ -9,6 +9,10 @@ return [
 	'post_published' => 'The post has been published!',
     'user_muted' => 'All notifications from this user will be silenced!',
     'user_unmuted' => 'User is unmuted! You will receive notifications from them again.',
+    'user_blocked' => 'User blocked.',
+    'user_unblocked' => 'User unblocked.',
+    'block_user_failed' => 'Couldn’t block this user. Try again.',
+    'unblock_user_failed' => 'Couldn’t unblock this user. Try again.',
 	'media' => [
 		'post_deleted' => 'The post has been deleted!',
 		'comment_deleted' => 'Comment has been deleted!',

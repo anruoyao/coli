@@ -32,7 +32,7 @@ class NewFollowerNotification extends Notification implements ShouldQueue, Dedup
     {
         $channels = [];
 
-		if($notifiable->pushNotificationSettings->followers) {
+		if($notifiable->pushNotificationSettings?->followers) {
 			if($this->isPushEnabled()) {
 				array_push($channels, WebPushChannel::class);
 			}

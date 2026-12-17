@@ -9,6 +9,10 @@ return [
 	'post_published' => '帖子已发布！',
     'user_muted' => '该用户的所有通知将被静音！',
     'user_unmuted' => '用户已取消静音！您将重新收到他们的通知。',
+    'user_blocked' => '已屏蔽该用户。',
+    'user_unblocked' => '已取消屏蔽该用户。',
+    'block_user_failed' => '无法屏蔽该用户，请重试。',
+    'unblock_user_failed' => '无法取消屏蔽，请重试。',
 	'media' => [
 		'post_deleted' => '帖子已删除！',
 		'comment_deleted' => '评论已删除！',

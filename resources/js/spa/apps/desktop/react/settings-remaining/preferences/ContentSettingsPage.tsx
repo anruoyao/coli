@@ -1,6 +1,8 @@
+import { Switch } from '@glass/controls/Switch'
 import type { SettingsPageProps } from '../types'
 import { readSettings, useOptimisticSetting, writeSettings } from './settings'
 import { PreferenceLoad, PreferencePage } from './ui'
+import '../switch-fallback.css'
 
 type ContentPreferences = { show_sensitive_content: boolean }
 const endpoint = 'content/preferences'
@@ -23,26 +25,18 @@ export function ContentSettingsPage({ t, navigate }: SettingsPageProps) {
 
 function SensitiveContent({ initial, t }: { initial: boolean; t: SettingsPageProps['t'] }) {
   const { value, saving, failed, save } = useOptimisticSetting(initial, persistContent, t, true)
-  const hide = t('settings.hide_sensitive')
-  const show = t('compliance.show_sensitive')
-
   return (
     <>
-      <div className="react-preferences__panel react-preferences__range" aria-busy={saving}>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={1}
-          value={value ? 1 : 0}
-          aria-label={t('compliance.preferences')}
-          aria-valuetext={value ? show : hide}
-          disabled={saving}
-          onChange={event => { void save(event.currentTarget.valueAsNumber === 1) }}
-        />
-        <div className="react-preferences__range-labels" aria-hidden="true">
-          <span data-selected={!value}>{hide}</span>
-          <span data-selected={value}>{show}</span>
+      <div className="react-preferences__panel" aria-busy={saving}>
+        <div className="react-preferences__switch react-settings-glass-switch">
+          <Switch
+            label={t('compliance.show_sensitive')}
+            labelSide="left"
+            size="md"
+            checked={value}
+            disabled={saving}
+            onChange={checked => { void save(checked) }}
+          />
         </div>
       </div>
       {failed && <p className="react-preferences__error" role="alert">{t('compliance.preferences_error')}</p>}

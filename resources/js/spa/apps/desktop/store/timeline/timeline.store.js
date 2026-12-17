@@ -9,6 +9,7 @@ const useTimelineStore = defineStore('timeline_store', {
 		return {
 			posts: [],
             error: false,
+            generation: 0,
             update: [],
 			filter: {
 				page: 1,
@@ -17,17 +18,22 @@ const useTimelineStore = defineStore('timeline_store', {
 		}
 	},
     actions: {
+        invalidateFeed: function() {
+            this.generation++;
+            this.$patch({ posts: [], error: false, update: [], filter: { page: 1, onset: null } });
+        },
         updateFeed: async function() {
             let state = this;
+            const generation = state.generation;
 
             await colibriAPI().userTimeline().params({
                 filter: {
                     onset: state.posts.at(0).id
                 }
             }).getFrom('feed').then((response) => {
-                state.update = response.data.data;
+                if (generation === state.generation) state.update = response.data.data;
             }).catch((error) => {
-                if(error.response) {
+                if(generation === state.generation && error.response) {
                     state.update = [];
                 }
             });
@@ -51,11 +57,13 @@ const useTimelineStore = defineStore('timeline_store', {
         initialLoad: async function() {
             this.error = false;
             let state = this;
+            const generation = state.generation;
 
             if (! state.posts.length) {
                 await this.load().then(function(response) {
-                    state.posts = response.data.data;
+                    if (generation === state.generation) state.posts = response.data.data;
                 }).catch(function(error) {
+                    if (generation !== state.generation) return;
                     state.error = true;
                     state.posts = [];
                 });
@@ -63,11 +71,12 @@ const useTimelineStore = defineStore('timeline_store', {
         },
         loadNextPage: async function() {
             this.filter.page += 1;
+            const generation = this.generation;
 
             try {
                 return await this.load();
             } catch (error) {
-                this.filter.page -= 1;
+                if (generation === this.generation) this.filter.page -= 1;
                 throw error;
             }
         },

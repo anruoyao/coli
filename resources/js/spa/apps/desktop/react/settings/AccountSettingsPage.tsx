@@ -20,13 +20,11 @@ type Props = {
   baseUrl: string
   updateUser: (key: string, value: string) => void
   back: () => void
-  navigate: (name: string) => void
-  navigation: { name: string; label: string }[]
 }
 
 const fieldNames: (keyof AccountForm)[] = ['username', 'caption', 'first_name', 'last_name', 'bio', 'website', 'gender']
 
-export default function AccountSettingsPage({ labels, baseUrl, updateUser, back, navigate, navigation }: Props) {
+export default function AccountSettingsPage({ labels, baseUrl, updateUser, back }: Props) {
   const [form, setForm] = useState<AccountForm | null>(null)
   const [maxLengths, setMaxLengths] = useState<Partial<Record<keyof AccountForm, number>>>({})
   const [errors, setErrors] = useState<Partial<Record<keyof AccountForm, string[]>>>({})
@@ -129,24 +127,6 @@ export default function AccountSettingsPage({ labels, baseUrl, updateUser, back,
   }
 
   return (
-    <div className="react-account-settings-layout">
-      <aside className="react-account-settings-nav">
-        <h2>{labels.settingsNavigation}</h2>
-        <nav aria-label={labels.settingsNavigation}>
-          {navigation.map(item => (
-            <button
-              type="button"
-              key={item.name}
-              className={`react-account-settings-nav__item${item.name === 'settings_account' ? ' is-active' : ''}`}
-              aria-current={item.name === 'settings_account' ? 'page' : undefined}
-              onClick={() => navigate(item.name)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-      </aside>
-      <main className="react-account-settings-content">
     <section className="react-account-settings">
       <header className="react-account-settings__header">
         <button type="button" className="react-account-settings__back" aria-label={labels.back} onClick={back}>‹</button>
@@ -204,7 +184,5 @@ export default function AccountSettingsPage({ labels, baseUrl, updateUser, back,
         </form>
       ) : null}
     </section>
-      </main>
-    </div>
   )
 }

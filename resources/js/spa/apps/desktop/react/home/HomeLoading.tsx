@@ -17,8 +17,12 @@ export function HomeLayout({ title, tabs, composer, stories, sourceTabs, childre
         {tabs}
       </header>
       {composer}
-      {stories}
-      {sourceTabs && <div className="react-home-source-tabs-wrap">{sourceTabs}</div>}
+      {(stories || sourceTabs) && (
+        <div className="react-home-story-row">
+          {stories}
+          {sourceTabs}
+        </div>
+      )}
       {children}
     </section>
   )

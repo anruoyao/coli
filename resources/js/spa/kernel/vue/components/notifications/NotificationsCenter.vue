@@ -98,7 +98,7 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
                     {{ t('notifs.unread_count', { count: store.unreadCount.formatted }) }}
                 </span>
                 <button type="button" class="notification-icon-button" :aria-label="t(standalone ? 'pages.back' : 'pages.close')" @click="emit('close')">
-                    <SvgIcon :name="standalone ? 'arrow-left' : 'x-close'" classes="size-5" aria-hidden="true" />
+                    <SvgIcon :name="standalone ? 'arrow-left' : 'x'" classes="size-5" aria-hidden="true" />
                 </button>
             </div>
             <div v-if="store.unreadCount.raw || !standalone" class="notification-toolbar">

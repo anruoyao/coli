@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CommissionOffer;
 use App\Models\CommissionOrder;
 use App\Models\CommissionRequest;
+use App\Models\Currency;
 use App\Models\User;
 use App\Services\Commissions\CommissionService;
 use App\Services\Payment\Exceptions\GatewayNotConfiguredException;
@@ -98,6 +99,19 @@ class CommissionController extends Controller
         }
 
         return $this->responseSuccess(['data' => $data]);
+    }
+
+    public function publishingOptions(Request $request): JsonResponse
+    {
+        $currencies = Currency::query()->where('status', true)
+            ->orderBy('order')->orderBy('alpha_3_code')->orderBy('id')
+            ->get(['alpha_3_code', 'name'])->unique('alpha_3_code')->values();
+
+        return $this->responseSuccess(['data' => [
+            'currencies' => $currencies,
+            'wallet_currency' => $request->user()->wallet()->orderBy('id')->value('currency'),
+            'earliest_deadline' => today()->toDateString(),
+        ]]);
     }
 
     public function store(Request $request, CommissionService $commissions): JsonResponse

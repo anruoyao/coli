@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
-import { toast } from '@/kernel/services/liquid-glass/toast.js'
+import { blockConfirmationCopy, confirmUserBlock } from '@D/react/confirmation/user-block'
 import type { SettingsPageProps } from '../types'
 import './styles.css'
 import {
-  ConfirmDialog,
   EmptyState,
   ErrorState,
   LoadingState,
   SettingsButton,
   SettingsPageFrame,
   UserAvatar,
-  messageOf,
 } from './shared'
 
 type BlockedUser = {
@@ -28,10 +26,10 @@ type BlockedUser = {
 
 export function BlockedSettingsPage({ t, navigate }: SettingsPageProps) {
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([])
-  const [selectedUser, setSelectedUser] = useState<BlockedUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [pending, setPending] = useState(false)
+  const busy = useRef(false)
 
   const load = async () => {
     setLoading(true)
@@ -51,20 +49,27 @@ export function BlockedSettingsPage({ t, navigate }: SettingsPageProps) {
     void load()
   }, [])
 
-  const unblock = async () => {
-    if (!selectedUser || pending) return
+  const unblock = async (user: BlockedUser, returnFocus: HTMLButtonElement) => {
+    if (busy.current) return
 
-    const user = selectedUser
+    busy.current = true
     setPending(true)
     try {
-      await colibriAPI().relations().with({ blocked_id: user.id }).sendTo('block/user')
-      setBlockedUsers(current => current.filter(item => item.id !== user.id))
-      toast.success({ title: t('toast.forms.changes_saved') })
-    } catch (error) {
-      toast.error({ title: messageOf(error, t('pages.error')) })
+      const changed = await confirmUserBlock(user.id, false, {
+        ...blockConfirmationCopy(t, false, user.username || ''),
+        returnFocus,
+      })
+      if (changed) {
+        const row = returnFocus.closest('.react-settings-blocked-row')
+        const neighbor = row?.nextElementSibling ?? row?.previousElementSibling
+        if (returnFocus.isConnected) {
+          (neighbor?.querySelector('button') ?? returnFocus.closest('section')?.querySelector('header button'))?.focus()
+        }
+        setBlockedUsers(current => current.filter(item => item.id !== user.id))
+      }
     } finally {
+      busy.current = false
       setPending(false)
-      setSelectedUser(null)
     }
   }
 
@@ -101,8 +106,8 @@ export function BlockedSettingsPage({ t, navigate }: SettingsPageProps) {
               <SettingsButton
                 type="button"
                 variant="outline"
-                disabled={pending}
-                onClick={() => setSelectedUser(user)}
+                aria-disabled={pending || undefined}
+                onClick={event => void unblock(user, event.currentTarget)}
               >
                 {t('labels.unblock')}
               </SettingsButton>
@@ -112,16 +117,6 @@ export function BlockedSettingsPage({ t, navigate }: SettingsPageProps) {
       ) : (
         <EmptyState icon="♢">{t('settings.forms.blocked.no_blocked_users')}</EmptyState>
       )}
-      <ConfirmDialog
-        open={Boolean(selectedUser)}
-        title={t('prompt.unblock_user.title')}
-        description={t('prompt.unblock_user.description')}
-        confirmLabel={t('prompt.unblock_user.confirm')}
-        cancelLabel={t('labels.cancel')}
-        pending={pending}
-        onClose={() => setSelectedUser(null)}
-        onConfirm={() => void unblock()}
-      />
     </SettingsPageFrame>
   )
 }

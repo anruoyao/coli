@@ -17,6 +17,7 @@ namespace App\Http\Controllers\Api\User\Relations;
 
 use App\Constants\Notifications;
 use App\Constants\Relationship;
+use App\Enums\User\FollowStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\User\Follows\FollowAcceptNotification;
@@ -34,70 +35,63 @@ class FollowsController extends Controller
 
     public function followUser(Request $request)
     {
+        $request->validate(['follow' => ['sometimes', 'required', 'boolean']]);
         $userId = $request->integer('id', 0);
-
         $userData = User::activeById($userId)->first();
 
-        if($userData) {
-            $followService = new FollowService(me(), $userData);
-
-            // Check if Me is Following or Follow Requested. Unfollow if true.
-            if($followService->isFollowing() || $followService->followRequested()) {
-                $followService->unfollow();
-
-                // 取关：从聚合缓冲与 App 未读通知中撤回「新粉丝/关注请求」通知
-                NotificationBatcher::revokeSocial(
-                    $userData,
-                    me()->id,
-                    'follow',
-                    me()->id,
-                    ['user.followed', 'user.followed-requested']
-                );
-            }
-            else {
-                if($followService->canFollow()) {
-                    $follow = $followService->follow();
-
-                    if($follow->status->isRequested()) {
-                        // 聚合缓冲：进入 1h Digest 邮件（新关注请求）
-                        NotificationBatcher::add(
-                            $userData->id,
-                            me()->id,
-                            'follow',
-                            me()->id,
-                            'user.followed-requested'
-                        );
-
-                        $userData->notify(new FollowRequestNotification());
-                    }
-                    else if($follow->status->isFollowing()) {
-                        // 聚合缓冲：进入 1h Digest 邮件（新粉丝）
-                        NotificationBatcher::add(
-                            $userData->id,
-                            me()->id,
-                            'follow',
-                            me()->id,
-                            'user.followed'
-                        );
-
-                        $userData->notify(new NewFollowerNotification());
-                    }
-                }
-            }
-
-            return $this->responseSuccess([
-                'data' => [
-                    'relationship' => [
-                        Relationship::FOLLOW_GROUP => [
-                            Relationship::FOLLOWING => $followService->isFollowing(),
-                            Relationship::REQUESTED => $followService->followRequested()
-                        ]
-                    ]
-                ]
-            ]);
+        if (! $userData) {
+            return $this->responseResourceNotFoundError('User', $userId);
         }
 
-        return $this->responseResourceNotFoundError('User', $userId);
+        $actor = me();
+        $followService = new FollowService($actor, $userData);
+        $explicit = $request->has('follow');
+        // Existing clients omit the desired state and still toggle.
+        $shouldFollow = $explicit ? $request->boolean('follow') : ! in_array(
+            $followService->status(), [FollowStatus::FOLLOWING, FollowStatus::REQUESTED], true
+        );
+
+        if ($shouldFollow) {
+            if ($followService->canFollow()) {
+                $follow = $followService->follow();
+                if ($follow->wasRecentlyCreated) {
+                    $this->notifyNewFollow($userData, $actor->id, FollowStatus::from($follow->status));
+                }
+            } elseif ($explicit) {
+                return $this->responseError(['message' => __('api/follow.unavailable')], 403);
+            }
+        } elseif ($followService->unfollow()) {
+            rescue(fn () => NotificationBatcher::revokeSocial(
+                $userData,
+                $actor->id,
+                'follow',
+                $actor->id,
+                ['user.followed', 'user.followed-requested']
+            ));
+        }
+
+        $status = $followService->status();
+
+        return $this->responseSuccess([
+            'data' => [
+                'relationship' => [
+                    Relationship::FOLLOW_GROUP => [
+                        Relationship::FOLLOWING => $status === FollowStatus::FOLLOWING,
+                        Relationship::REQUESTED => $status === FollowStatus::REQUESTED,
+                    ]
+                ]
+            ]
+        ]);
+    }
+
+    private function notifyNewFollow(User $target, int $actorId, FollowStatus $status): void
+    {
+        $requested = $status === FollowStatus::REQUESTED;
+        $type = $requested ? 'user.followed-requested' : 'user.followed';
+
+        // Delivery is independent of the saved relationship; report failures without turning it into a failed write.
+        rescue(fn () => NotificationBatcher::add($target->id, $actorId, 'follow', $actorId, $type));
+        rescue(fn () => $target->notify($requested ? new FollowRequestNotification() : new NewFollowerNotification()));
     }
 
     public function acceptFollowRequest(Request $request)

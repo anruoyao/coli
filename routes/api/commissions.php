@@ -8,6 +8,7 @@ Route::get('/creators/{username}/reviews', [CommissionController::class, 'creato
 Route::get('/{uuid}', [CommissionController::class, 'show'])->whereUuid('uuid');
 
 Route::middleware(['auth:sanctum', 'throttle:api.wallet', 'abuse.guard'])->group(function () {
+    Route::get('/publishing-options', [CommissionController::class, 'publishingOptions']);
     Route::post('/', [CommissionController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/{uuid}/cancel', [CommissionController::class, 'cancelRequest'])->whereUuid('uuid');
     Route::post('/{uuid}/offers', [CommissionController::class, 'offer'])->whereUuid('uuid')->middleware('throttle:10,1');

@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { GlassInput } from '@glass/glass-input'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { toast } from '@/kernel/services/liquid-glass/toast.js'
+import { confirmAction } from '@D/react/confirmation/confirm-action'
 import type { SettingsPageProps } from '../types'
+import '../password-input.css'
 import './styles.css'
 import {
-  ConfirmDialog,
   FieldMessage,
   SettingsButton,
   SettingsPageFrame,
@@ -14,18 +16,29 @@ import {
 } from './shared'
 
 export function ActionsSettingsPage({ t, navigate }: SettingsPageProps) {
+  const passwordId = useId()
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Record<string, string[]>>({})
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, setPending] = useState(false)
+  const busy = useRef(false)
+  const passwordInvalid = Boolean(errors.password?.length)
 
   const deleteAccount = async () => {
-    if (pending) return
+    if (pending || busy.current) return
 
-    setPending(true)
-    setErrors({})
+    busy.current = true
     try {
+      const answer = await confirmAction({
+        title: t('settings.forms.actions.delete_account'),
+        description: t('settings.confirm_delete_account'),
+        confirmLabel: t('settings.forms.actions.delete_account'),
+        cancelLabel: t('labels.cancel'),
+      })
+      if (answer !== 'confirm') return
+
+      setPending(true)
+      setErrors({})
       const response = await colibriAPI().userSettings().with({
         password: password.trim(),
         message: message.trim(),
@@ -38,6 +51,8 @@ export function ActionsSettingsPage({ t, navigate }: SettingsPageProps) {
       setErrors(validationErrors(error))
       toast.error({ title: messageOf(error, t('pages.error')) })
       setPending(false)
+    } finally {
+      busy.current = false
     }
   }
 
@@ -53,28 +68,36 @@ export function ActionsSettingsPage({ t, navigate }: SettingsPageProps) {
         className="react-settings-form"
         onSubmit={event => {
           event.preventDefault()
-          setConfirmOpen(true)
+          void deleteAccount()
         }}
         noValidate
       >
-        <label className="react-settings-field">
-          <span className="react-settings-field__label">{t('settings.forms.actions.password')}</span>
-          <input
+        <div className="react-settings-field">
+          <label className="react-settings-field__label" htmlFor={passwordId}>{t('settings.forms.actions.password')}</label>
+          <GlassInput
+            id={passwordId}
+            name="password"
             type="password"
             value={password}
             maxLength={120}
             autoComplete="current-password"
             placeholder={t('settings.forms.actions.password_placeholder')}
-            aria-invalid={Boolean(errors.password?.length)}
+            aria-invalid={passwordInvalid || undefined}
+            aria-describedby={passwordInvalid ? `${passwordId}-help ${passwordId}-error` : `${passwordId}-help`}
             disabled={pending}
-            onChange={event => {
-              setPassword(event.target.value)
+            clearable={false}
+            material="tinted"
+            size="lg"
+            className="react-settings-password-input w-full"
+            inputClassName="react-settings-password-autofill"
+            onValueChange={value => {
+              setPassword(value)
               setErrors(current => ({ ...current, password: [] }))
             }}
           />
-          <span className="react-settings-field__hint">{t('settings.forms.actions.password_helper')}</span>
-          <FieldMessage errors={errors.password} />
-        </label>
+          <span id={`${passwordId}-help`} className="react-settings-field__hint">{t('settings.forms.actions.password_helper')}</span>
+          <FieldMessage errors={errors.password} id={`${passwordId}-error`} />
+        </div>
         <label className="react-settings-field">
           <span className="react-settings-field__label">{t('settings.forms.actions.message')}</span>
           <textarea
@@ -98,16 +121,6 @@ export function ActionsSettingsPage({ t, navigate }: SettingsPageProps) {
           </SettingsButton>
         </div>
       </form>
-      <ConfirmDialog
-        open={confirmOpen}
-        title={t('settings.forms.actions.delete_account')}
-        description={t('settings.confirm_delete_account')}
-        confirmLabel={t('settings.forms.actions.delete_account')}
-        cancelLabel={t('labels.cancel')}
-        pending={pending}
-        onClose={() => setConfirmOpen(false)}
-        onConfirm={() => void deleteAccount()}
-      />
     </SettingsPageFrame>
   )
 }

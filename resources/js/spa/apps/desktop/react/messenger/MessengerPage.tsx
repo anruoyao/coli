@@ -597,9 +597,9 @@ function ChatPage({ props, labels, connection }: { props: MessengerProps; labels
   const deleteMessage = async (message: MessageData) => {
     const sender = String(message.user_id) === String(user?.id)
     await confirmViaEventBus({
-      title: labels.deleteMessage,
-      description: sender ? labels.deleteMessage : labels.deleteMessage,
-      confirmButtonText: labels.deleteMessage,
+      title: t('prompt.delete_message.title', labels.deleteMessage),
+      description: t(sender ? 'prompt.delete_message.description' : 'prompt.delete_message_for_me.description', labels.deleteMessage),
+      confirmButtonText: t('prompt.delete_message.delete_for_me', '仅为我删除'),
       confirmSecondary: sender,
       confirmSecondaryText: labels.deleteForAll,
       onConfirm: async () => {
