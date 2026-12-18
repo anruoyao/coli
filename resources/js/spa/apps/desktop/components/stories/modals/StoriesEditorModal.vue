@@ -7,15 +7,17 @@
 		:disabled="isBusy"
 		@close="closeEditor"
 	>
-		<StoriesEditor @busy-change="isBusy = $event" />
+		<StoryComposer :editor-store="storiesEditorStore" :user-data="authStore.userData || {}"
+			@busy-change="isBusy = $event" @published="closeEditor" />
 	</DsModal>
 </template>
 
 <script>
 	import { defineComponent, ref } from 'vue';
 	import DsModal from '@/kernel/vue/components/design/DsModal.vue';
+	import StoryComposer from '@/kernel/vue/components/stories/StoryComposer.vue';
+	import { useAuthStore } from '@D/store/auth/auth.store.js';
 	import { useStoriesEditorStore } from '@D/store/stories/editor.store.js';
-	import StoriesEditor from '@D/components/stories/editor/StoriesEditor.vue';
 
 	export default defineComponent({
 		setup() {
@@ -23,15 +25,15 @@
 			const isBusy = ref(false);
 
 			return {
+				authStore: useAuthStore(),
+				storiesEditorStore,
 				isBusy,
 				closeEditor: () => storiesEditorStore.closeEditor(),
 			};
 		},
 		components: {
 			DsModal,
-			StoriesEditor,
+			StoryComposer,
 		}
 	});
 </script>
-
-<style src="./stories-editor.css"></style>

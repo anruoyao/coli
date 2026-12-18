@@ -1,110 +1,96 @@
 <template>
-    <div class="night-editor night-editor--mobile flex flex-col fixed inset-0 z-50 bg-bg-pr" :inert="!!postHasPoll || state.isGifPickerOpen" :class="{ 'pb-5': $isStandalone() }">
-        <div class="shrink-0">
-            <Toolbar :title="$t('editor.new_post')" @close="leaveEditor" />
-        </div>
-        <Border height="h-2" opacity="opacity-60" />
-        <div v-if="state.isLoading" class="p-4"><DsSkeleton variant="rect" height="160px" :label="$t('pages.loading')" /></div>
-        <div v-else class="night-editor-scroll flex-1 overflow-y-auto">
-            <section id="editor-content" class="night-editor-section">
-                <h2>{{ $t('pages.story_section') }}</h2>
-                <label class="night-editor-label" :for="contentId">{{ $t('pages.post_story') }}</label>
-                <textarea
-                    :id="contentId"
-                    ref="contentInput"
-                    v-model="postData.content"
-                    :aria-invalid="!!fieldErrors.content"
-                    :aria-describedby="fieldErrors.content ? contentId + '-error' : undefined"
-                    :disabled="state.postSubmitting"
-                    class="ios-editor-textarea resize-none w-full leading-normal bg-transparent text-title-3 text-lab-pr2 outline-hidden placeholder:font-light placeholder:text-title-3"
-                    :placeholder="$t('editor.post_text_input_placeholder')"
-                    @input="textInputHandler"
-                />
-                <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
-                <p v-if="fieldErrors.content" :id="contentId + '-error'" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
-            </section>
+    <div class="mobile-composer mobile-post-composer desktop-composer-modal" :inert="!!postHasPoll || state.isGifPickerOpen">
+        <ComposerToolbar :title="$t('editor.new_post')" :disabled="isBusy" @close="leaveEditor" />
+        <main class="night-editor desktop-composer">
+            <form class="desktop-composer__form" :aria-busy="state.isLoading || isBusy" @submit.prevent>
+                <div class="desktop-composer__body">
+                    <DsSkeleton v-if="state.isLoading" variant="rect" height="160px" :label="$t('pages.loading')" />
+                    <template v-else>
+                        <div class="desktop-composer__byline">
+                            <AvatarSmall :avatar-src="userData.avatar_url" />
+                            <span class="desktop-composer__author">{{ userData.name }}</span>
+                            <div class="desktop-composer__writing-tools">
+                                <button type="button" :aria-label="$t('labels.text_formatting')" :title="$t('labels.text_formatting')"
+                                    :disabled="state.postSubmitting" @click="state.isCheatSheetOpen = true">
+                                    <SvgIcon name="type-01" type="line" aria-hidden="true" />
+                                </button>
+                                <button type="button" :aria-label="$t('dd.add_reaction')" :title="$t('dd.add_reaction')"
+                                    :aria-expanded="state.isEmojiPickerOpen" :disabled="state.postSubmitting" @click.stop="state.isEmojiPickerOpen = !state.isEmojiPickerOpen">
+                                    <SvgIcon name="face-smile" type="line" aria-hidden="true" />
+                                </button>
+                                <a :href="$link('guide_links.publication_rules')" target="_blank" rel="noopener noreferrer"
+                                    :aria-label="$t('editor.publication_guidelines')" :title="$t('editor.publication_guidelines')">
+                                    <SvgIcon name="arrow-up-right" type="line" aria-hidden="true" />
+                                </a>
+                            </div>
+                        </div>
+                        <div class="desktop-composer__writing-area">
+                            <textarea ref="contentInput" v-model="postData.content"
+                                :aria-label="$t('pages.post_story')" :aria-invalid="!!fieldErrors.content"
+                                :aria-describedby="fieldErrors.content ? contentErrorId : undefined" :disabled="state.postSubmitting"
+                                :placeholder="$t('editor.post_text_input_placeholder')" />
+                            <TagEditor v-model="postData.content" :input="contentInput" :disabled="state.postSubmitting" />
+                        </div>
+                        <p v-if="fieldErrors.content" :id="contentErrorId" class="ds-field-error" role="alert">{{ [].concat(fieldErrors.content)[0] }}</p>
+                        <div v-if="state.isEmojiPickerOpen" class="desktop-composer__picker">
+                            <EmojisPicker compact @pick="insertEmoji" @close="state.isEmojiPickerOpen = false" />
+                        </div>
 
-            <EditorTabs v-model="activeEditorSection" />
-            <section v-show="activeEditorSection === 'image'" id="editor-media" class="night-editor-section">
-                <h2>{{ $t('pages.media_section') }}</h2>
-                <button
-                    v-if="!postHasMedia"
-                    type="button"
-                    class="night-upload-trigger ios-editor-image"
-                    :disabled="postMediaButtonStatus(PostType.IMAGE)"
-                    @click="selectImage"
-                >
-                    <span>{{ $t('pages.upload_images') }}</span>
-                    <span class="ds-muted">{{ $t('pages.upload_caption') }}</span>
-                </button>
-                <div v-if="postHasMedia" class="ios-editor-media-preview">
-                    <template v-if="PostTypeUtils.isImage(postData.type)">
-                        <PostImagePreview :post-media="postMedia" @delete="deletePostMedia" />
-                    </template>
-                    <template v-if="PostTypeUtils.isVideo(postData.type)">
-                        <PostVideoPreview :post-media="postMedia" @delete="deletePostMedia" />
-                    </template>
-                    <template v-else-if="PostTypeUtils.isDocument(postData.type) || PostTypeUtils.isAudio(postData.type)">
-                        <PostDocumentPreview :post-media="postMedia" @delete="deletePostMedia" />
-                    </template>
-                    <template v-else-if="PostTypeUtils.isGif(postData.type)">
-                        <PostGifPreview :post-media="postMedia" @delete="deletePostMedia" />
+                        <EditorTabs v-model="activeEditorSection" desktop />
+                        <section v-if="activeEditorSection === 'image'" class="desktop-composer__media">
+                            <div class="desktop-composer__media-tools" role="group" :aria-label="$t('pages.media_section')">
+                                <button v-for="option in mediaActionOptions" :key="option.value" type="button"
+                                    class="desktop-composer__media-tool" :data-media="option.value"
+                                    :disabled="option.disabled" @click="handleMediaAction(option.value)">
+                                    <SvgIcon :name="option.icon" :type="option.type || 'solid'" aria-hidden="true" />
+                                    <span>{{ option.label }}</span>
+                                </button>
+                            </div>
+                            <div v-if="postHasMedia" class="ios-editor-media-preview">
+                                <PostImagePreview v-if="PostTypeUtils.isImage(postData.type)" :post-media="postMedia" @delete="deletePostMedia" />
+                                <PostVideoPreview v-else-if="PostTypeUtils.isVideo(postData.type)" :post-media="postMedia" @delete="deletePostMedia" />
+                                <PostDocumentPreview v-else-if="PostTypeUtils.isDocument(postData.type) || PostTypeUtils.isAudio(postData.type)" :post-media="postMedia" @delete="deletePostMedia" />
+                                <PostGifPreview v-else-if="PostTypeUtils.isGif(postData.type)" :post-media="postMedia" @delete="deletePostMedia" />
+                            </div>
+                        </section>
+                        <PostComplianceFields v-else-if="activeEditorSection === 'compliance'" v-model:rating="marks.contentRating"
+                            v-model:ai-generated="marks.isAiGenerated" hide-rating :disabled="state.postSubmitting" />
+                        <PostPublishingFields v-else-if="activeEditorSection === 'schedule'" :post-data="postData" :disabled="state.postSubmitting" />
+                        <CollectionSelector v-show="activeEditorSection === 'collection'" class="ios-editor-collection desktop-composer__collections"
+                            v-model="selectedCollectionIds" :storage-key="postCollectionsStorageKey" :disabled="state.postSubmitting" />
+                        <p class="desktop-composer__privacy">
+                            <SvgIcon name="globe-01" classes="size-4" aria-hidden="true" />
+                            <span v-if="userData.is_author">{{ $t('editor.post_privacy') }}</span>
+                            <span v-else>{{ $t('editor.post_author_note') }} <a :href="$getRoute('become_author')">{{ $t('labels.learn_more') }}</a></span>
+                        </p>
                     </template>
                 </div>
-            </section>
-
-            <section v-show="activeEditorSection === 'collection'" id="editor-collections" class="night-editor-section">
-                    <CollectionSelector
-                        class="ios-editor-collection"
-                        v-model="selectedCollectionIds"
-                        :storage-key="postCollectionsStorageKey"
-                        :disabled="state.postSubmitting"
-                    />
-            </section>
-
-            <section v-if="activeEditorSection === 'compliance'" id="editor-compliance" class="night-editor-section">
-                <PostComplianceFields v-model:rating="marks.contentRating" v-model:ai-generated="marks.isAiGenerated" :disabled="state.postSubmitting" />
-            </section>
-
-            <section v-if="activeEditorSection === 'schedule'" id="editor-schedule" class="night-editor-section">
-                <PostPublishingFields :post-data="postData" :disabled="state.postSubmitting" />
-            </section>
-        </div>
-
-        <div v-if="state.uploadProgress" class="ios-editor-upload-progress" role="progressbar" :aria-label="$t('labels.uploading')" :aria-valuenow="state.uploadProgress" aria-valuemin="0" aria-valuemax="100">
-            <div class="flex"><div class="flex-1 bg-fill-tr h-1"><div class="bg-green-900 min-w-10 h-full" :style="{ width: state.uploadProgress + '%' }"></div></div></div>
-        </div>
-        <div class="ios-editor-footer shrink-0 px-6 pt-4 pb-4 mb-safe-bottom">
-            <div class="night-editor-tools mb-2">
-                <div class="ios-editor-action-group" role="group" :aria-label="$t('pages.media_section')">
-                    <button v-for="option in mediaActionOptions" :key="option.value" type="button"
-                        :aria-label="option.label" :title="option.label" :disabled="option.disabled"
-                        @click="handleMediaAction(option.value)">
-                        <SvgIcon :name="option.icon" :type="option.type || 'solid'" classes="size-5" />
-                    </button>
+                <footer class="desktop-composer__footer">
+                    <p v-if="validationError" class="ds-field-error" role="alert">{{ validationError }}</p>
+                    <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
+                    <p v-if="state.uploadProgress" class="desktop-composer__status" role="progressbar"
+                        :aria-label="$t('labels.uploading')" :aria-valuenow="state.uploadProgress" aria-valuemin="0" aria-valuemax="100">
+                        {{ $t('labels.uploading') }} {{ state.uploadProgress }}%
+                    </p>
+                    <p v-else-if="state.isLoading || draftStatus" class="desktop-composer__status" role="status">
+                        {{ $t(state.isLoading ? 'pages.loading' : draftStatus) }}
+                    </p>
+                    <div class="desktop-composer__actions">
+                        <DsButton variant="secondary" size="lg" :disabled="isBusy || state.isLoading" @click="saveDraftWithToast">
+                            {{ $t('pages.save_draft') }}
+                        </DsButton>
+                        <PublishControls desktop :scheduled="!!postData.scheduled_at" :publishing="state.postSubmitting"
+                            :submit="submitForm" :disabled="isBusy || state.isLoading" />
+                    </div>
+                </footer>
+                <div class="hidden">
+                    <input ref="imageFileInput" type="file" accept="image/*" @change="onImageSelect">
+                    <input ref="videoFileInput" type="file" accept="video/*" @change="onVideoSelect">
+                    <input ref="audioFileInput" type="file" accept="audio/*" @change="onAudioSelect">
+                    <input ref="documentFileInput" type="file" @change="onDocumentSelect">
                 </div>
-                <PrimaryIconButton :aria-label="$t('labels.text_formatting')" @click="toggleCheatSheet" iconName="type-01" iconType="line" buttonColor="text-lab-pr3" />
-            </div>
-
-            <div class="night-editor-actions">
-                <DsButton variant="secondary" :disabled="state.postSubmitting || state.isLoading || !!state.uploadProgress" @click="saveDraftWithToast">
-                    {{ $t('pages.save_draft') }}
-                </DsButton>
-                <PublishControls :submit="submitForm" :disabled="state.isLoading || !!state.uploadProgress || state.postSubmitting" />
-                <p v-if="draftStatus" class="night-editor-status" role="status">{{ $t(draftStatus) }}</p>
-                <p v-if="draftError" class="ds-field-error" role="alert">{{ $t(draftError) }}</p>
-            </div>
-            <p v-if="validationError" class="ds-field-error mb-2" role="alert">{{ validationError }}</p>
-            <p v-if="userData.is_author" class="text-par-s text-lab-sc">{{ $t('editor.post_privacy') }}</p>
-            <p v-else class="text-par-s text-lab-sc">{{ $t('editor.post_author_note') }} <a :href="$getRoute('become_author')" class="hover:underline text-brand-900">{{ $t('labels.learn_more') }}</a></p>
-        </div>
-        <SensitivePostTape v-if="isSensitivePost" />
-
-        <div class="hidden">
-            <input ref="imageFileInput" type="file" accept="image/*" @change="onImageSelect">
-            <input ref="videoFileInput" type="file" accept="video/*" @change="onVideoSelect">
-            <input ref="audioFileInput" type="file" accept="audio/*" @change="onAudioSelect">
-        </div>
+            </form>
+        </main>
         <DsModal v-model="state.isCheatSheetOpen" :title="$t('labels.text_formatting')" :close-label="$t('pages.close')">
             <MarkdownCheatSheet />
         </DsModal>
@@ -125,8 +111,8 @@
     import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
     import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
-	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, nextTick, useId } from 'vue';
-	import { useRouter, useRoute } from 'vue-router';
+	import { defineComponent, reactive, ref, defineAsyncComponent, computed, onMounted, nextTick, useId, watch } from 'vue';
+	import { onBeforeRouteLeave, useRouter, useRoute } from 'vue-router';
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
 	import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
 	import { usePostEditorStore } from '@M/store/timeline/editor.store.js';
@@ -135,9 +121,8 @@
 	import { checkFileSize } from '@/kernel/services/upload-limits/index.js';
     import { useTimelineStore } from '@M/store/timeline/timeline.store.js';
 
-	import Toolbar from '@M/components/layout/Toolbar.vue';
-	import PrimaryIconButton from '@M/components/inter-ui/buttons/PrimaryIconButton.vue';
-	import Border from '@/kernel/vue/components/general/Border.vue';
+	import ComposerToolbar from '@M/views/editors/parts/ComposerToolbar.vue';
+	import AvatarSmall from '@M/components/general/avatars/AvatarSmall.vue';
 
 	export default defineComponent({
 		setup: function() {
@@ -146,6 +131,7 @@
 			const imageFileInput = ref(null);
 			const videoFileInput = ref(null);
 			const audioFileInput = ref(null);
+            const documentFileInput = ref(null);
             const selectedCollectionIds = ref([]);
 			const contentInput = ref(null);
 			const authStore = useAuthStore();
@@ -154,9 +140,9 @@
             const activeEditorSection = ref(['collection', 'compliance', 'schedule'].includes(route.query.section) ? route.query.section : 'image');
             const validationError = ref(null);
             const fieldErrors = ref({});
-            const contentId = `post-content-${useId()}`;
-            const { draftStatus, draftError, saveDraft, restoreDraft, clearDraft } = useEditorDraft(postEditorStore, authStore);
-			const { autoResize } = useInputHandlers();
+            const contentErrorId = `post-content-${useId()}`;
+            const { draftStatus, draftError, saveDraft, restoreDraft, clearDraft, saveBeforeClose } = useEditorDraft(postEditorStore, authStore);
+			const { autoResize, insertSymbolAtCaret } = useInputHandlers();
             const timelineStore = useTimelineStore();
 
 			const postData = computed(() => {
@@ -164,14 +150,16 @@
             });
 
 			const userData = computed(() => {
-				return authStore.userData;
+				return authStore.userData || {};
 			});
+            watch(() => postData.value.content, () => autoResize(contentInput.value), { flush: 'post' });
             const postCollectionsStorageKey = computed(() => `mariawk:post-editor:collections:${userData.value?.id || 'guest'}`);
             const mediaActionOptions = computed(() => [
-                { value: 'image', icon: 'image-01', type: 'line', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
+                { value: 'image', icon: 'image-05', label: t('editor.main_menu.image.title'), disabled: postMediaButtonStatus(PostType.IMAGE) },
                 { value: 'video', icon: 'video-recorder', label: t('editor.main_menu.video.title'), disabled: postMediaButtonStatus(PostType.VIDEO) },
-                { value: 'audio', icon: 'music-note-01', label: t('editor.main_menu.audio.title'), disabled: postMediaButtonStatus(PostType.AUDIO) },
                 { value: 'poll', icon: 'bar-chart-12', label: t('editor.main_menu.poll.title'), disabled: postMediaButtonStatus(PostType.POLL) },
+                { value: 'audio', icon: 'music-note-01', label: t('editor.main_menu.audio.title'), disabled: postMediaButtonStatus(PostType.AUDIO) },
+                { value: 'document', icon: 'sticker-square', label: t('editor.main_menu.document.title'), disabled: postMediaButtonStatus(PostType.DOCUMENT) },
                 { value: 'gif', icon: 'gif', type: 'line', label: t('editor.main_menu.gif.title'), disabled: postMediaButtonStatus(PostType.GIF) }
             ]);
 
@@ -181,9 +169,15 @@
 				uploadProgress: 0,
 				isGifPickerOpen: false,
 				isCheatSheetOpen: false,
+                isEmojiPickerOpen: false,
 			});
+            const isBusy = computed(() => state.postSubmitting || !!state.uploadProgress);
+            onBeforeRouteLeave(() => {
+                if (isBusy.value) return false;
+                if (!state.isLoading) return saveBeforeClose().catch(() => toastError(t('pages.draft_failed')));
+            });
             const postMediaButtonStatus = postType => {
-                if (state.isLoading || state.postSubmitting || state.uploadProgress) return true;
+                if (state.isLoading || isBusy.value) return true;
                 if (PostTypeUtils.isText(postData.value.type)) return false;
                 if (PostTypeUtils.isImage(postData.value.type) && PostTypeUtils.isImage(postType)) return false;
                 return Boolean(postData.value.type);
@@ -218,9 +212,10 @@
                     state.isLoading = false;
                 }
                 await nextTick();
+                autoResize(contentInput.value);
                 const section = route.query.section;
-                const selector = { image: '.ios-editor-image:not(:disabled)', collection: '.ios-editor-collection input[type="search"]' }[section];
-                if (typeof selector === 'string') document.querySelector(`.night-editor--mobile ${selector}`)?.focus();
+                const selector = { image: '[data-media="image"]:not(:disabled)', collection: '.ios-editor-collection input[type="search"]' }[section];
+                if (typeof selector === 'string') contentInput.value?.closest('.mobile-post-composer')?.querySelector(selector)?.focus();
             });
 
             const updateMedia = async (request, failure = 'pages.upload_failed') => {
@@ -266,6 +261,7 @@
                     image: selectImage,
                     video: () => videoFileInput.value.click(),
                     audio: () => audioFileInput.value.click(),
+                    document: () => documentFileInput.value.click(),
                     poll: createPoll,
                     gif: () => { state.isGifPickerOpen = true; }
                 };
@@ -297,9 +293,9 @@
 
 					leaveEditor();
 
-                    timelineStore.prependPost(response.data.data);
+                    if (!data.scheduled_at) timelineStore.prependPost(response.data.data);
 
-					toastSuccess(__t('toast.post_published'));
+                    toastSuccess(t(data.scheduled_at ? 'editor.post_scheduled' : 'toast.post_published'));
                     return true;
                 } catch (error) {
                     fieldErrors.value = error.response?.data?.errors || {};
@@ -311,7 +307,7 @@
             }
 
 			const resetFileInputTags = () => {
-                for (const input of [imageFileInput, videoFileInput, audioFileInput]) {
+                for (const input of [imageFileInput, videoFileInput, audioFileInput, documentFileInput]) {
                     if (input.value) input.value.value = '';
                 }
             }
@@ -323,13 +319,12 @@
 
             return {
                 marks: postEditorStore.marks,
-                draftStatus, draftError, fieldErrors, contentId,
-                activeEditorSection, mediaActionOptions, selectImage, handleMediaAction,
+                draftStatus, draftError, fieldErrors, contentErrorId,
+                activeEditorSection, mediaActionOptions, handleMediaAction, isBusy,
                 selectedCollectionIds, postCollectionsStorageKey, saveDraftWithToast,
 				leaveEditor: leaveEditor,
 				state: state,
 				PostTypeUtils: PostTypeUtils,
-				PostType: PostType,
 				userData: userData,
 				submitForm: submitForm,
 				validationError: validationError,
@@ -338,13 +333,13 @@
 				videoFileInput: videoFileInput,
 				imageFileInput: imageFileInput,
 				audioFileInput: audioFileInput,
-                isSensitivePost: computed(() => postEditorStore.isSensitive),
-				toggleCheatSheet: () => {
-					state.isCheatSheetOpen = ! state.isCheatSheetOpen;
-				},
-				textInputHandler: function() {
-					autoResize(contentInput.value);
-				},
+                documentFileInput,
+                insertEmoji: symbol => {
+                    const input = contentInput.value;
+                    if (!input) return;
+                    postData.value.content = insertSymbolAtCaret(input, symbol);
+                    state.isEmojiPickerOpen = false;
+                },
 				onImageSelect: function(event) {
 					uploadMedia(event.target.files[0], 'image');
 				},
@@ -354,6 +349,7 @@
 				onVideoSelect: function(event) {
 					uploadMedia(event.target.files[0], 'video');
 				},
+                onDocumentSelect: event => uploadMedia(event.target.files[0], 'document'),
 				postHasMedia: computed(() => {
 					return postData.value.relations?.media?.length;
 				}),
@@ -367,22 +363,13 @@
                     state.isGifPickerOpen = false;
                     return updateMedia(() => colibriAPI().postEditor().with({ id }).sendTo('gif/create'));
                 },
-				postMediaButtonStatus: postMediaButtonStatus,
-                deletePostMedia: ({ id }) => updateMedia(() => colibriAPI().postEditor().with({ id }).delete('media/delete'), 'pages.media_delete_failed'),
-				toggleGifPicker: () => {
-					state.isGifPickerOpen = ! state.isGifPickerOpen;
-				}
+				deletePostMedia: ({ id }) => updateMedia(() => colibriAPI().postEditor().with({ id }).delete('media/delete'), 'pages.media_delete_failed'),
 			};
 		},
 		components: {
             TagEditor, CollectionSelector, PostComplianceFields, PostPublishingFields, DsSkeleton,
-            DsButton, DsModal, EditorTabs, PublishControls,
-			Toolbar: Toolbar,
-			PrimaryIconButton: PrimaryIconButton,
-			Border: Border,
-			SensitivePostTape: defineAsyncComponent(() => {
-				return import('@/kernel/vue/components/editor/SensitivePostTape.vue');
-			}),
+            DsButton, DsModal, EditorTabs, PublishControls, ComposerToolbar, AvatarSmall,
+            EmojisPicker: defineAsyncComponent(() => import('@D/components/emojis/EmojisPicker.vue')),
 			MarkdownCheatSheet: defineAsyncComponent(() => {
 				return import('@/kernel/vue/components/cheat-sheets/MarkdownCheatSheet.vue');
 			}),
@@ -407,3 +394,6 @@
 		}
 	});
 </script>
+
+<style src="../../../../desktop/components/timeline/editor/desktop-composer.css"></style>
+<style src="./mobile-post-composer.css"></style>

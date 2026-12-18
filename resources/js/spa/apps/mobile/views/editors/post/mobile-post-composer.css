@@ -1,0 +1,69 @@
+@import '../parts/mobile-composer.css';
+
+.mobile-post-composer .desktop-composer__footer {
+    padding-bottom: calc(.7rem + env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-post-composer .desktop-composer__writing-tools :is(button, a) {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: .65rem;
+    place-items: center;
+    color: var(--composer-muted);
+    border-radius: 50%;
+}
+
+.mobile-post-composer .desktop-composer__media-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mobile-post-composer .desktop-composer__tabs [data-slot='segmented-control-item'] {
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.mobile-post-composer .desktop-composer__actions:not(:has(.desktop-composer__slide-host)) {
+    grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1.25fr);
+}
+
+.mobile-post-composer .desktop-composer__action-host {
+    grid-area: 1 / 3;
+    min-width: 0;
+}
+
+.mobile-post-composer .desktop-composer__action-host .desktop-composer__publish-button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: .375rem;
+    white-space: normal;
+}
+
+[data-theme='dark'] .mobile-post-composer {
+    --composer-paper: #161f24;
+    --composer-silver: #1c272c;
+    --composer-rule: #33444c;
+    --composer-text: #e9f0f1;
+    --composer-muted: #b5c6cc;
+    --composer-accent: #8dcfe2;
+    --composer-accent-strong: #a8deeb;
+    --composer-accent-soft: #1c3038;
+}
+
+[data-theme='dark'] .mobile-post-composer :is(.desktop-composer__publish-button[data-glass-host], .desktop-composer__slider-fill) {
+    color: #14282f;
+}
+
+/* When there isn't room to dock the footer, scroll it with the form instead. */
+@media (max-height: 360px) {
+    .mobile-post-composer .desktop-composer__form {
+        grid-template-rows: auto auto;
+        align-content: start;
+        overflow-y: auto;
+    }
+
+    .mobile-post-composer .desktop-composer__body {
+        overflow-y: visible;
+    }
+}

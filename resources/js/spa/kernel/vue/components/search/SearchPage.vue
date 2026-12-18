@@ -419,12 +419,48 @@ onBeforeUnmount(() => {
 .search-load-more { display: flex; justify-content: center; padding: 32px; }
 .search-load-more button:disabled { opacity: .6; cursor: wait; }
 @keyframes search-pulse { 50% { opacity: .45; } }
+#colibriplus-mobile-app .search-glass-control :deep(.glass-search-field) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 14px;
+    border-radius: 24px;
+}
+#colibriplus-mobile-app .search-glass-control :deep(.glass-search-field > svg) {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+#colibriplus-mobile-app .search-glass-control :deep(.glass-search-field > input) {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+    line-height: 20px;
+}
+/* The field shell draws the focus ring instead of the app-wide input rule. */
+#colibriplus-mobile-app .search-glass-control :deep(.glass-search-field > input:focus-visible) {
+    outline: none;
+    box-shadow: none;
+}
+#colibriplus-mobile-app .search-glass-control :deep(.glass-search-field:focus-within) {
+    outline: 2px solid var(--ds-focus-ring);
+    outline-offset: -2px;
+}
 @media (max-width: 639px) {
     .night-search-page { max-width: none; min-height: 100dvh; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
     .search-header { gap: 4px; padding: calc(2px + env(safe-area-inset-top)) 16px 2px; }
     .search-close { flex-basis: 44px; }
     .search-form { gap: 4px; }
-    .search-glass-control :deep([data-glass-host]), .search-glass-control :deep(input) { min-height: 44px; height: 44px; font-size: 16px; }
+    .search-glass-control :deep(.glass-search-field) { min-height: 44px; }
     .search-submit { padding-inline: 10px; font-size: var(--ds-font-caption); }
     .search-filter-bar { gap: 4px; padding: 8px 16px 0; }
     .search-explore-link { padding-inline: 8px; }

@@ -5,7 +5,7 @@
 		</span>
 		<span class="story-composer__privacy-copy">
 			<strong>{{ $t('story.story_privacy_alert.title') }}</strong>
-			<span>{{ $t('story.story_privacy_alert.desc', { app_name: $embedder('config.app.name') }) }}</span>
+				<span>{{ $t('story.story_privacy_alert.desc', { app_name: $embedder('config.app.name') }) }}</span>
 		</span>
 	</div>
 </template>

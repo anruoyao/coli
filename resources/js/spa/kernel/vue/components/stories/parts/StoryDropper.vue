@@ -42,9 +42,9 @@
 				handleFileDrop: (event) => {
 					state.isDragging = false;
 
-					const droppedFiles = event.dataTransfer.files;
+					const droppedFiles = event.dataTransfer?.files;
 
-					if (droppedFiles.length) {
+					if (droppedFiles?.length) {
 						context.emit('upload', droppedFiles[0]);
 					}
 				}

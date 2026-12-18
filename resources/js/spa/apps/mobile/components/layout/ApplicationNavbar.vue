@@ -1,7 +1,6 @@
 <template>
     <nav class="app-mobile-navbar ios-mobile-tabbar">
         <ToastNotification />
-        <StoryFileUploader v-if="!authStore.isGuest" />
 
         <div v-glass="{ live: true, blur: 10, swell: false, pull: false }" class="glass-nav-material" aria-hidden="true"></div>
         <div class="ios-mobile-tabbar__items" :class="{ 'ios-mobile-tabbar__items--guest': authStore.isGuest }">
@@ -60,7 +59,7 @@ import ToastNotification from '@M/components/notifications/toast/ToastNotificati
 import ActionSheet from '@M/components/general/sheets/ActionSheet.vue';
 import ActionSheetItem from '@M/components/general/sheets/ActionSheetItem.vue';
 import ActionSheetGroup from '@M/components/general/sheets/ActionSheetGroup.vue';
-import StoryFileUploader from '@M/views/editors/stories/StoryFileUploader.vue';
+import { useStoryEditorLauncher } from '@M/views/editors/stories/useStoryEditorLauncher.js';
 
 export default defineComponent({
     setup() {
@@ -68,6 +67,7 @@ export default defineComponent({
         const router = useRouter();
         const inboxStore = useInboxStore();
         const state = reactive({ mainMenu: useMenu() });
+        useStoryEditorLauncher();
 
         onMounted(() => {
             if (authStore.isGuest) return;
@@ -92,6 +92,18 @@ export default defineComponent({
             createStory: () => colibriEventBus.emit('story:create')
         };
     },
-    components: { ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup, StoryFileUploader }
+    components: { ToastNotification, ActionSheet, ActionSheetItem, ActionSheetGroup }
 });
 </script>
+
+<style scoped>
+.app-mobile-navbar {
+    padding: 5px max(8px, env(safe-area-inset-left))
+        max(12px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-right));
+}
+
+:global(main.ios-mobile-content) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+</style>

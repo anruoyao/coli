@@ -13,18 +13,13 @@ const props = defineProps({
     scheduled: Boolean,
     submit: { type: Function, required: true },
 });
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const slide = ref(false);
 const actionHost = ref(null);
 const slideHost = ref(null);
-const chinese = computed(() => locale.value.startsWith('zh'));
-const publishLabel = computed(() => props.scheduled ? (chinese.value ? '定时发布' : 'Schedule post') : __t('editor.publish'));
-const slideLabel = computed(() => {
-    if (props.scheduled) return chinese.value ? '滑动定时发布' : 'Slide to schedule';
-    return chinese.value ? '滑动发布' : 'Slide to publish';
-});
-const modeLabel = computed(() => props.desktop ? (chinese.value ? '滑动确认' : 'Slide to confirm') : slideLabel.value);
-const help = computed(() => chinese.value ? '拖动滑块，或按住空格键确认' : 'Drag the slider or hold Space to confirm');
+const publishLabel = computed(() => t(props.scheduled ? 'editor.schedule_post' : 'editor.publish'));
+const slideLabel = computed(() => t(props.scheduled ? 'editor.slide_to_schedule' : 'editor.slide_to_publish'));
+const modeLabel = computed(() => props.desktop ? t('editor.slide_to_confirm') : slideLabel.value);
 let actionIsland;
 let slideIsland;
 
@@ -33,11 +28,11 @@ async function publish() {
 }
 
 function updateIslands() {
-    const successLabel = props.scheduled ? (chinese.value ? '已安排发布' : 'Scheduled') : __t('toast.post_published');
+    const successLabel = t(props.scheduled ? 'editor.post_scheduled' : 'toast.post_published');
     const actionProps = props.desktop ? {
         children: props.publishing ? __t('pages.loading') : publishLabel.value,
         'aria-busy': props.publishing,
-        onClick: props.submit,
+        onClick: () => props.submit(),
         disabled: props.disabled,
         size: 'lg',
         material: 'tinted',
@@ -99,5 +94,5 @@ onBeforeUnmount(() => {
     </button>
     <div v-if="desktop && !slide" ref="actionHost" class="publish-control-island desktop-composer__action-host"></div>
     <div v-if="desktop && slide" ref="slideHost" class="publish-control-island desktop-composer__slide-host"></div>
-    <p v-if="desktop && slide" class="desktop-composer__slide-help">{{ help }}</p>
+    <p v-if="desktop && slide" class="desktop-composer__slide-help">{{ $t('editor.slide_help') }}</p>
 </template>

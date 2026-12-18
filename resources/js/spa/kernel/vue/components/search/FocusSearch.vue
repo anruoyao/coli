@@ -61,7 +61,7 @@ function keydown(event) {
 <template>
     <div class="glass-search">
         <div v-glass="{ material: 'tinted', swell: false, pull: false }" class="glass-search-field">
-            <SvgIcon name="search-lg" type="line" classes="size-5" aria-hidden="true" />
+            <SvgIcon name="search-lg" classes="size-5" aria-hidden="true" />
             <input ref="field" v-model="query" type="search" role="combobox" autocomplete="off" maxlength="255"
                 :aria-label="label" :placeholder="placeholder" :aria-expanded="expanded" aria-autocomplete="list"
                 :aria-controls="expanded ? listId : undefined" :aria-activedescendant="activeId"

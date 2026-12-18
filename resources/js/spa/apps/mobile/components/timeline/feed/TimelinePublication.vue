@@ -379,3 +379,44 @@
 		}
     });
 </script>
+
+<style scoped>
+.feed-more {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+}
+.feed-more :deep(.action-menu-trigger),
+.feed-more :deep(.timeline-more-trigger) {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+}
+.feed-more :deep(.timeline-more-group) {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+}
+:deep(.timeline-action-menu-host) { display: contents; }
+:deep(.timeline-menu-anchor) {
+    position: relative;
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+}
+.feed-more :deep(.timeline-more-mark) {
+    position: absolute;
+    z-index: 4;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    color: var(--ds-text-primary);
+    pointer-events: none;
+}
+:deep(.timeline-more-mark svg) { width: 20px; height: 20px; }
+:deep(.timeline-more-trigger svg) { opacity: 0; }
+</style>

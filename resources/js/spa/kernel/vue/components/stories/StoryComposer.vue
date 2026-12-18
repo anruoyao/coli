@@ -34,15 +34,15 @@
 				</section>
 
 				<section class="story-composer__editor-pane">
-					<StoryEditorHeader />
+					<StoryEditorHeader :user-data="userData" />
 					<div class="story-composer__caption">
 						<div class="story-composer__field-heading">
-							<label for="story-caption">{{ $t('story.editor.caption_label') }}</label>
+							<label :for="captionId">{{ $t('story.editor.caption_label') }}</label>
 							<span>{{ contentLength }}/{{ contentMax }}</span>
 						</div>
 						<div class="story-composer__caption-field">
 							<textarea
-								id="story-caption"
+								:id="captionId"
 								ref="storyTextInputField"
 								v-model="storyData.content"
 								:placeholder="$t('story.editor.add_caption')"
@@ -58,14 +58,14 @@
 								type="button"
 								:aria-label="$t('story.editor.emoji_label')"
 								:aria-expanded="state.isEmojisPickerOpen"
-								:aria-controls="state.isEmojisPickerOpen ? 'story-emoji-picker' : undefined"
+								:aria-controls="state.isEmojisPickerOpen ? emojiPickerId : undefined"
 								:disabled="state.isSubmitting"
 								@click.stop="state.isEmojisPickerOpen = !state.isEmojisPickerOpen"
 							>
 								<SvgIcon type="line" name="face-smile" />
 							</button>
 						</div>
-						<div v-if="state.isEmojisPickerOpen" id="story-emoji-picker" class="story-composer__emoji-picker">
+						<div v-if="state.isEmojisPickerOpen" :id="emojiPickerId" class="story-composer__emoji-picker">
 							<EmojisPicker compact v-on:pick="insertStoryEmoji" v-on:close="state.isEmojisPickerOpen = false" />
 						</div>
 						<MentionsPicker v-on:select="selectMention" classes="story-composer__mentions" />
@@ -86,31 +86,37 @@
 					</div>
 				</section>
 			</div>
-			<input v-on:change="handleMediaSelect" capture="environment" type="file" accept="image/*, video/*" ref="stroyMediaFileInput" class="story-composer__file-input" tabindex="-1" aria-hidden="true">
+			<input v-on:change="handleMediaSelect" type="file" accept="image/*, video/*" ref="storyMediaFileInput" class="story-composer__file-input" tabindex="-1" aria-hidden="true">
 		</form>
 	</div>
 </template>
 
 <script>
-	import { defineComponent, reactive, ref, computed, defineAsyncComponent } from 'vue';
+	import { defineComponent, reactive, ref, computed, defineAsyncComponent, onMounted, useId } from 'vue';
 	
 	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
-	import { useStoriesEditorStore } from '@D/store/stories/editor.store.js';
+	import { checkFileSize } from '@/kernel/services/upload-limits/index.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
 	import DsButton from '@/kernel/vue/components/design/DsButton.vue';
 	import DsIconButton from '@/kernel/vue/components/design/DsIconButton.vue';
-	import StoryPrivacyInfo from '@D/components/stories/editor/parts/StoryPrivacyInfo.vue';
-	import StoryEditorHeader from '@D/components/stories/editor/parts/StoryEditorHeader.vue';
-	import StoryDropper from '@D/components/stories/editor/parts/StoryDropper.vue';
+	import StoryPrivacyInfo from './parts/StoryPrivacyInfo.vue';
+	import StoryEditorHeader from './parts/StoryEditorHeader.vue';
+	import StoryDropper from './parts/StoryDropper.vue';
 	import MentionsPicker from '@D/components/mentions/MentionsPicker.vue';
 
 	export default defineComponent({
-		setup: function(_, context) {
-			const storiesEditorStore = useStoriesEditorStore();
-			const stroyMediaFileInput = ref(null);
+		props: {
+			editorStore: { type: Object, required: true },
+			userData: { type: Object, required: true },
+		},
+		setup: function(props, context) {
+			const storiesEditorStore = props.editorStore;
+			const storyMediaFileInput = ref(null);
 			const storyTextInputField = ref(null);
 			const emojiButton = ref(null);
+			const captionId = `story-caption-${useId()}`;
+			const emojiPickerId = `story-emojis-${useId()}`;
 			const state = reactive({
 					isEmojisPickerOpen: false,
 					isSubmitting: false,
@@ -122,7 +128,8 @@
 				});
 
 			const { autoResize, matchMention } = useInputHandlers();
-			const storyData = ref(storiesEditorStore.storyData);
+			const storyData = computed(() => storiesEditorStore.storyData);
+			onMounted(() => autoResize(storyTextInputField.value));
 			const contentMax = Number(embedder('config.validation.story.content.max', 2200)) || 2200;
 			const characterCount = value => Array.from(String(value || '')).length;
 			const limitedReplacement = (value, start, end, insertion, atomic = false) => {
@@ -152,9 +159,15 @@
 
 			const handleMediaUpload = async (file) => {
 				if (!file || state.isUploading || state.isDeleting || state.isSubmitting) return;
+				state.isUploading = true;
 				setBusy(true);
 				try {
-					state.isUploading = true;
+					const type = file.type.startsWith('video/') ? 'video' : 'image';
+					const sizeCheck = await checkFileSize(file, type);
+					if (!sizeCheck.ok) {
+						toastError(sizeCheck.message);
+						return;
+					}
 					await storiesEditorStore.uploadMedia(file);
 				} catch (e) {
 					toastError(e.message);
@@ -165,6 +178,8 @@
 			}
 
 			return {
+				captionId,
+				emojiPickerId,
 				contentMax,
 				contentLength: computed(() => Array.from(storyData.value.content).length),
 				state: state,
@@ -181,7 +196,7 @@
 					return storiesEditorStore.isFormValid;
 				}),
 				storyData: storyData,
-				stroyMediaFileInput: stroyMediaFileInput,
+				storyMediaFileInput,
 				storyTextInputField: storyTextInputField,
 				emojiButton,
 				dismissEmojiPickerOutside: (event) => {
@@ -220,13 +235,14 @@
 						toastSuccess(__t('toast.story.story_published'));
 
 						storiesEditorStore.resetEditor();
-						storiesEditorStore.closeEditor();
 					} catch (e) {
 						toastError(e.message || __t('pages.error'));
+						return;
 					} finally {
 						state.isSubmitting = false;
 						setBusy(false);
 					}
+					context.emit('published');
 				},
 				deleteStoryMedia: async () => {
 					if (state.isDeleting || state.isSubmitting || state.isUploading) return;
@@ -242,7 +258,7 @@
 					}
 				},
 				selectStoryMedia: () => {
-					stroyMediaFileInput.value.click();
+					storyMediaFileInput.value.click();
 				},
 				handleMediaUpload: handleMediaUpload,
 				handleMediaSelect: async (event) => {
@@ -321,6 +337,8 @@
             }),
 			MentionsPicker: MentionsPicker
 		},
-		emits: ['busy-change']
+		emits: ['busy-change', 'published']
 	});
 </script>
+
+<style src="./story-composer.css"></style>

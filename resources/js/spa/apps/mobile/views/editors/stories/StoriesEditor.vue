@@ -1,143 +1,77 @@
+<script setup>
+import { ref } from 'vue';
+import { onBeforeRouteLeave, useRouter } from 'vue-router';
+import StoryComposer from '@/kernel/vue/components/stories/StoryComposer.vue';
+import ComposerToolbar from '@M/views/editors/parts/ComposerToolbar.vue';
+import { useStoriesEditorStore } from '@M/store/stories/editor.store.js';
+import { useAuthStore } from '@M/store/auth/auth.store.js';
+
+const router = useRouter();
+const editorStore = useStoriesEditorStore();
+const authStore = useAuthStore();
+const isBusy = ref(false);
+
+onBeforeRouteLeave(() => !isBusy.value);
+
+function leaveEditor() {
+    if (window.history.state?.back) router.back();
+    else router.replace({ name: 'home_index' });
+}
+</script>
+
 <template>
-	<div v-bind:class="{ 'pb-safe-bottom': $isStandalone() }">
-		<div class="shrink-0">
-			<Toolbar v-bind:title="$t('labels.new_story')" v-on:close="leaveEditor"></Toolbar>
-		</div>
-		
-		<form v-on:submit.prevent="submitForm">
-			<div class="pb-4 flex justify-center">
-				<div class="w-6/12">
-					<template v-if="storyMedia">
-						<div class="bg-black h-full rounded-md overflow-hidden">
-							<div class="h-full flex items-center">
-								<img class="w-full object-cover" v-bind:src="storyMedia.source_url" alt="Image">
-								<template v-if="isVideo">
-									<div class="absolute bottom-4 right-4">
-										<VideoDurationTime v-bind:videoDuration="storyMedia.duration"></VideoDurationTime>
-									</div>
-								</template>
-							</div>
-						</div>
-					</template>
-				</div>
-			</div>
-			<Border height="h-3" opacity="opacity-70"></Border>
-			<div class="block">
-				<div class="block">
-					<textarea
-						v-on:input="textInputHandler"
-						v-model="storyData.content" 
-						ref="storyTextInputField" 
-						class="resize-none bg-transparent block min-h-24 w-full max-h-60 overflow-y-auto outline-hidden px-4 py-4 placeholder:text-par-m text-lab-pr text-par-m placeholder:text-lab-sc"
-					v-bind:placeholder="$t('story.editor.add_caption')"></textarea>
-				</div>
-				<div class="flex items-center px-4 py-2">
-					<div class="shrink-0">
-						<span class="text-lab-sc text-cap-l">{{ storyData.content.length }}/{{ 1200 }}</span>
-					</div>
-				</div>
-			</div>
-			<Border></Border>
-			<StoryPrivacyInfo></StoryPrivacyInfo>
-			<div class="p-4">
-				<PrimaryTextButton v-bind:buttonFluid="true" v-bind:disabled="! isFormValid" v-bind:loading="state.isSubmitting" v-bind:buttonText="$t('story.editor.publish_story')" type="submit"></PrimaryTextButton>
-			</div>
-		</form>
-	</div>
+    <main class="mobile-composer mobile-story-composer">
+        <ComposerToolbar :title="$t('story.create_title')" :disabled="isBusy" @close="leaveEditor" />
+        <StoryComposer :editor-store="editorStore" :user-data="authStore.userData || {}"
+            @busy-change="isBusy = $event" @published="leaveEditor" />
+    </main>
 </template>
 
-<script>
-	import { defineComponent, reactive, ref, computed, onMounted, defineAsyncComponent } from 'vue';
-	import { useRouter } from 'vue-router';
+<style src="../parts/mobile-composer.css"></style>
 
-	import { useInputHandlers } from '@/kernel/vue/composables/input/index.js';
-	import { useStoriesEditorStore } from '@M/store/stories/editor.store.js';
+<style>
+.mobile-story-composer .story-composer__workspace {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
 
-	import PrimaryTextButton from '@M/components/inter-ui/buttons/PrimaryPillButton.vue';
-	import StoryPrivacyInfo from '@M/views/editors/stories/parts/StoryPrivacyInfo.vue';
+.mobile-story-composer .story-composer__preview-pane {
+    flex: none;
+    min-height: 0;
+    padding: .85rem 1rem 1rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--ds-border);
+}
 
-	import Toolbar from '@M/components/layout/Toolbar.vue';
+.mobile-story-composer .story-composer__portrait {
+    height: clamp(14rem, 39dvh, 21rem);
+}
 
-	export default defineComponent({
-		setup: function() {
-			const storiesEditorStore = useStoriesEditorStore();
-			const storyTextInputField = ref(null);
-			const router = useRouter();
-			const state = reactive({
-				isSubmitting: false
-			});
+.mobile-story-composer .story-composer__editor-pane {
+    flex: none;
+    grid-template-rows: auto auto auto auto;
+    width: min(100%, 38rem);
+    margin-inline: auto;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+}
 
-			const { autoResize } = useInputHandlers();
-			const storyData = ref(storiesEditorStore.storyData);
+.mobile-story-composer .story-composer__caption {
+    min-height: 0;
+}
 
-			const deleteStoryMedia = () => {
-				try {
-					storiesEditorStore.deleteMedia();
-				} catch (e) {
-					toastError(e.message);
-				}
-			}
+.mobile-story-composer .story-composer__caption-field :is(textarea, button) {
+    font-size: 1rem;
+}
 
-			onMounted(() => {
-				if(! storiesEditorStore.storyMedia) {
-					router.push({
-						name: 'home_index'
-					});
-				}
-			});
+.mobile-story-composer .story-composer__emoji-button,
+.mobile-story-composer .story-composer__remove-media {
+    min-width: 44px;
+    min-height: 44px;
+}
 
-			return {
-				state: state,
-				storyMedia: computed(() => {
-					return storiesEditorStore.storyMedia;
-				}),
-				isVideo: computed(() => {
-					return storiesEditorStore.storyMedia.type === 'video';
-				}),
-				
-				isFormValid: computed(() => {
-					return storiesEditorStore.isFormValid;
-				}),
-				storyData: storyData,
-				storyTextInputField: storyTextInputField,
-				submitForm: async () => {
-					try {
-						state.isSubmitting = true;
-						await storiesEditorStore.publishStory();
-						state.isSubmitting = false;
-
-						toastSuccess(__t('toast.story.story_published'));
-
-						storiesEditorStore.resetEditor();
-
-						router.push({
-							name: 'home_index'
-						});
-					} catch (e) {
-						state.isSubmitting = false;
-						toastError(e.message);
-					}
-				},
-				
-				textInputHandler: () => {
-					autoResize(storyTextInputField.value);
-				},
-				leaveEditor: () => {
-					deleteStoryMedia();
-
-					router.push({
-						name: 'home_index'
-					});
-				}
-			};
-		},
-		components: {
-			PrimaryTextButton: PrimaryTextButton,
-			StoryPrivacyInfo: StoryPrivacyInfo,
-			VideoDurationTime: defineAsyncComponent(() => {
-                return import('@/kernel/vue/components/media/video/VideoDurationTime.vue');
-            }),
-			Toolbar: Toolbar
-		}
-	});
-</script>
+@media (pointer: coarse) {
+    .mobile-story-composer .story-composer__drop-description { display: none; }
+}
+</style>
