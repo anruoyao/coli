@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/chats', [App\Http\Controllers\Api\User\Chat\ChatController::class, 'getChats']);
 Route::get('/archive', [App\Http\Controllers\Api\User\Chat\ChatController::class, 'getArchive']);
 Route::get('/unread/count', [App\Http\Controllers\Api\User\Chat\ChatController::class, 'getUnreadCount']);
+Route::get('/chats/recipients', [App\Http\Controllers\Api\User\Chat\ChatController::class, 'searchRecipients']);
 Route::post('/chats/create', [App\Http\Controllers\Api\User\Chat\ChatController::class, 'createChat']);
 
 Route::get('/groups/create', [App\Http\Controllers\Api\User\Chat\GroupController::class, 'createDraftGroup']);

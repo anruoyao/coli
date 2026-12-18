@@ -73,7 +73,7 @@ watchEffect(() => {
             terms: t('labels.terms'),
             adminPanel: t('labels.admin_panel'),
             businessAccount: t('labels.business_account'),
-            wsUnavailable: t('labels.connection_lost'),
+            wsUnavailable: t('toast.network.connection_lost'),
         },
         unreadNotifications: notificationsCount?.formatted ?? 0,
         unreadMessages: messagesCount?.formatted ?? 0,

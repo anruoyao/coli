@@ -44,6 +44,10 @@ return [
 		'description' => '您确定要拒绝此邀请吗？您将无法加入该群组。',
 		'confirm' => '拒绝邀请',
 	],
+	'remove_group_participants' => [
+		'title' => '移除群组成员？',
+		'description' => '将选中的 {count} 位成员移出群组？他们将无法再访问此会话，且他们的消息和附件将被永久删除。',
+	],
 	'logout' => [
 		'title' => '这就要走了？',
 		'description' => '退出登录将结束您当前的会话。您要继续吗？',

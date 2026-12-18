@@ -86,18 +86,20 @@ class Chat extends Model
     public function lastMessage()
     {
         return $this->hasOne(Message::class, 'chat_id', 'id')
-            ->latestOfMany('id')->excludeDeleted();
+            ->ofMany(['id' => 'max'], fn ($query) => $query->excludeDeleted())->excludeDeleted();
     }
 
     public function getUnreadMessagesCount()
     {
         $userParticipant = $this->participants()->where('user_id', me()->id)->first();
 
-        if(empty($userParticipant) || empty($userParticipant->last_read_message_id)) {
-            return $this->messages()->count();
+        if(empty($userParticipant)) {
+            return 0;
         }
 
-        return $this->messages()->where('id', '>', $userParticipant->last_read_message_id)->count();
+        return $this->messages()->excludeDeleted()->where('is_deleted', false)
+            ->whereNot('user_id', me()->id)
+            ->where('id', '>', $userParticipant->last_read_message_id ?? 0)->count();
     }
 
     public function messages()

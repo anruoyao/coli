@@ -50,13 +50,6 @@
     letter-spacing: -.025em;
 }
 
-.desktop-composer-modal .ds-modal-header button {
-    flex: none;
-    color: var(--composer-accent-strong);
-    background-color: var(--composer-silver);
-    border-radius: 50%;
-}
-
 .desktop-composer {
     display: grid;
     grid-template-rows: minmax(0, 1fr);

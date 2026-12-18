@@ -58,6 +58,7 @@ return [
 		'chat_unarchived' => 'チャットのアーカイブが解除されました。',
 		'declined_invitation' => 'グループ（{name}）への招待を辞退しました。',
 		'invite_participants_sent' => '参加者にグループへの招待を送信しました。参加者が承諾するまでお待ちください。',
+		'participants_removed' => '選択した参加者を削除しました。',
 	],
 	'story' => [
 		'story_published' => 'ストーリーが公開されました！',

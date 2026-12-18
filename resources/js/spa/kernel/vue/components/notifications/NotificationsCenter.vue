@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
+import DsModalCloseButton from '../design/DsModalCloseButton.vue';
 import SolidTabs from '../design/SolidTabs.vue';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import NotificationGroup from './NotificationGroup.vue';
@@ -97,7 +98,8 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
                 <span v-if="store.unreadCount.raw" class="ios-badge ios-badge--accent notification-count">
                     {{ t('notifs.unread_count', { count: store.unreadCount.formatted }) }}
                 </span>
-                <button type="button" class="notification-icon-button" :aria-label="t(standalone ? 'pages.back' : 'pages.close')" @click="emit('close')">
+                <DsModalCloseButton v-if="!mobile && !standalone" :label="t('pages.close')" muted @click="emit('close')" />
+                <button v-else type="button" class="notification-icon-button" :aria-label="t(standalone ? 'pages.back' : 'pages.close')" @click="emit('close')">
                     <SvgIcon :name="standalone ? 'arrow-left' : 'x'" classes="size-5" aria-hidden="true" />
                 </button>
             </div>

@@ -84,7 +84,8 @@ class User extends Authenticatable implements HasLocalePreference
 
     public function getLastActive()
     {
-        return new DateFormatter($this->last_active);
+        // Newly registered accounts have the last_active sentinel "0", not a parseable date.
+        return new DateFormatter($this->last_active ?: '1970-01-01 00:00:00');
     }
 
     public function notifications()

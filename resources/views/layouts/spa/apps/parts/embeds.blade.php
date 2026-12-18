@@ -92,6 +92,11 @@
 				}
 			},
 			chat: {
+				message: {
+					content_max: @json(config('chat.message.validation.content.max')),
+					image_max_kb: @json(config('upload.image.max')),
+					image_mime_types: @json(config('chat.validation.message.media.mimetypes', []))
+				},
 				group: {
 					invite_expire_days: {{ config('chat.group.invite_expire_days') }}
 				}

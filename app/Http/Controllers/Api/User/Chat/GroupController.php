@@ -16,7 +16,7 @@ use App\Enums\Chat\ChatInviteStatus;
 use App\Http\Controllers\Controller;
 use App\Actions\Chat\DeleteChatAction;
 use App\Actions\Chat\DeleteGroupAction;
-use App\Actions\Chat\DeleteMessageAction;
+use App\Actions\Chat\RemoveGroupParticipantsAction;
 use App\Traits\Http\Api\SupportsApiResponses;
 use App\Http\Resources\User\Chat\GroupResource;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -27,6 +27,7 @@ use App\Http\Resources\User\Chat\ParticipantCollection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use App\Http\Resources\User\Chat\Editor\EditGroupResource;
 use App\Traits\Http\Controllers\Api\User\Chat\InteractsWithDraftGroup;
+use Illuminate\Support\Facades\DB;
 
 class GroupController extends Controller
 {
@@ -97,23 +98,8 @@ class GroupController extends Controller
         if($chatData) {
             try {
                 $this->authorize('update', $chatData->group);
-                
-                $groupOwnerId = $chatData->group->user_id;
 
-                $participants = $chatData->participants()->whereIn('id', $participantIds)->get();
-
-                // TODO: Improve this code.
-                // Do not let owner of the group to delete himself from group.
-
-                // Code could be much better on creative mood. 🤣
-                // I have wrote this code on very down mood and very bad internet
-                // I have to fix it later.
-
-                $participants->each(function($p) use ($groupOwnerId) {
-                    if($p->user->id != $groupOwnerId) {
-                        $p->delete();
-                    }
-                });
+                (new RemoveGroupParticipantsAction($chatData))->execute($participantIds);
 
                 return $this->responseSuccess([
                     'data' => null
@@ -180,24 +166,25 @@ class GroupController extends Controller
             try {
                 $this->authorize('update', $chatData->group);
 
+                $sender = me();
                 $invitees = User::excludeSelf()->active()->whereIn('id', $participantIds)->whereNotIn('id', function ($query) use ($chatData) {
+                    $query->select('user_id')->from(Table::CHAT_PARTICIPANTS)->where('chat_id', $chatData->id);
+                })->whereNotIn('id', function ($query) use ($chatData) {
                     // Do not invite users who have already been invited to the group.
                     $query->select('receiver_id')->from(Table::CHAT_INVITES)->where('chat_id', $chatData->id);
                 })->with(['permitSettings'])->get();
 
-                // 群组邀请隐私：过滤掉「谁能邀请我加群」设置不允许我的用户
-                $deniedUsernames = $invitees
-                    ->filter(function ($invitee) {
-                        return ! ($invitee->permitSettings?->group_invites->allows(me(), $invitee) ?? true);
-                    })
-                    ->map(function ($invitee) {
-                        return $invitee->username;
-                    })
-                    ->values();
+                $inviteeIds = $invitees->modelKeys();
+                $hasBlockedRecipient = DB::table(Table::BLOCKS)
+                    ->where(fn ($query) => $query->where('blocker_id', $sender->id)->whereIn('blocked_id', $inviteeIds))
+                    ->orWhere(fn ($query) => $query->where('blocked_id', $sender->id)->whereIn('blocker_id', $inviteeIds))
+                    ->exists();
 
-                if($deniedUsernames->isNotEmpty()) {
+                // IDs supplied directly must still honor blocks and the recipient's invite permit.
+                // Reject the batch without revealing a blocked or search-hidden username.
+                if ($hasBlockedRecipient || $invitees->contains(fn (User $invitee) => ! $this->permitsGroupInvite($sender, $invitee))) {
                     return $this->responseError([
-                        'message' => __('api/chat.invite_denied', ['usernames' => $deniedUsernames->implode(', ')], me()->language)
+                        'message' => __('errors.unauthorized', [], $sender->language),
                     ], 403);
                 }
 
@@ -234,16 +221,26 @@ class GroupController extends Controller
 
         $chatData = $this->findGroupWithChatId($request->chat_id);
 
-        if($chatData && $chatData->isInvited(me()->id)) {
-            $invitationData = $chatData->invites()->where('receiver_id', me()->id)->first();
+        if($chatData) {
+            $accepted = DB::transaction(function () use ($chatData) {
+                $invitationData = $chatData->invites()->pending()->where('receiver_id', me()->id)->lockForUpdate()->first();
 
-            $chatData->addParticipant($invitationData->receiver_id);
+                if (! $invitationData) {
+                    return false;
+                }
 
-            $invitationData->delete();
+                if (! $chatData->isParticipant(me()->id)) {
+                    $chatData->addParticipant(me()->id);
+                }
 
-            return $this->responseSuccess([
-                'data' => null
-            ]);
+                $chatData->invites()->where('receiver_id', me()->id)->delete();
+
+                return true;
+            });
+
+            if ($accepted) {
+                return $this->responseSuccess(['data' => null]);
+            }
         }
 
         return $this->responseResourceNotFoundError('Chat', $request->chat_id);
@@ -257,12 +254,9 @@ class GroupController extends Controller
 
         $chatData = $this->findGroupWithChatId($request->chat_id);
 
-        if($chatData && $chatData->isInvited(me()->id)) {
-            $invitationData = $chatData->invites()->where('receiver_id', me()->id)->first();
-
-            $invitationData->update([
-                'status' => ChatInviteStatus::DECLINED
-            ]);
+        if($chatData && $chatData->invites()->pending()->where('receiver_id', me()->id)->update([
+            'status' => ChatInviteStatus::DECLINED
+        ])) {
 
             return $this->responseSuccess([
                 'data' => null
@@ -284,12 +278,8 @@ class GroupController extends Controller
             try {
                 $this->authorize('leave', $chatData->group);
 
-                // Delete all messages of the user from the group.
-                $chatData->messages()->where('user_id', me()->id)->each(function($messageData) {
-                    (new DeleteMessageAction($messageData))->execute();
-                });
-
-                $chatData->removeParticipant(me()->id);
+                $participantIds = $chatData->participants()->where('user_id', me()->id)->pluck('id')->all();
+                (new RemoveGroupParticipantsAction($chatData))->execute($participantIds);
 
                 return $this->responseSuccess([
                     'data' => null
@@ -318,31 +308,38 @@ class GroupController extends Controller
         $searchKeyword = e($request->get('query'));
 
         if($chatData) {
-            $invitees = User::active()->excludeSelf()->whereNotIn('id', function ($query) use ($chatData) {
-                $query->select('user_id')->from(Table::CHAT_PARTICIPANTS)->where('chat_id', $chatData->id);
-            })->whereNotIn('id', function ($query) use ($chatData) {
+            try {
+                $this->authorize('update', $chatData->group);
+            } catch (AuthorizationException $e) {
+                return $this->responseUnauthorizedError();
+            }
 
-                // Do not show users who have already been invited to the group.
-                $query->select('receiver_id')->from(Table::CHAT_INVITES)->where('chat_id', $chatData->id);
-            })->when(! empty($searchKeyword), function ($query) use ($searchKeyword) {
-                
-                $query->where(function($query) use ($searchKeyword) {
-                    $query->whereLike('username', "%{$searchKeyword}%")
-                        ->orWhereLike('first_name', "%{$searchKeyword}%")
-                        ->orWhereLike('caption', "%{$searchKeyword}%")
-                        ->orWhereLike('bio', "%{$searchKeyword}%")
-                        ->orWhereLike('last_name', "%{$searchKeyword}%");
-                });
-            })->with(['permitSettings'])->limit(50)->get();
+            $sender = me();
+            $invitees = User::active()->excludeSelf()
+                ->whereDoesntHave('privacySettings', fn ($query) => $query->where('search_privacy', true))
+                ->whereNotIn('id', DB::table(Table::BLOCKS)->select('blocked_id')->where('blocker_id', $sender->id))
+                ->whereNotIn('id', DB::table(Table::BLOCKS)->select('blocker_id')->where('blocked_id', $sender->id))
+                ->whereNotIn('id', function ($query) use ($chatData) {
+                    $query->select('user_id')->from(Table::CHAT_PARTICIPANTS)->where('chat_id', $chatData->id);
+                })->whereNotIn('id', function ($query) use ($chatData) {
+                    // Do not show users who have already been invited to the group.
+                    $query->select('receiver_id')->from(Table::CHAT_INVITES)->where('chat_id', $chatData->id);
+                })->when(! empty($searchKeyword), function ($query) use ($searchKeyword) {
+                    $query->where(function ($query) use ($searchKeyword) {
+                        $query->whereLike('username', "%{$searchKeyword}%")
+                            ->orWhereLike('first_name', "%{$searchKeyword}%")
+                            ->orWhereLike('caption', "%{$searchKeyword}%")
+                            ->orWhereLike('bio', "%{$searchKeyword}%")
+                            ->orWhereLike('last_name', "%{$searchKeyword}%");
+                    });
+                })->with(['permitSettings'])->limit(50)->get();
 
             return $this->responseSuccess([
-                'data' => $invitees->map(function ($invitee) {
-                    $canInvite = $invitee->permitSettings?->group_invites->allows(me(), $invitee) ?? true;
-
+                'data' => $invitees->map(function (User $invitee) use ($sender) {
                     return [
                         'id' => $invitee->id,
                         'meta' => [
-                            'can_invite' => $canInvite
+                            'can_invite' => $this->permitsGroupInvite($sender, $invitee),
                         ],
                         'relations' => [
                             'user' => UserPreviewResource::make($invitee, [
@@ -361,12 +358,17 @@ class GroupController extends Controller
         return $this->responseResourceNotFoundError('Chat', $request->chat_id);
     }
 
+    private function permitsGroupInvite(User $sender, User $invitee): bool
+    {
+        return $invitee->permitSettings?->group_invites->allows($sender, $invitee) ?? true;
+    }
+
     public function showGroup(string $chatId)
     {
         if(Str::isUuid($chatId)) {
             $chatData = $this->findGroupWithChatId($chatId);
 
-            if($chatData) {
+            if($chatData && me()->can('view', $chatData->group)) {
                 return $this->responseSuccess([
                     'data' => GroupResource::make($chatData->group)
                 ]);
@@ -498,7 +500,7 @@ class GroupController extends Controller
         if(Str::isUuid($chatId)) {
             $chatData = $this->findGroupWithChatId($chatId);
 
-            if($chatData) {
+            if($chatData && me()->can('view', $chatData->group)) {
                 // TODO: Remove this limit and make it loadable by cursor id from client side.
                 // Improve it in future.
 
@@ -524,7 +526,7 @@ class GroupController extends Controller
         if(Str::isUuid($chatId)) {
             $chatData = $this->findGroupWithChatId($chatId);
 
-            if($chatData) {
+            if($chatData && me()->can('view', $chatData->group)) {
                 $chatParticipants = $chatData->participants()->with('user')->take(16)
                 ->orderBy('joined_at', 'desc')->get();
     

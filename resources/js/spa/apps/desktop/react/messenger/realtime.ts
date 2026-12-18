@@ -22,6 +22,7 @@ export function observeMessengerConnection(
   let previous: boolean | undefined
   let version = 0
   let retry: ReturnType<typeof setInterval> | undefined
+  let attempts = 0
 
   const publish = () => {
     if (disposed) return
@@ -36,7 +37,10 @@ export function observeMessengerConnection(
     if (disposed) return
     echo = getEcho()
     connection = echo?.connector?.pusher?.connection
-    if (!connection) return
+    if (!connection) {
+      if (++attempts >= 20 && retry) { clearInterval(retry); retry = undefined }
+      return
+    }
     if (retry) clearInterval(retry)
     retry = undefined
     connection.bind('state_change', publish)
@@ -90,6 +94,8 @@ export function subscribeMessengerChat(echo: any, chatId: string, listeners: Cha
     }
     if (listeners.typing) channel.stopListeningForWhisper(BRD.getEvent('CHAT_MESSAGE_TYPING'), listeners.typing)
     if (listeners.subscribed) channel.subscription?.unbind('pusher:subscription_succeeded', listeners.subscribed)
+    // This subscription belongs to the open desktop conversation only.
+    echo.leave(BRD.getChannel('CHAT', [chatId]))
   }
 }
 

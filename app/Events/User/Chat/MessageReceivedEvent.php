@@ -15,7 +15,6 @@
 
 namespace App\Events\User\Chat;
 
-use App\Http\Resources\User\Chat\MessageResource;
 use App\Models\Message;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -48,8 +47,15 @@ class MessageReceivedEvent implements ShouldBroadcastNow
 
     public function broadcastWith()
     {
+        // A former group member may still have an existing socket subscription.
+        // Broadcast only an invalidation; clients must fetch message data through
+        // the authorized REST endpoint, never from the shared channel.
         return [
-            'data' => MessageResource::make($this->messageData)
+            'data' => [
+                'chat_uuid' => $this->messageData->chat_uuid,
+                'id' => $this->messageData->id,
+                'user_id' => $this->messageData->user_id,
+            ]
         ];
     }
 }

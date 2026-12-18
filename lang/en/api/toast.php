@@ -58,6 +58,7 @@ return [
 		'chat_unarchived' => 'Chat has been unarchived.',
 		'declined_invitation' => 'You have declined the invitation to ({name}) group.',
 		'invite_participants_sent' => 'Participants have been invited to the group. Please wait until they accept the invitation.',
+		'participants_removed' => 'Selected participants have been removed.',
 	],
 	'story' => [
 		'story_published' => 'The story has been published!',

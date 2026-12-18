@@ -26,7 +26,7 @@
 			</div>
 		</div>
 		<div class="shrink-0" v-if="! state.isLoading" v-bind:class="{ 'pb-5': $isStandalone() }">
-            <ChatEditorLock v-if="chatData.chat_info.meta.relationship.block.blocking"></ChatEditorLock>
+            <ChatEditorLock v-if="chatData.meta?.permissions?.can_send_message === false || chatData.chat_info?.meta?.relationship?.block?.blocking"></ChatEditorLock>
 			<ChatEditor v-else v-on:typing="handleMessageTyping"></ChatEditor>
 		</div>
 	</div>
@@ -40,6 +40,7 @@
 	import { useChatStore } from '@M/store/chats/chat.store.js';
 	import { useAuthStore } from '@M/store/auth/auth.store.js';
 	import BRD from '@/kernel/websockets/brd/index.js';
+	import { createChatRefresh } from '@/kernel/websockets/brd/chat-refresh.js';
 	import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
 	import ChatMessage from '@M/views/messenger/children/chat/parts/ChatMessage.vue';
@@ -59,6 +60,7 @@
 			const chatStore = useChatStore();
 
 			const chatChannel = ref(null);
+			let active = true;
 
 			const userData = computed(() => {
                 return authStore.userData;
@@ -82,23 +84,15 @@
 
 			const scrollHistoryDown = function() {
                 nextTick(() => {
-                    messagesHistoryContainer.value.scrollTop = messagesHistoryContainer.value.scrollHeight;
+                    const container = messagesHistoryContainer.value;
+                    if (container) container.scrollTop = container.scrollHeight;
                 });
             }
 
 			onUnmounted(() => {
-                if(window.ColibriBRConnected) {
-                    stopListenEventInChat(BRD.getEvent('CHAT_MESSAGE_RECEIVED'));
-                    stopListenEventInChat(BRD.getEvent('CHAT_MESSAGE_READ'));
-                    stopListenEventInChat(BRD.getEvent('CHAT_MESSAGE_DELETED'));
-
-					ColibriBRD.private(chatChannel.value).stopListeningForWhisper(BRD.getEvent('CHAT_MESSAGE_TYPING'));
-                }
+                active = false;
+                if (chatChannel.value) window.ColibriBRD?.leave(chatChannel.value);
             });
-
-			const stopListenEventInChat = (eventName) => {
-                ColibriBRD.private(chatChannel.value).stopListening(eventName);
-            }
 
             const listenEventInChat = (eventName, callback) => {
                 ColibriBRD.private(chatChannel.value).listen(eventName, callback);
@@ -118,8 +112,11 @@
 
 			onMounted(async function() {
                 try {
-					await chatStore.fetchChatData(route.params.chat_id);
-					await chatStore.fetchChatMessages();
+					const chatId = route.params.chat_id;
+					await chatStore.fetchChatData(chatId);
+					if (!active || route.params.chat_id !== chatId) return;
+					await chatStore.fetchChatMessages(chatId);
+					if (!active || route.params.chat_id !== chatId) return;
 
 					if (chatMessages.value.length > 0) {
                         chatStore.markMessagesAsRead();
@@ -134,21 +131,25 @@
 					chatChannel.value = BRD.getChannel('CHAT', [chatData.value.chat_id]);
 
 					if(window.ColibriBRConnected) {
-                        listenEventInChat(BRD.getEvent('CHAT_MESSAGE_RECEIVED'), function (event) {
-                            let messageData = event.data;
-
-                            chatStore.appendMessage(messageData);
-
-                            scrollHistoryDown();
-
-                            if(userData.value.id != messageData.user_id) {
-                                colibriSounds.activeChatMessageReceived();
+                        const readMessages = createChatRefresh({
+                            chatId,
+                            store: { fetchChatMessages: id => chatStore.fetchChatMessages(id), viewerId: () => userData.value.id },
+                            isCurrent: () => active && route.params.chat_id === chatId && chatStore.chatId === chatId,
+                            onUpdated: notify => {
+                                scrollHistoryDown();
+                                if (notify) colibriSounds.activeChatMessageReceived();
                                 chatStore.markMessagesAsRead();
-                            }
+                            },
+                            onDenied: () => {
+                                chatStore.chatMessages = [];
+                                router.replace({ name: 'messenger_inbox' });
+                            },
                         });
+                        listenEventInChat(BRD.getEvent('CHAT_MESSAGE_RECEIVED'), readMessages);
 
 						listenEventInChat(BRD.getEvent('CHAT_MESSAGE_DELETED'), function (event) {
                             chatStore.markMessageAsDeleted(event.data.message_id);
+                            void readMessages({ data: { chat_uuid: chatId, user_id: userData.value.id } });
                         });
 
 						ColibriBRD.private(chatChannel.value).listenForWhisper(BRD.getEvent('CHAT_MESSAGE_TYPING'), function (event) {

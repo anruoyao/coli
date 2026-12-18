@@ -30,17 +30,10 @@ const useChatStore = defineStore('chats_chat', {
 	},
 	actions: {
 		fetchChatData: async function(chatId) {
-			let state = this;
-
-			await colibriAPI().messenger().getFrom(`chat/${chatId}`).then(function(response) {
-				state.chatData = response.data.data;
-
-				state.chatId = chatId;
-			}).catch(function(error) {
-				if(error.response) {
-					throw new Error(error.response.data.message);
-				}
-			});
+			this.chatId = chatId;
+			this.chatMessages = [];
+			const response = await colibriAPI().messenger().getFrom(`chat/${chatId}`);
+			if (this.chatId === chatId) this.chatData = response.data.data;
 		},
 		fetchChatParticipants: async function() {
 			let state = this;
@@ -54,22 +47,13 @@ const useChatStore = defineStore('chats_chat', {
 			});
 		},
 		markMessagesAsRead: function() {
-			let state = this;
-
-			colibriAPI().messenger().getFrom(`chat/${state.chatId}/read`).catch(function(error) {
-				alert(error.response.data.message);
-			});
+			const throughId = this.chatMessages.at(-1)?.id;
+			if (!throughId) return;
+			return colibriAPI().messenger().params({ through_id: throughId }).getFrom(`chat/${this.chatId}/read`).catch(() => {});
 		},
-		fetchChatMessages: async function() {
-			let state = this;
-
-			await colibriAPI().messenger().getFrom(`chat/${state.chatId}/messages`).then(function(response) {
-				state.chatMessages = response.data.data;
-			}).catch(function(error) {
-				if(error.response) {
-					throw new Error(error.response.data.message);
-				}
-			});
+		fetchChatMessages: async function(chatId = this.chatId) {
+			const response = await colibriAPI().messenger().getFrom(`chat/${chatId}/messages`);
+			if (this.chatId === chatId) this.chatMessages = response.data.data;
 		},
 		sendMessage: async function(messageData = {}) {
 			let state = this;

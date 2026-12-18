@@ -10,14 +10,19 @@ const getParserInstance = (options = {}) => {
 	const cacheKey = JSON.stringify(options);
 
 	if (! parserInstances[cacheKey]) {
+		const { allowImages = true, ...parserOptions } = options;
 		const parser = new MarkdownParser({
 			breaks: true,
 			linkify: true,
-			...options,
+			...parserOptions,
 			// User-authored Markdown (including profile biographies) must never
 			// become executable HTML in v-html consumers.
 			html: false,
 		});
+
+		// In private conversations, never load a sender-controlled remote
+		// Markdown image just by displaying text. Attachments render separately.
+		if (! allowImages) parser.disable('image');
 
 		// Keep inline rendering consistent with publication text
 		// (mentions, underline `++ x ++` and highlight `:: x ::` syntax)

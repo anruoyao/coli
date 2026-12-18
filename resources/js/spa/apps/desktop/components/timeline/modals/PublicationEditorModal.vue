@@ -1,6 +1,6 @@
 <template>
     <DsModal v-if="state.isOpen" class="desktop-composer-modal" :model-value="state.isOpen" :title="$t('editor.new_post')"
-        :close-label="$t('pages.close')" :disabled="state.busy" @close="closeEditor">
+        :close-label="$t('pages.close')" :disabled="state.busy" muted-close @close="closeEditor">
         <PublicationEditor ref="editor" :key="state.session" :initial-section="state.section"
             :previous-draft-save="previousDraftSave" @busy-change="state.busy = $event" />
     </DsModal>

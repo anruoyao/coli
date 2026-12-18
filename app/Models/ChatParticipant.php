@@ -30,4 +30,13 @@ class ChatParticipant extends Model
     {
         return $this->hasMany(Message::class, 'participant_id', 'id');
     }
+
+    public function markReadThrough(int $messageId): bool
+    {
+        // A slower concurrent read/send must not overwrite a newer read receipt.
+        return static::whereKey($this->id)->where('last_read_message_id', '<', $messageId)->update([
+            'last_read_message_id' => $messageId,
+            'last_read_at' => now(),
+        ]) > 0;
+    }
 }

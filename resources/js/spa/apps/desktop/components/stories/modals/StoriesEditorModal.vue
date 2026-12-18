@@ -4,6 +4,7 @@
 		:model-value="true"
 		:title="$t('story.create_title')"
 		:close-label="$t('labels.close')"
+		muted-close
 		:disabled="isBusy"
 		@close="closeEditor"
 	>

@@ -22,7 +22,7 @@ class MessageReceivedNotification extends Notification implements ShouldQueue
 
         // TODO: Add email channel with time window.
 
-        if($notifiable->pushNotificationSettings->direct_messages) {
+        if($notifiable->pushNotificationSettings?->direct_messages) {
             array_push($channels, 'broadcast');
         }
 

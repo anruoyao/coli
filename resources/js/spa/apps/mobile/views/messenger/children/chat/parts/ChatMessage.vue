@@ -46,7 +46,7 @@
 							<div class="px-1">
 								<p class="text-par-l text-lab-pr">
 									<template v-if="isNotDeleted">
-										<span v-html="$mdInline(messageData.content)"></span>
+										<span v-html="$mdInline(messageData.content, { allowImages: false })"></span>
 									</template>
 									<template v-else>
 										<span class="text-lab-sc text-par-m">
@@ -139,7 +139,7 @@
 				return authStore.userData;
 			});
 
-			const messageData = ref(props.messageData);
+			const messageData = computed(() => props.messageData);
 			const state = reactive({
 				menuButton: false,
 				mainMenu: useMenu(),

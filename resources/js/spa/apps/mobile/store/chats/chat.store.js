@@ -20,15 +20,10 @@ const useChatStore = defineStore('mobile_chats_chat', {
 	},
 	actions: {
 		fetchChatData: async function(chatId) {
-			await colibriAPI().messenger().getFrom(`chat/${chatId}`).then((response) => {
-				this.chatData = response.data.data;
-
-				this.chatId = chatId;
-			}).catch((error) => {
-				if(error.response) {
-					throw new Error(error.response.data.message);
-				}
-			});
+			this.chatId = chatId;
+			this.chatMessages = [];
+			const response = await colibriAPI().messenger().getFrom(`chat/${chatId}`);
+			if (this.chatId === chatId) this.chatData = response.data.data;
 		},
 		fetchChatParticipants: async function() {
 			await colibriAPI().messenger().getFrom(`chat/${this.chatId}/participants`).then((response) => {
@@ -39,14 +34,9 @@ const useChatStore = defineStore('mobile_chats_chat', {
 				}
 			});
 		},
-		fetchChatMessages: async function() {
-			await colibriAPI().messenger().getFrom(`chat/${this.chatId}/messages`).then((response) => {
-				this.chatMessages = response.data.data;
-			}).catch((error) => {
-				if(error.response) {
-					throw new Error(error.response.data.message);
-				}
-			});
+		fetchChatMessages: async function(chatId = this.chatId) {
+			const response = await colibriAPI().messenger().getFrom(`chat/${chatId}/messages`);
+			if (this.chatId === chatId) this.chatMessages = response.data.data;
 		},
 		deleteMessage: async function(messageId, deleteForAll = false) {
 			await colibriAPI().messenger().with({
@@ -123,14 +113,13 @@ const useChatStore = defineStore('mobile_chats_chat', {
 			}
 		},
 		updateLastReadMessageForParticipant: function(data) {
-			this.otherParticipants.forEach((participant) => {
-				participant.last_read_message_id = data.last_read_message_id;
-			});
+			const participant = this.otherParticipants?.find(item => String(item.user_id) === String(data.user_id));
+			if (participant) participant.last_read_message_id = Math.max(participant.last_read_message_id || 0, data.last_read_message_id || 0);
 		},
 		markMessagesAsRead: function() {
-			colibriAPI().messenger().getFrom(`chat/${this.chatId}/read`).catch(function(error) {
-				alert(error.response.data.message);
-			});
+			const throughId = this.chatMessages.at(-1)?.id;
+			if (!throughId) return;
+			return colibriAPI().messenger().params({ through_id: throughId }).getFrom(`chat/${this.chatId}/read`).catch(() => {});
 		},
 		addReaction: function(reactionId, messageId) {
 			colibriAPI().messenger().with({

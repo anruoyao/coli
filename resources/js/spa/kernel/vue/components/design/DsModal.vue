@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Dialog, DialogPanel, DialogTitle, DialogDescription } from '@headlessui/vue';
-import DsIconButton from './DsIconButton.vue';
+import DsModalCloseButton from './DsModalCloseButton.vue';
 import { liquidGlassDirective as vGlass } from '@/kernel/services/liquid-glass/islands.js';
 
 const props = defineProps({
@@ -13,6 +13,7 @@ const props = defineProps({
     disabled: Boolean,
     alert: Boolean,
     hideClose: Boolean,
+    mutedClose: Boolean,
 });
 const panel = ref(null);
 const emit = defineEmits(['update:modelValue', 'close']);
@@ -34,7 +35,7 @@ function close() {
                             <DialogTitle as="h2" class="ds-h3">{{ title }}</DialogTitle>
                             <DialogDescription v-if="description" class="ds-modal-description">{{ description }}</DialogDescription>
                         </div>
-                        <DsIconButton v-if="!hideClose" :label="closeLabel" icon="x" variant="secondary" :disabled="disabled" @click="close" />
+                        <DsModalCloseButton v-if="!hideClose" :label="closeLabel" :disabled="disabled" :muted="mutedClose" @click="close" />
                     </div>
                     <slot />
                     <div v-if="$slots.footer" v-glass="{ blur: 16, tint: 0.9, pull: false, swell: false }" class="ds-modal-footer glass-chrome">

@@ -58,6 +58,7 @@ return [
 		'chat_unarchived' => '聊天已取消归档。',
 		'declined_invitation' => '您已拒绝加入 ({name}) 群组的邀请。',
 		'invite_participants_sent' => '参与者已被邀请加入群组。请等待他们接受邀请。',
+		'participants_removed' => '已移除选中的群组成员。',
 	],
 	'story' => [
 		'story_published' => '故事已发布！',

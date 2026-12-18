@@ -39,6 +39,7 @@ class ChatResource extends JsonResource
                 'formatted' => $this->last_activity->getCalendar()
             ],
             'last_message' => null,
+            'last_message_type' => null,
             'is_deleted' => false
         ];
 
@@ -78,6 +79,7 @@ class ChatResource extends JsonResource
             }
             else {
                 $chatItem['last_message'] = $this->lastMessage->content;
+                $chatItem['last_message_type'] = $this->lastMessage->type->value;
             }
         }
 

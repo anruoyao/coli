@@ -18,7 +18,7 @@ class ChatInvite extends Model
 
     public function scopePending($query)
     {
-        return $query->where('status', ChatInviteStatus::PENDING);
+        return $query->where('status', ChatInviteStatus::PENDING)->where('expires_at', '>', now());
     }
 
     public function chat()

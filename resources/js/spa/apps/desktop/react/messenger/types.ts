@@ -50,6 +50,7 @@ export type ChatListItem = {
     formatted?: string
   }
   last_message?: string | null
+  last_message_type?: string | null
   is_deleted?: boolean
 }
 
@@ -100,12 +101,13 @@ export type ChatData = {
     }
   }
   relations: {
-    participants: Participant[]
+    participants: { user_id: number | string; last_read_message_id: number | null }[]
   }
   date?: { iso?: string }
   meta?: {
     is_archived?: boolean
     is_participant?: boolean
+    permissions?: { can_send_message?: boolean }
   }
 }
 
@@ -120,27 +122,30 @@ export type Reaction = {
   unified_id?: string
   image_url?: string
   total?: number
+  has_reacted?: boolean
 }
 
 export type MessageData = {
   id: number
   user_id: number | string
   chat_uuid: string
-  content?: string
+  content?: string | null
   type?: string
   has_parent?: boolean
   relations: {
     user: MessengerUser
     reactions: Reaction[]
     parent?: {
-      content?: string
+      id?: number
+      content?: string | null
       type?: string
       relations?: { media?: MessageMedia }
       user?: MessengerUser
       participant?: { color?: string }
+      meta?: { is_deleted?: boolean }
     } | null
     participant?: { color?: string }
-    media?: MessageMedia
+    media?: MessageMedia | null
     link_snapshot?: {
       title?: string
       description?: string
@@ -150,6 +155,8 @@ export type MessageData = {
   }
   date: {
     iso?: string
+    raw?: string
+    time?: string
     time_ago?: string
     generic?: string
     date?: string
@@ -157,6 +164,7 @@ export type MessageData = {
   meta: {
     is_deleted?: boolean
     is_translatable?: boolean
+    permissions?: { can_delete?: boolean }
   }
 }
 
@@ -277,6 +285,30 @@ export type MessengerLabels = {
   imageMessage: string
   audioMessage: string
   videoMessage: string
+  backToChats: string
+  newMessage: string
+  findRecipient: string
+  searchConversations: string
+  startSearch: string
+  emptyTitle: string
+  emptyDescription: string
+  archiveEmptyTitle: string
+  archiveEmptyDescription: string
+  chatInfo: string
+  olderMessages: string
+  newMessages: string
+  read: string
+  sent: string
+  emoji: string
+  removeAttachment: string
+  attachedImage: string
+  imageTooLarge: string
+  invalidImage: string
+  messageTooLong: string
+  sendHint: string
+  live: string
+  refresh: string
+  refreshFailed: string
 }
 
 export type MessengerProps = {
@@ -285,21 +317,16 @@ export type MessengerProps = {
   routeParams?: Record<string, string | number | undefined>
   isGuest?: boolean
   user?: MessengerUser | null
-  navigate: (destination: { name: string; params?: Record<string, string | number> } | string) => void
+  navigate: (destination: { name: string; params?: Record<string, string | number>; replace?: boolean } | string) => Promise<unknown> | void
   requestGate?: (returnTo?: string) => void
-  labels?: Partial<MessengerLabels>
-  logoUrl?: string
-  appName?: string
+  labels: MessengerLabels
+  translate?: (key: string, values?: Record<string, string | number>) => string
   emojiAssetBase?: string
+  messageLimit: number
+  imageLimitKb: number
+  imageAccept: string
 }
 
-export type ConfirmPayload = {
-  title: string
-  description: string
-  confirmButtonText?: string
-  confirmSecondary?: boolean
-  confirmSecondaryText?: string
-  onConfirm?: () => void | Promise<void>
-  onConfirmSecondary?: () => void | Promise<void>
-  onCancel?: () => void
+export type Recipient = MessengerUser & {
+  meta?: { can_message?: boolean }
 }

@@ -27,17 +27,20 @@ class MessageResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $isDeleted = (bool) $this->is_deleted;
+        $parentData = $isDeleted ? null : $this->getParentMessageData();
+
         $messageData = [
             'id' => $this->id,
             'user_id' => $this->user_id,
             'chat_uuid' => $this->chat_uuid,
-            'content' => $this->content,
+            'content' => $isDeleted ? '' : $this->content,
             'type' => $this->type,
-            'has_parent' => (empty($this->parent_id)) ? false : true,
+            'has_parent' => $parentData !== null,
             'relations' => [
                 'user' => UserPreviewResource::make($this->user),
-                'reactions' => ReactionCollection::make($this->reactions),
-                'parent' => $this->getParentMessageData(),
+                'reactions' => $isDeleted ? [] : ReactionCollection::make($this->reactions),
+                'parent' => $parentData,
                 'participant' => [
                     'color' => $this->participant->metadata['color']
                 ],
@@ -45,39 +48,43 @@ class MessageResource extends JsonResource
             ],
             'date' => [
                 'iso' => $this->created_at->getIso(),
+                'raw' => $this->created_at->getTimestamp(),
+                'time' => $this->created_at->getTime(),
                 'time_ago' => $this->created_at->getTimeAgo(),
                 'generic' => $this->created_at->getGeneric(),
                 'date' => $this->created_at->getDate()
             ],
             'meta' => [
-                'is_deleted' => $this->is_deleted,
+                'is_deleted' => $isDeleted,
                 'permissions' => [
-                    'can_edit' => true,
+                    'can_edit' => false,
                     'can_delete' => true
                 ],
-                'is_translatable' => $this->isMessageTranslatable()
+                'is_translatable' => ! $isDeleted && $this->isMessageTranslatable()
             ]
         ];
 
-        if($this->media) {
+        if(! $isDeleted && $this->media) {
             $messageData['relations']['media'] = MediaResource::make($this->media);
         }
 
-        if($this->linkSnapshot) {
+        if(! $isDeleted && $this->linkSnapshot) {
             $messageData['relations']['link_snapshot'] = LinkSnapshotResource::make($this->linkSnapshot);
         }
 
         return $messageData;
     }
 
-    private function getParentMessageData()
+    private function getParentMessageData(): ?array
     {
         if($this->parent) {
             return [
-                'content' => Str::limit($this->parent->content, 120),
+                'id' => $this->parent->id,
+                'content' => $this->parent->is_deleted ? '' : Str::limit($this->parent->content, 120),
                 'type' => $this->parent->type,
+                'meta' => ['is_deleted' => $this->parent->is_deleted],
                 'relations' => [
-                    'media' => MediaResource::make($this->parent->media)
+                    'media' => $this->parent->is_deleted ? [] : MediaResource::make($this->parent->media)
                 ],
                 'user' => [
                     'name' => $this->parent->user->name,
@@ -89,5 +96,7 @@ class MessageResource extends JsonResource
                 ]
             ];
         }
+
+        return null;
     }
 }

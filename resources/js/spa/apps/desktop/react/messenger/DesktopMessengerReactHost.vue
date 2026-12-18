@@ -9,7 +9,6 @@ import { createElement } from 'react';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
-import { useInboxStore } from '@D/store/chats/inbox.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import MessengerPage from './MessengerPage.tsx';
 import { messengerRouteNameMap } from './route-map';
@@ -19,7 +18,6 @@ const root = shallowRef(null);
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
-const inboxStore = useInboxStore();
 const { t, locale } = useI18n({ useScope: 'global' });
 
 const messengerLabels = () => ({
@@ -36,7 +34,7 @@ const messengerLabels = () => ({
     archivedChats: t('chat.archived_chats.title'),
     archivedChatsDescription: t('chat.archived_chats.description'),
     requestsDescription: t('chat.chat_requests.description'),
-    wsUnavailable: t('chat.alerts.ws_connection.desc'),
+    wsUnavailable: t('chat.desktop.auto_refresh'),
     createGroup: t('chat.create_group'),
     editGroup: t('chat.edit_group'),
     groupInfo: t('chat.group_info'),
@@ -104,6 +102,30 @@ const messengerLabels = () => ({
     more: t('labels.more'),
     close: t('pages.close'),
     verified: t('labels.verified'),
+    backToChats: t('chat.desktop.back_to_chats'),
+    newMessage: t('chat.desktop.new_message'),
+    findRecipient: t('chat.desktop.find_recipient'),
+    searchConversations: t('chat.desktop.search_conversations'),
+    startSearch: t('chat.desktop.start_search'),
+    emptyTitle: t('chat.desktop.empty_title'),
+    emptyDescription: t('chat.desktop.empty_description'),
+    archiveEmptyTitle: t('chat.desktop.archive_title'),
+    archiveEmptyDescription: t('chat.desktop.archive_description'),
+    chatInfo: t('chat.desktop.chat_info'),
+    olderMessages: t('chat.desktop.older_messages'),
+    newMessages: t('chat.desktop.new_messages'),
+    read: t('chat.desktop.read'),
+    sent: t('chat.desktop.sent'),
+    emoji: t('chat.desktop.emoji'),
+    removeAttachment: t('chat.desktop.remove_attachment'),
+    attachedImage: t('chat.desktop.attached_image'),
+    imageTooLarge: t('chat.desktop.image_too_large', { size: Math.round(Number(window.config('chat.message.image_max_kb', 10240)) / 1024) }),
+    invalidImage: t('chat.desktop.invalid_image'),
+    messageTooLong: t('chat.desktop.message_too_long', { count: Number(window.config('chat.message.content_max', 2200)) }),
+    sendHint: t('chat.desktop.send_hint'),
+    live: t('chat.desktop.live'),
+    refresh: t('chat.desktop.refresh'),
+    refreshFailed: t('chat.desktop.refresh_failed'),
 });
 
 watchEffect(() => {
@@ -112,8 +134,11 @@ watchEffect(() => {
     const routeName = String(route.name || 'messenger_inbox');
     const routeView = messengerRouteNameMap[routeName] || 'inbox';
     const user = authStore.userData;
+    const mimeTypes = window.config('chat.message.image_mime_types', '');
+    const imageAccept = Array.isArray(mimeTypes) ? mimeTypes.join(',') : typeof mimeTypes === 'string' ? mimeTypes : '';
 
     root.value.render(createElement(MessengerPage, {
+        key: user?.id ?? 'guest',
         routeName,
         routeView,
         routeParams: { ...route.params },
@@ -125,12 +150,12 @@ watchEffect(() => {
             avatar_url: user.avatar_url,
             verified: user.verified,
         } : null,
-        locale: locale.value,
-        appName: window.config('app.name', 'ColibriPlus'),
-        logoUrl: window.embedder('assets.logos.url', ''),
         emojiAssetBase: window.embedder('links.assets.emoji', ''),
-        unreadCount: inboxStore.unreadCount,
+        messageLimit: Number(window.config('chat.message.content_max', 2200)),
+        imageLimitKb: Number(window.config('chat.message.image_max_kb', 10240)),
+        imageAccept: imageAccept || 'image/jpeg,image/png,image/webp',
         labels: messengerLabels(),
+        translate: (key, values) => t(key, values || {}, { locale: locale.value }),
         navigate: destination => router.push(destination),
         requestGate: returnTo => colibriEventBus.emit('auth-gate:request', returnTo ? { returnTo } : {}),
     }));

@@ -44,6 +44,10 @@ return [
 		'description' => 'Are you sure you want to decline this invitation? You will not be able to join the group.',
 		'confirm' => 'Decline invitation',
 	],
+	'remove_group_participants' => [
+		'title' => 'Remove participants?',
+		'description' => 'Remove these {count} participants from the group? They will lose access, and their messages and attachments will be permanently deleted.',
+	],
 	'logout' => [
 		'title' => 'Leaving already?',
 		'description' => 'Logging out will end your current session. Do you want to proceed?',
