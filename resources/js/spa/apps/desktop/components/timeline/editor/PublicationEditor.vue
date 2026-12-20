@@ -150,7 +150,7 @@
     import PostComplianceFields from '@/kernel/vue/components/posts/PostComplianceFields.vue';
     import PostPublishingFields from '@/kernel/vue/components/editor/PostPublishingFields.vue';
     import DsButton from '@/kernel/vue/components/design/DsButton.vue';
-    import { useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
+    import { applyInitialPostDraft, useEditorDraft } from '@/kernel/vue/composables/editor-draft/index.js';
     import TagEditor from '@/kernel/vue/components/tags/TagEditor.vue';
     import CollectionSelector from '@/kernel/vue/components/collections/CollectionSelector.vue';
     import { defineComponent, defineAsyncComponent, onMounted, onBeforeUnmount, ref, reactive, computed, nextTick, useId, watch } from 'vue';
@@ -211,7 +211,6 @@
             });
 
             const { draftStatus, draftError, saveDraft, restoreDraft, clearDraft, applyRestoredDraft, saveBeforeClose } = useEditorDraft(postEditorStore, authStore, { preserveEdits: true });
-            context.expose({ saveBeforeClose });
             const validationError = ref('');
             const fieldErrors = ref({});
             const contentErrorId = `post-content-${useId()}`;
@@ -233,6 +232,10 @@
             watch(isBusy, busy => context.emit('busy-change', busy), { flush: 'sync' });
             let disposed = false;
             let attachmentsReady;
+            context.expose({ saveBeforeClose: () => {
+                disposed = true;
+                return saveBeforeClose();
+            } });
             onBeforeUnmount(() => { disposed = true; });
             const postHasLinkSnapshot = computed(() => Boolean(postData.value.relations?.link_snapshot));
 
@@ -274,29 +277,13 @@
                 }
             }
 
-            function applyInitialDraft(draft) {
-                if (!draft || disposed) return;
-                applyRestoredDraft(canRestore => {
-                    const post = postData.value;
-                    post.id = draft.id;
-                    post.type = draft.type;
-                    post.relations = draft.relations || {};
-                    if (canRestore('content') && !postEditorStore.mentionName && draft.content != null) post.content = draft.content;
-                    for (const field of ['license', 'scheduled_at', 'shot_metadata']) {
-                        if (canRestore(field) && draft[field] !== undefined) post[field] = draft[field];
-                    }
-                    if (canRestore('contentRating') && ['general', 'sensitive', 'nsfw'].includes(draft.content_rating)) {
-                        postEditorStore.marks.contentRating = draft.content_rating;
-                    }
-                    if (canRestore('isAiGenerated') && typeof draft.ai_generated === 'boolean') {
-                        postEditorStore.marks.isAiGenerated = draft.ai_generated;
-                    }
-                });
-            }
-
             async function loadAttachments() {
                 try {
-                    await postEditorStore.fetchDraftPost({ initial: true, applyInitial: applyInitialDraft });
+                    await postEditorStore.fetchDraftPost({
+                        initial: true,
+                        isActive: () => !disposed,
+                        applyInitial: draft => applyRestoredDraft(canRestore => applyInitialPostDraft(postEditorStore, draft, canRestore)),
+                    });
                 } catch (error) {
                     if (!disposed) toastError(error.response?.data?.message || __t('pages.draft_failed'));
                 } finally {

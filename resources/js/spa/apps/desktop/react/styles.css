@@ -169,31 +169,14 @@
     --react-desktop-nav-width: 224px;
     --react-desktop-rail-width: clamp(264px, 22vw, 312px);
     --react-desktop-content-gutter: clamp(20px, 3.1vw, 44px);
+    --react-desktop-edge-gutter: clamp(12px, 1.25vw, 24px);
     --react-desktop-content-max: 880px;
     --react-desktop-nav-row: 44px;
     --react-desktop-layout-width: 1680px;
     --header-offset: calc(64px + env(safe-area-inset-top));
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Feed SC', sans-serif;
     --font-sans: var(--ds-font-sans);
-    --ds-bg-0: #fbfcfa;
-    --ds-bg-1: #f5f7f5;
-    --ds-bg-2: #eaf0ef;
-    --ds-surface: #fff;
-    --ds-surface-hover: #f5f8f7;
-    --ds-border: #dce4e3;
-    --ds-border-strong: #a9bdc0;
-    --ds-text-primary: #1c282b;
-    --ds-text-secondary: #4c5c61;
-    --ds-text-muted: #596b71;
-    --ds-accent: #145a70;
-    --ds-accent-solid: #145a70;
-    --ds-accent-hover: #124f62;
-    --ds-accent-subtle: #e1eeef;
-    --ds-brand: var(--ds-accent);
-    --ds-brand-solid: var(--ds-accent-solid);
-    --ds-brand-subtle: var(--ds-accent-subtle);
-    --ds-focus-ring: var(--ds-accent);
-    width: min(100%, var(--react-desktop-layout-width));
+    width: min(calc(100% - (2 * var(--react-desktop-edge-gutter))), var(--react-desktop-layout-width));
     margin-inline: auto;
     background: var(--ds-bg-1);
     font-family: var(--ds-font-sans);
@@ -206,7 +189,7 @@
 }
 
 #colibriplus-desktop-app .react-desktop-sidebar {
-    inset-inline-start: max(0px, calc((100vw - var(--react-desktop-layout-width)) / 2)) !important;
+    inset-inline-start: max(var(--react-desktop-edge-gutter), calc((100vw - var(--react-desktop-layout-width)) / 2)) !important;
     width: var(--react-desktop-nav-width) !important;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -233,9 +216,11 @@
 }
 
 #colibriplus-desktop-app :is(.react-desktop-route-frame, .react-home-startup) .ios-desktop-app {
+    --header-offset: env(safe-area-inset-top, 0px);
     width: auto !important;
     max-width: none !important;
     margin-inline: 0 !important;
+    padding-block-start: var(--header-offset);
 }
 
 #colibriplus-desktop-app :is(.react-desktop-route-frame, .react-home-startup) .ios-desktop-app__body {
@@ -521,6 +506,65 @@
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ds-text-primary) 28%, transparent);
 }
 
+/* On creator routes the existing navigation rail becomes the workspace rail.
+   The community rail (including its account/footer and compact bottom bar)
+   remains unchanged elsewhere. */
+.react-desktop-sidebar--studio .react-studio-title {
+    padding: 12px 10px 14px;
+    margin: 0 0 4px;
+    color: var(--ds-text-primary);
+    border-bottom: 1px solid var(--ds-border);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+.react-desktop-sidebar--studio .react-studio-navigation { padding-block: 12px; gap: 18px; align-items: stretch; }
+.react-studio-group { display: grid; gap: 3px; min-width: 0; }
+.react-studio-group > p { margin: 0 0 3px; padding-inline: 10px; color: var(--ds-text-secondary); font-size: 12px; font-weight: 560; }
+.react-studio-navitem {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ds-text-secondary);
+    font: 500 14px/1.4 var(--ds-font-sans);
+    cursor: pointer;
+    text-align: start;
+    text-decoration: none;
+    transition: background-color .15s, color .15s;
+}
+.react-studio-navitem > svg { flex: none; }
+.react-studio-navitem > span:not(.react-desktop-count) { min-width: 0; overflow-wrap: anywhere; }
+.react-studio-navitem:hover { color: var(--ds-text-primary); background: var(--ds-bg-2); }
+.react-studio-navitem.is-active { color: var(--ds-text-primary); background: var(--ds-bg-2); font-weight: 680; }
+.react-studio-navitem.is-active::before { content: ''; position: absolute; inset: 11px auto 11px 0; width: 3px; border-radius: 2px; background: currentColor; }
+.react-desktop-sidebar--studio .react-studio-navitem:focus-visible { outline: 2px solid var(--ds-text-primary); outline-offset: -2px; box-shadow: none; }
+.react-studio-utilities { display: grid; gap: 3px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--ds-border); }
+.react-studio-back { margin-bottom: 6px; }
+.react-desktop-sidebar--studio .react-desktop-more-group { margin-top: 4px; border-radius: 7px; background: var(--ds-bg-1); box-shadow: none; }
+.react-desktop-sidebar--studio .react-desktop-account { display: flex; width: 100%; align-items: center; gap: 8px; border-radius: 7px; }
+.react-desktop-sidebar--studio .ios-sidebar-user-card__copy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.react-desktop-sidebar--studio .ios-sidebar-user-card__copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 640px) and (max-width: 1023px) {
+    .react-desktop-sidebar--studio .react-studio-title,
+    .react-studio-group > p,
+    .react-studio-navitem > span:not(.react-desktop-count),
+    .react-desktop-sidebar--studio .ios-sidebar-user-card__copy { display: none; }
+    .react-desktop-sidebar--studio .react-studio-navigation { align-items: center; gap: 11px; }
+    .react-studio-navitem { width: 48px; min-height: 44px; padding: 0; justify-content: center; }
+    .react-studio-navitem > .react-desktop-count { position: absolute; inset-block-start: 1px; inset-inline-end: 0; min-width: 16px; min-height: 16px; margin: 0; padding-inline: 4px; font-size: 10px; }
+    .react-desktop-sidebar--studio .react-desktop-account { width: 48px; justify-content: center; padding: 4px; }
+    .react-studio-utilities { justify-items: center; }
+}
+
 .react-context-rail-host { display: contents; }
 .react-context-rail {
     position: sticky;
@@ -597,18 +641,6 @@
 }
 .react-context-person .react-follow-error { margin-inline-start: 49px; }
 [data-theme='dark'] .react-context-recommendations {
-    --ds-bg-2: #223238;
-    --ds-surface: #161f24;
-    --ds-surface-hover: #213037;
-    --ds-border: #33444c;
-    --ds-border-strong: #687d86;
-    --ds-text-primary: #e9f0f1;
-    --ds-text-secondary: #b5c6cc;
-    --ds-accent: #8dcfe2;
-    --ds-accent-solid: #8dcfe2;
-    --ds-accent-hover: #a8deeb;
-    --ds-on-accent: #14282f;
-    --ds-focus-ring: #a8deeb;
     --follow-error: var(--ds-danger);
 }
 .react-context-person__bio {
@@ -754,15 +786,15 @@
 .react-jobs-saved { color: var(--ds-text-primary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); }
 .react-jobs-toolbar { display: grid; gap: 12px; padding: 16px 24px 12px; }
 .react-jobs-search { width: 100% !important; min-width: 0; }
-.react-jobs-categories { padding: 0 24px 16px; overflow: hidden; border-bottom: 1px solid var(--ds-border); }
+.react-jobs-categories { min-width: 0; padding: 0 24px 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-bottom: 1px solid var(--ds-border); }
+.react-jobs-categories::-webkit-scrollbar { display: none; }
 .react-jobs-category-tabs {
     display: flex !important;
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+    flex-wrap: nowrap;
 }
-.react-jobs-category-tabs::-webkit-scrollbar { display: none; }
 .react-jobs-category-tabs [data-slot="segmented-control-item"] { flex: 0 0 auto; }
 .react-jobs-results__heading {
     display: flex;
@@ -1035,11 +1067,11 @@
 .react-commissions-feedback button { min-height: 40px; color: currentColor; background: transparent; border: 0; cursor: pointer; }
 .react-commissions-filters { display: grid; gap: 12px; }
 .react-commission-search { width: 100% !important; min-width: 0; }
-.react-commission-filter-row { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.react-commission-filter-row { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 10px; }
 .react-commission-filter-trigger { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 14px; color: var(--ds-text-primary); background: var(--ds-bg-1); border: 1px solid var(--ds-border); border-radius: 999px; font-size: 13px; cursor: pointer; }
 .react-commission-filter-trigger > small { display: grid; min-width: 20px; height: 20px; place-items: center; color: var(--ds-bg-0); background: var(--ds-text-primary); border-radius: 99px; font-size: 11px; }
 .react-commission-icon { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
-.react-commission-category-tabs { min-width: 0; overflow-x: auto; }
+.react-commission-category-tabs { min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .react-commission-filter-popover { display: grid; width: min(520px, calc(100vw - 24px)); gap: 14px; color: var(--ds-text-primary); }
 .react-commission-filter-popover [data-slot="popover-title"] { font-size: 17px; font-weight: 650; }
 .react-commission-filter-popover [data-slot="popover-description"] { color: var(--ds-text-secondary); font-size: 12px; }
@@ -1164,6 +1196,11 @@ body:has(#colibriplus-desktop-app .react-desktop-host) :is(button, a, [role="but
 body:has(#colibriplus-desktop-app .react-desktop-host) :is(input, select, textarea):focus-visible {
     box-shadow: none !important;
 }
+body:has(#colibriplus-desktop-app .react-desktop-host) .react-desktop-sidebar--studio :is(.react-studio-navitem, .react-desktop-more-trigger, .react-desktop-account, .react-desktop-brand button):focus-visible {
+    outline: 2px solid var(--ds-text-primary) !important;
+    outline-offset: -2px;
+    box-shadow: none !important;
+}
 body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-host]:has(:is(input, textarea, select):focus-visible) {
     outline: none !important;
     box-shadow: none !important;
@@ -1213,6 +1250,8 @@ body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-popup] :is([r
     #colibriplus-desktop-app:is([data-desktop-home], :has(.react-desktop-host)) {
         --react-desktop-nav-width: 0px;
         --react-desktop-content-gutter: 16px;
+        --react-desktop-edge-gutter: 0px;
+        width: 100%;
     }
     #colibriplus-desktop-app .react-desktop-route-frame {
         margin-inline-start: 0;
@@ -1264,7 +1303,6 @@ body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-popup] :is([r
     .react-commissions-header { align-items: start; flex-direction: column; gap: 12px; }
     .react-commissions-header-actions { justify-content: start; }
     .react-commission-filter-row { align-items: start; flex-direction: column; }
-    .react-commission-category-tabs { max-width: calc(100vw - 32px); }
     .react-commission-grid { grid-template-columns: minmax(0, 1fr); }
     .react-commission-market-card { min-height: 0; }
     .react-commission-offer { grid-template-columns: minmax(0, 1fr); }
@@ -1918,12 +1956,13 @@ body:has(#colibriplus-desktop-app .react-desktop-host) [data-glass-popup] :is([r
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     padding: 3px;
     border-radius: 999px;
     scrollbar-width: thin;
 }
 
-.react-marketplace-tabs { width: max-content; background-color: var(--ds-bg-2); }
+.react-marketplace-tabs { width: max-content; max-width: none; flex-wrap: nowrap; background-color: var(--ds-bg-2); }
 .react-marketplace-tabs__highlight { background-color: var(--ds-bg-1); }
 .react-marketplace-tabs [role='radio'] { color: var(--ds-text-secondary); }
 .react-marketplace-tabs [role='radio']:is([aria-checked='true'], :hover) { color: var(--ds-text-primary); }
@@ -2455,6 +2494,7 @@ body:has(.react-notifications-page) {
     display: flex;
     min-width: 0;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 18px;
 }
@@ -2462,34 +2502,52 @@ body:has(.react-notifications-page) {
 .react-notifications-tabs {
     min-width: 0;
     max-width: 100%;
+    flex: 1 1 21rem;
+    flex-wrap: wrap;
+    border-radius: 24px !important;
+}
+
+.react-notifications-tabs [data-slot='segmented-control-item'] {
     flex: 1 1 auto;
-    overflow-x: auto;
-    border-radius: 999px !important;
-    scrollbar-width: none;
-}
-
-.react-notifications-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-.react-notifications-tabs > [role='radio'],
-.react-notifications-tabs > [role='tab'] {
-    flex: 1;
     min-width: 44px;
+    max-width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .react-notifications-mark-all {
-    min-height: 40px;
+    min-height: 44px;
     flex: 0 0 auto;
+    margin-inline-start: auto;
     color: var(--ds-text-primary);
     background: var(--ds-bg-1);
-    border: 1px solid var(--ds-border);
+    border: 1px solid var(--ds-border-strong);
     border-radius: 999px !important;
     box-shadow: none;
 }
 
-.react-notifications-mark-all:hover {
+.react-notifications-mark-all:hover:not([aria-disabled='true']) {
     background: var(--ds-bg-2);
+}
+
+.react-notifications-mark-all[aria-disabled='true'] { cursor: wait; }
+
+.react-notifications-mark-status:not(:empty) {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-2);
+    font-size: 13px;
+}
+
+.react-notifications-mark-status.is-error {
+    color: var(--ds-danger);
+    background: var(--ds-danger-subtle);
 }
 
 .react-notifications-content {
@@ -3158,20 +3216,11 @@ body:has(.react-notifications-page) [data-glass-popup] [data-highlighted] {
 
     .react-notifications-toolbar {
         align-items: stretch;
-        flex-wrap: wrap;
     }
 
     .react-notifications-tabs {
         width: 100%;
         flex-basis: 100%;
-    }
-
-    .react-notifications-tabs > * {
-        flex: 0 0 auto;
-    }
-
-    .react-notifications-mark-all {
-        margin-inline-start: auto;
     }
 
     .react-notifications-content {

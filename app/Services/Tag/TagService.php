@@ -26,7 +26,8 @@ class TagService
     public function syncPost(Post $post, bool $enforceLimit = true): Collection
     {
         return DB::transaction(function () use ($post, $enforceLimit) {
-            $current = Post::lockForUpdate()->findOrFail($post->id);
+            // Maintaining tags is not a user viewing a publication.
+            $current = Post::withoutEvents(fn () => Post::lockForUpdate()->findOrFail($post->id));
             $names = $this->isCountedPost($current) ? $this->parser->extract((string) $current->content, $enforceLimit) : [];
             $tags = collect($names)->map(fn (string $name) => $this->findOrCreate($name))->unique('id');
             $oldIds = $current->tags()->pluck('tags.id')->all();
@@ -48,7 +49,7 @@ class TagService
     public function detachPost(Post $post): void
     {
         DB::transaction(function () use ($post) {
-            $current = Post::lockForUpdate()->find($post->id);
+            $current = Post::withoutEvents(fn () => Post::lockForUpdate()->find($post->id));
             if (! $current) {
                 return;
             }

@@ -30,10 +30,11 @@ class PublishScheduledPosts extends Command
                 ->where('status', PostStatus::SCHEDULED)
                 ->whereNotNull('scheduled_at')
                 ->where('scheduled_at', '<=', now())
+                ->toBase()->select('id')
                 ->orderBy('id')
                 ->chunkById(100, function ($posts) use ($publisher, &$published) {
                     foreach ($posts as $post) {
-                        if ($publisher->publish($post)) {
+                        if ($publisher->publish((int) $post->id, dueOnly: true)) {
                             $published++;
                         }
                     }

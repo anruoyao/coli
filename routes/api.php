@@ -13,6 +13,7 @@
 |--------------------------------------------------------------------------
 */
 
+use App\Http\Middleware\SuppressResourceViews;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -107,7 +108,7 @@ Route::prefix('settings')->middleware(['auth:sanctum', 'throttle:api.settings', 
 
 Route::prefix('auth')->middleware(['auth:sanctum', 'throttle:api.auth', 'abuse.guard'])->group(base_path('routes/api/user/auth.php'));
 
-Route::prefix('post/editor')->middleware(['auth:sanctum', 'throttle:api.post-editor', 'abuse.guard'])->group(base_path('routes/api/user/post_editor.php'));
+Route::prefix('post/editor')->middleware(['auth:sanctum', SuppressResourceViews::class, 'throttle:api.post-editor', 'abuse.guard'])->group(base_path('routes/api/user/post_editor.php'));
 
 Route::prefix('story/editor')->middleware(['auth:sanctum', 'throttle:api.story-editor', 'abuse.guard'])->group(base_path('routes/api/user/story_editor.php'));
 
@@ -155,7 +156,8 @@ Route::prefix('pins')->middleware(['auth:sanctum', 'throttle:api.pins', 'abuse.g
 
 Route::prefix('ai')->middleware(['auth:sanctum', 'throttle:api.ai', 'abuse.guard'])->group(base_path('routes/api/ai/user.php'));
 
-Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api.timeline', 'abuse.guard'])->group(base_path('routes/api/user/content_tools.php'));
+Route::prefix('v1')->middleware(['auth:sanctum', SuppressResourceViews::class, 'throttle:api.timeline', 'abuse.guard'])->group(base_path('routes/api/user/content_tools.php'));
+Route::prefix('v1')->middleware(['auth:sanctum', SuppressResourceViews::class, 'throttle:api.timeline', 'abuse.guard'])->group(base_path('routes/api/user/creator_studio.php'));
 
 Route::prefix('v1')->middleware(['throttle:api.collections', 'abuse.guard'])->group(base_path('routes/api/user/collections.php'));
 

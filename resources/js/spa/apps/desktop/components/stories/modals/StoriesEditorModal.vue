@@ -1,10 +1,11 @@
 <template>
 	<DsModal
 		class="desktop-story-composer-modal"
-		:model-value="true"
+		:model-value="storiesEditorStore.isOpen"
 		:title="$t('story.create_title')"
 		:close-label="$t('labels.close')"
 		muted-close
+		composer-motion
 		:disabled="isBusy"
 		@close="closeEditor"
 	>

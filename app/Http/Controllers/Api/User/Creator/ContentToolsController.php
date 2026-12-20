@@ -148,9 +148,16 @@ class ContentToolsController extends Controller
     public function cancelScheduled(Request $request, Post $post)
     {
         abort_unless($post->user_id === $request->user()->id, 403);
-        abort_unless($post->status === PostStatus::SCHEDULED, 422);
 
-        $post->update(['status' => PostStatus::DRAFT, 'scheduled_at' => null, 'published_at' => null]);
+        $post = DB::transaction(function () use ($request, $post) {
+            $current = Post::query()->lockForUpdate()->findOrFail($post->id);
+            abort_unless($current->user_id === $request->user()->id, 403);
+            abort_unless($current->status === PostStatus::SCHEDULED, 422);
+
+            $current->update(['status' => PostStatus::DRAFT, 'scheduled_at' => null, 'published_at' => null]);
+
+            return $current;
+        }, 3);
 
         return $this->responseSuccess(['data' => TimelineResource::make($post->load(['media', 'user']))]);
     }

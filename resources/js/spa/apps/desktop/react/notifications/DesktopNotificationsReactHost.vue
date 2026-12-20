@@ -19,13 +19,12 @@ const { t, locale } = useI18n({ useScope: 'global' });
 const fetchNotifications = type => store.fetchNotifications(type);
 const fetchUnreadCount = () => store.fetchUnreadCount();
 const markRead = ids => store.markRead(ids);
+const markAllRead = () => store.markAllRead();
 const deleteNotification = id => store.deleteNotification(id);
 const navigate = destination => router.push(destination);
 
-watchEffect(() => {
-    if (!root.value || !host.value) return;
-
-    const notifications = store.notifications.map(group => ({
+function copyGroups(groups) {
+    return groups.map(group => ({
         ...group,
         actor: group.actor ? { ...group.actor } : group.actor,
         entity: group.entity ? { ...group.entity } : group.entity,
@@ -39,14 +38,23 @@ watchEffect(() => {
             date: item.date ? { ...item.date } : item.date,
         })),
     }));
+}
+
+watchEffect(() => {
+    if (!root.value || !host.value) return;
 
     root.value.render(createElement(NotificationsPage, {
-        notifications,
+        notifications: {
+            all: copyGroups(store.notificationsBySource.all),
+            mentions: copyGroups(store.notificationsBySource.mentions),
+        },
         unreadCount: { ...store.unreadCount },
         locale: locale.value,
         fetchNotifications,
         fetchUnreadCount,
         markRead,
+        markAllRead,
+        markingAllRead: store.markingAllRead,
         deleteNotification,
         navigate,
         labels: {
@@ -57,6 +65,9 @@ watchEffect(() => {
             system: t('notifs.system'),
             unreadCount: locale.value.startsWith('zh') ? '{count} 条未读' : '{count} unread',
             markAllRead: t('notifs.mark_all_read'),
+            markingAllRead: t('notifs.marking_all_read'),
+            markAllReadSuccess: t('notifs.mark_all_read_success'),
+            markAllReadFailed: t('notifs.mark_all_read_failed'),
             markRead: t('notifs.mark_read'),
             delete: t('notifs.delete'),
             showActions: t('notifs.show_actions'),

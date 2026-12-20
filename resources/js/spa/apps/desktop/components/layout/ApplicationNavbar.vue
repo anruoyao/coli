@@ -205,7 +205,7 @@
                             inboxStore.fetchUnreadCount();
                         }
                         else {
-                            notificationsStore.setUnreadNotificationsCount(event.data);
+                            void notificationsStore.fetchUnreadCount(true);
                             colibriEventBus.emit('notifications:received');
                         }
 

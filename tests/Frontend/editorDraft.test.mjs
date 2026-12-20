@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reactive } from 'vue';
-import { useEditorDraft } from '../../resources/js/spa/kernel/vue/composables/editor-draft/index.js';
+import { applyInitialPostDraft, useEditorDraft } from '../../resources/js/spa/kernel/vue/composables/editor-draft/index.js';
 
 function editor() {
     return reactive({
@@ -98,14 +98,24 @@ test('early composer edits survive draft hydration and untouched legacy ratings 
     const attachments = new Promise(resolve => { resolveAttachments = resolve; });
     const restoring = draft.restoreDraft({ after: attachments });
     current.draftPost.content = 'Typed before the request finished';
-    draft.applyRestoredDraft(canRestore => {
-        if (canRestore('content')) current.draftPost.content = 'Server attachment draft text';
-    });
+    current.marks.isAiGenerated = true;
+    draft.applyRestoredDraft(canRestore => applyInitialPostDraft(current, {
+        id: 31,
+        type: 'image',
+        relations: { media: [{ id: 91 }] },
+        content: 'Server attachment draft text',
+        ai_generated: false,
+        scheduled_at: '2027-01-01T08:30',
+    }, canRestore));
+    assert.equal(current.draftPost.id, 31);
+    assert.equal(current.draftPost.scheduled_at, '2027-01-01T08:30');
+    assert.deepEqual(current.draftPost.relations.media, [{ id: 91 }]);
     resolveAttachments();
     await restoring;
 
     assert.equal(current.draftPost.content, 'Typed before the request finished');
     assert.equal(current.marks.contentRating, 'nsfw');
+    assert.equal(current.marks.isAiGenerated, true);
     assert.equal(current.draftPost.license, 'cc_by');
     await draft.saveBeforeClose();
     assert.equal(JSON.parse(localStorage.getItem('mariawk:post-draft:1')).payload.content, current.draftPost.content);

@@ -18,8 +18,8 @@
 .events-page h2 { font-size: var(--ds-font-h4); }
 .events-page h3 { font-size: var(--ds-font-body); }
 .events-page :is(.ds-button, .ds-control, .ds-tab, button) { min-block-size: 44px; min-inline-size: 44px; }
-.events-filters { display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow-x: auto; margin-bottom: 16px; }
-.events-filters > * { flex: none; white-space: nowrap; }
+.events-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.events-filters > * { flex: none; max-width: 100%; white-space: nowrap; }
 .events-filters [aria-haspopup='listbox'] { background: var(--ds-surface); color: var(--ds-text-primary); border-color: var(--ds-border); }
 .events-month { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .events-reel { display: grid; justify-items: center; margin-block: 12px; overflow-x: auto; }

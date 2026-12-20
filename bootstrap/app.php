@@ -54,6 +54,12 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
                 \App\Http\Middleware\TagApiContext::class,
             );
 
+            // Editorial lookups must not register views, including implicit Post binding.
+            $middleware->prependToPriorityList(
+                \Illuminate\Routing\Middleware\SubstituteBindings::class,
+                \App\Http\Middleware\SuppressResourceViews::class,
+            );
+
             $middleware->alias([
                 'user.status' => App\Http\Middleware\UserStatusMiddleware::class,
                 'maintenance' => App\Http\Middleware\CheckMaintenance::class,

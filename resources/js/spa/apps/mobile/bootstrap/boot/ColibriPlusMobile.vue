@@ -13,7 +13,9 @@
 
 		<FlatLayout v-if="isFlatLayout"></FlatLayout>
 
-		<PostEditorLayout v-if="isPostEditorLayout"></PostEditorLayout>
+		<Transition name="mobile-composer-page" appear @before-leave="makeEditorInactive">
+			<PostEditorLayout v-if="isPostEditorLayout" />
+		</Transition>
 
 		<MessengerLayout v-if="isMessengerLayout"></MessengerLayout>
 	</template>
@@ -135,6 +137,7 @@
 				socialEntry,
 				appLoading: appLoading,
 				appStore: appStore,
+				makeEditorInactive: element => { element.inert = true; },
 				isMainLayout: computed(() => {
 					return layoutType.value == Layouts.MAIN;
 				}),

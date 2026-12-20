@@ -8,6 +8,9 @@ import {
   GlassMenuSeparator,
   GlassMenuTrigger,
 } from '@glass/glass-menu'
+import { StudioNavigation, studioSectionForPath } from '@/kernel/creator-studio/navigation'
+import { studioText } from '@/kernel/creator-studio/copy'
+import { Icon as StudioIcon } from '@/kernel/creator-studio/icons'
 
 type IconName =
   | 'home'
@@ -30,6 +33,7 @@ type IconName =
   | 'signal'
   | 'chevron'
   | 'external'
+  | 'studio'
 
 type ShellProps = {
   routeName: string
@@ -95,6 +99,7 @@ function Icon({ name, className = '' }: { name: IconName; className?: string }) 
     signal: <><path d="M3 17a13 13 0 0 1 18 0M6.5 13.5a8 8 0 0 1 11 0M10 10a3 3 0 0 1 4 0M12 20h.01" /></>,
     chevron: <path d="m9 18 6-6-6-6" />,
     external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6" /></>,
+    studio: <><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M7 16v-3m5 3V8m5 8v-5" /></>,
   }
 
   return (
@@ -153,11 +158,13 @@ function MoreMenu({
   side = 'right',
   align = 'end',
   mobile = false,
+  studio = false,
 }: {
   props: ShellProps
   side?: 'top' | 'right'
   align?: 'start' | 'end'
   mobile?: boolean
+  studio?: boolean
 }) {
   const { labels, isGuest, features } = props
   const admin = Boolean(props.user?.meta?.is_admin || props.user?.meta?.is_root)
@@ -169,7 +176,7 @@ function MoreMenu({
         <GlassButtonGroup
           aria-label={labels.more}
           size="md"
-          className={mobile ? 'react-desktop-mobile-more' : 'react-desktop-more-group'}
+          className={mobile ? 'react-desktop-mobile-more' : `react-desktop-more-group${studio ? ' rounded-[7px] bg-[var(--ds-bg-1)]' : ''}`}
         >
           <GlassMenuTrigger asChild>
             <GlassButtonGroupItem
@@ -190,6 +197,21 @@ function MoreMenu({
             </GlassMenuItem>
           ) : (
             <>
+              {mobile && <>
+                <GlassMenuItem onSelect={props.openNotifications}>
+                  <Icon name="notifications" />{labels.notifications}<Count value={props.unreadNotifications} />
+                </GlassMenuItem>
+                <GlassMenuItem onSelect={() => props.navigate({ name: 'messenger_index' })}>
+                  <Icon name="messages" />{labels.messages}<Count value={props.unreadMessages} />
+                </GlassMenuItem>
+                {props.user?.username && <GlassMenuItem onSelect={() => props.navigate({ name: 'profile_index', params: { id: props.user!.username } })}>
+                  <Icon name="user" />{labels.myProfile}
+                </GlassMenuItem>}
+                <GlassMenuItem onSelect={() => props.navigate({ name: 'creator_index' })}>
+                  <Icon name="studio" />{labels.creatorStudio}
+                </GlassMenuItem>
+                <GlassMenuSeparator />
+              </>}
               {admin && props.user?.meta?.admin?.url && (
                 <GlassMenuItem onSelect={() => window.open(props.user?.meta?.admin?.url, '_blank', 'noopener,noreferrer')}>
                   <Icon name="admin" />
@@ -243,6 +265,8 @@ export default function DesktopShell(props: ShellProps) {
   const { labels, features } = props
   const guest = props.isGuest
   const mobileNavigation = useMediaQuery('(max-width: 639px)')
+  const studioSection = guest ? undefined : studioSectionForPath(props.routePath)
+  const studioT = studioText(props.locale)
 
   const visitProfile = () => {
     if (props.user?.username) {
@@ -254,7 +278,7 @@ export default function DesktopShell(props: ShellProps) {
 
   return (
     <>
-      <aside className="ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50 react-desktop-sidebar" aria-label={labels.home}>
+      <aside className={`ios-desktop-sidebar fixed left-0 top-0 bottom-0 sticky-bar-bottom-offset z-50 react-desktop-sidebar${studioSection ? ' react-desktop-sidebar--studio' : ''}`} aria-label={studioSection ? studioT('studio') : labels.home}>
         <div className="flex w-page-offset h-full">
           <div className="flex-1 h-full shrink-0">
             <div className="ios-desktop-sidebar__inner react-desktop-sidebar__inner">
@@ -266,7 +290,16 @@ export default function DesktopShell(props: ShellProps) {
               </div>
 
               <div className="ios-desktop-sidebar__nav react-desktop-sidebar__nav">
-                <nav className="react-desktop-navigation" aria-label={props.appName}>
+                {studioSection ? <>
+                  <div className="react-studio-title">{studioT('studio')}</div>
+                  <StudioNavigation sidebar section={studioSection} locale={props.locale} businessEnabled={features.businessAccounts} navigate={props.navigate} />
+                  <div className="react-studio-utilities">
+                    <a className="react-studio-navitem react-studio-back" href="/" aria-label={studioT('home')} title={studioT('home')} onClick={event => { if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return; event.preventDefault(); props.navigate('/') }}><StudioIcon name="back" size={20} /><span>{studioT('home')}</span></a>
+                    <button type="button" className="react-studio-navitem" aria-label={labels.notifications} title={labels.notifications} onClick={props.openNotifications}><StudioIcon name="bell" size={20} /><span>{labels.notifications}</span><Count value={props.unreadNotifications} /></button>
+                    <button type="button" className="react-studio-navitem" aria-label={labels.messages} title={labels.messages} onClick={() => navigateTo(props, 'messenger_index', '/messenger')}><StudioIcon name="comments" size={20} /><span>{labels.messages}</span><Count value={props.unreadMessages} /></button>
+                    {!mobileNavigation && <MoreMenu props={props} studio />}
+                  </div>
+                </> : <nav className="react-desktop-navigation" aria-label={props.appName}>
                   <NavItem label={labels.home} icon="home" active={props.routeName === 'home_index'} onClick={() => props.navigate({ name: 'home_index' })} />
                   <NavItem label={labels.search} icon="search" active={props.routeName === 'search_index'} onClick={() => props.navigate({ name: 'search_index' })} />
                   <NavItem label={labels.explore} icon="explore" active={props.routeName.startsWith('explore_')} onClick={() => navigateTo(props, 'explore_posts', '/explore/posts')} />
@@ -279,6 +312,7 @@ export default function DesktopShell(props: ShellProps) {
                   {features.jobs && (
                     <NavItem label={labels.jobs} icon="jobs" active={routeActive(props, '/jobs', ['jobs_index', 'jobs_show', 'saved_jobs'])} onClick={() => navigateTo(props, 'jobs_index', '/jobs')} />
                   )}
+                  {!guest && <NavItem label={labels.creatorStudio} icon="studio" active={props.routeName.startsWith('creator_')} onClick={() => props.navigate({ name: 'creator_index' })} />}
 
                   <span className="react-desktop-divider" aria-hidden="true" />
 
@@ -297,7 +331,7 @@ export default function DesktopShell(props: ShellProps) {
                       <span className="react-desktop-publish__label">{labels.newPost}</span>
                     </GlassButton>
                   )}
-                </nav>
+                </nav>}
               </div>
 
               <div className="ios-desktop-sidebar__bottom mt-auto mb-4 react-desktop-sidebar__bottom">

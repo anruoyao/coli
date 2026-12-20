@@ -97,14 +97,14 @@ function Composer({ props }: { props: HomePageProps }) {
   const { labels, user } = props
   return <section className="react-home-composer" aria-label={labels.newPost}>
     <Avatar src={user?.avatarUrl} name={user?.name} />
-    <button type="button" className="react-home-composer__prompt" onClick={() => props.openEditor()}>
+    <button type="button" className="react-home-composer__prompt" aria-haspopup="dialog" onClick={() => props.openEditor()}>
       {labels.composerPlaceholder}
     </button>
     <div className="react-home-composer__tools">
-      <button type="button" aria-label={labels.uploadImages} title={labels.uploadImages} onClick={() => props.openEditor('image')}>
+      <button type="button" aria-haspopup="dialog" aria-label={labels.uploadImages} title={labels.uploadImages} onClick={() => props.openEditor('image')}>
         <Icon name="image" />
       </button>
-      <button type="button" aria-label={labels.addToCollection} title={labels.addToCollection} onClick={() => props.openEditor('collection')}>
+      <button type="button" aria-haspopup="dialog" aria-label={labels.addToCollection} title={labels.addToCollection} onClick={() => props.openEditor('collection')}>
         <Icon name="folder" />
       </button>
     </div>
@@ -114,7 +114,7 @@ function Composer({ props }: { props: HomePageProps }) {
 function Stories({ props }: { props: HomePageProps }) {
   const { labels, stories, storiesLoading, user } = props
   return <section className="react-home-stories" aria-label={labels.stories}>
-    <button type="button" className="react-home-story" onClick={props.createStory}>
+    <button type="button" className="react-home-story" aria-haspopup="dialog" onClick={props.createStory}>
       <span className="react-home-story__avatar is-create">
         <Avatar src={user?.avatarUrl} name={user?.name} size="large" />
         <span className="react-home-story__plus">+</span>
@@ -177,6 +177,7 @@ export default function HomePage(props: HomePageProps) {
 
   const renderPost = (post: HomePost) => (
     <PostCard
+      key={post.hash_id}
       post={post}
       isGuest={isGuest}
       locale={props.locale}
@@ -218,8 +219,11 @@ export default function HomePage(props: HomePageProps) {
     >
       {current.loading ? <HomeFeedSkeleton label={labels.loading} /> : (
         <div className="react-home-feed">
-          {showPinned && props.globalPinnedPosts.map(post => (
-            <div className="react-home-pinned-post" key={`pin_${post.hash_id}`}>
+          {showPinned && props.globalPinnedPosts.map((post, index) => (
+            <div
+              className={`react-home-pinned-post react-home-feed__post${!activePosts.length && index === props.globalPinnedPosts.length - 1 ? ' react-home-feed__post--last' : ''}`}
+              key={`pin_${post.hash_id}`}
+            >
               <span className="react-home-pinned"><Icon name="pin" />{labels.pinned}</span>
               {renderPost(post)}
             </div>
@@ -232,7 +236,14 @@ export default function HomePage(props: HomePageProps) {
             </button>
           )}
 
-          {activePosts.map(post => <div key={post.hash_id}>{renderPost(post)}</div>)}
+          {activePosts.map((post, index) => (
+            <div
+              className={`react-home-feed__post${index === activePosts.length - 1 ? ' react-home-feed__post--last' : ''}`}
+              key={post.hash_id}
+            >
+              {renderPost(post)}
+            </div>
+          ))}
 
           {feedError && (
             <div className="react-home-feedback">

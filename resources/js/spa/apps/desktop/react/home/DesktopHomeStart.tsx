@@ -1,5 +1,4 @@
 import { DesktopContextRailPlaceholder } from '../DesktopContextRail'
-import { DesktopGlobalBarPlaceholder } from '../DesktopGlobalBar'
 import { HomeStartup } from './HomeLoading'
 
 type Props = {
@@ -35,7 +34,6 @@ export default function DesktopHomeStart({ signedIn, title, loadingLabel, logo, 
       </div>
       <div className="react-desktop-route-frame">
         <div className="ios-desktop-app">
-          <DesktopGlobalBarPlaceholder signedIn={signedIn} />
           <div className="ios-desktop-app__body">
             <div className="ios-desktop-page">
               <HomeStartup isGuest={!signedIn} title={title} loadingLabel={loadingLabel} />

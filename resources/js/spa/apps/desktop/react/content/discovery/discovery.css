@@ -4,12 +4,13 @@
   min-width: 0;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 14px clamp(16px, 3.2vw, 40px) 0;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--ds-border, rgba(120, 120, 130, .18));
 }
-.react-discovery-navigation > :first-child { min-width: 0; overflow-x: auto; }
+.react-discovery-navigation > [data-glass-host] { flex: none; max-width: 100%; }
 .react-discovery-events-link {
   display: inline-flex;
   min-height: 40px;
@@ -42,7 +43,7 @@
 .react-discovery-heading { display: flex; flex-direction: column; gap: 5px; margin: 0 0 20px; }
 .react-discovery-heading h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.08; letter-spacing: -.04em; font-weight: 720; }
 .react-discovery-eyebrow { color: var(--rd-muted); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.react-discovery-toolbar { display: grid; gap: 14px; margin-bottom: 20px; }
+.react-discovery-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 20px; }
 .react-discovery-search {
   display: flex; min-width: 0; min-height: 48px; align-items: center; gap: 11px;
   padding: 0 15px; color: var(--rd-muted); background: var(--rd-panel);
@@ -53,9 +54,8 @@
 .react-discovery-search input::placeholder { color: var(--rd-muted); }
 .react-discovery-search > button { width: 32px; height: 32px; color: var(--rd-muted); background: transparent; border: 0; border-radius: 50%; font-size: 22px; cursor: pointer; }
 .react-discovery-search > button:hover { color: var(--rd-text); background: var(--rd-soft); }
-.react-discovery-type-tabs { min-width: 0; overflow-x: auto; }
-.react-discovery-type-tabs [role="tablist"] { width: max-content; max-width: 100%; }
-.react-discovery-subtoolbar { display: flex; min-width: 0; align-items: center; gap: 10px; margin: 6px 0 18px; }
+.react-discovery-type-tabs { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.react-discovery-subtoolbar { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 10px; margin: 6px 0 18px; }
 .react-discovery-subtoolbar > :first-child { margin-right: auto; }
 .react-discovery-count { display: grid; gap: 2px; color: var(--rd-muted); font-size: 12px; }
 .react-discovery-count strong { color: var(--rd-text); font-size: 14px; }

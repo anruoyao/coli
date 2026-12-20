@@ -7,7 +7,7 @@ defineEmits(['close']);
 
 <template>
     <header class="composer-toolbar">
-        <h1>{{ title }}</h1>
+        <h1 tabindex="-1">{{ title }}</h1>
         <DsIconButton icon="x" :label="$t('pages.close')" :disabled="disabled" @click="$emit('close')" />
     </header>
 </template>

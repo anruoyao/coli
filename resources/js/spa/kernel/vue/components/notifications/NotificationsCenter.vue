@@ -12,6 +12,7 @@ const emit = defineEmits(['close']);
 const { t } = useI18n();
 const headingId = useId();
 const tab = ref('all');
+const source = computed(() => tab.value === 'mentions' ? 'mentions' : 'all');
 const tabOptions = computed(() => [
     { value: 'all', label: t('labels.all') },
     { value: 'mentions', label: t('notifs.mentions') },
@@ -22,6 +23,7 @@ const loading = ref(true);
 const failed = ref(false);
 const actionFailed = ref(false);
 const working = ref(false);
+const markAllResult = ref(null);
 const list = ref(null);
 const dates = ['today', 'yesterday', 'this_week', 'this_month'];
 let request = 0;
@@ -29,7 +31,7 @@ let loadedSource = null;
 let refreshRequested = false;
 
 const sections = computed(() => {
-    const groups = props.store.notifications.filter((group) => {
+    const groups = props.store.notificationsBySource[source.value].filter((group) => {
         if (tab.value === 'following') return group.type.startsWith('user.follow') || group.type === 'collection.followed';
         if (tab.value === 'system') return group.type.startsWith('important.') || group.type === 'marketing.platform' || group.actor?.type === 'system';
         return true;
@@ -44,13 +46,13 @@ const sections = computed(() => {
 
 async function load() {
     const current = ++request;
-    const source = tab.value === 'mentions' ? 'mentions' : 'all';
+    const selected = source.value;
     loading.value = true;
     failed.value = false;
-    const ok = await props.store.fetchNotifications(source);
+    const ok = await props.store.fetchNotifications(selected);
     if (current !== request) return;
     failed.value = !ok;
-    loadedSource = ok ? source : null;
+    loadedSource = ok ? selected : null;
     loading.value = false;
 }
 
@@ -58,8 +60,7 @@ function select(value) {
     if (!value || tab.value === value) return;
     tab.value = value;
     list.value?.scrollTo({ top: 0 });
-    const source = value === 'mentions' ? 'mentions' : 'all';
-    if (loadedSource !== source || loading.value) refresh();
+    if (loadedSource !== source.value || loading.value) refresh();
 }
 
 function refresh() {
@@ -67,12 +68,17 @@ function refresh() {
     else load();
 }
 
-async function act(callback) {
-    if (working.value) return;
+async function act(callback, markAll = false) {
+    if (working.value || props.store.markingAllRead) return;
     working.value = true;
     actionFailed.value = false;
+    markAllResult.value = null;
     try {
-        actionFailed.value = !await callback();
+        const ok = await callback();
+        if (markAll) {
+            markAllResult.value = ok ? 'success' : 'error';
+            if (!ok) void props.store.fetchNotifications(source.value);
+        } else actionFailed.value = !ok;
     } finally {
         working.value = false;
         if (refreshRequested) {
@@ -103,14 +109,17 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
                     <SvgIcon :name="standalone ? 'arrow-left' : 'x'" classes="size-5" aria-hidden="true" />
                 </button>
             </div>
-            <div v-if="store.unreadCount.raw || !standalone" class="notification-toolbar">
-                <button v-if="store.unreadCount.raw" type="button" :disabled="working || loading" @click="act(() => store.markRead())">
+            <div class="notification-toolbar">
+                <button type="button" class="notification-mark-all" :aria-disabled="working || store.markingAllRead"
+                    @click="act(() => store.markAllRead(), true)">
                     {{ t('notifs.mark_all_read') }}
                 </button>
                 <RouterLink v-if="!standalone" :to="{ name: 'notifications_index' }" @click="emit('close')">{{ t('notifs.open_center') }}</RouterLink>
             </div>
             <SolidTabs class="ios-tabs notification-tabs" :label="t('notifs.notifications_title')" :model-value="tab" :options="tabOptions"
                 @update:model-value="select" />
+            <p class="notification-mark-status" role="status">{{ store.markingAllRead ? t('notifs.marking_all_read') : markAllResult === 'success' ? t('notifs.mark_all_read_success') : '' }}</p>
+            <p v-if="markAllResult === 'error'" class="notification-mark-status is-error" role="alert">{{ t('notifs.mark_all_read_failed') }}</p>
         </header>
         <div ref="list" class="notification-list" :aria-busy="loading">
             <p v-if="actionFailed" class="notification-action-error" role="alert">{{ t('pages.error') }}</p>
@@ -129,7 +138,7 @@ onUnmounted(() => colibriEventBus.off('notifications:received', refresh));
             </div>
             <section v-for="[date, groups] in loading || failed ? [] : sections" :key="date" class="notification-date-section">
                 <h2>{{ t(`notifs.date_sections.${date}`) }}</h2>
-                <NotificationGroup v-for="group in groups" :key="group.id" :group="group" :mobile="mobile" :pending="working"
+                <NotificationGroup v-for="group in groups" :key="group.id" :group="group" :mobile="mobile" :pending="working || store.markingAllRead"
                     @read="ids => act(() => store.markRead(ids))" @delete="id => act(() => store.deleteNotification(id))">
                     <template #default="{ item }"><slot :item="item" /></template>
                 </NotificationGroup>

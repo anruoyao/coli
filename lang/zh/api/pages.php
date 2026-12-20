@@ -64,7 +64,7 @@ return [
     'view_avatar' => '查看头像',
     'view_media' => '打开图片',
     'like' => '喜欢这件作品',
-    'creator_studio' => '创作者工作室',
+    'creator_studio' => '作者中心',
     'create_title' => '分享你的创作。',
     'story_section' => '作品故事',
     'post_story' => '分享作品背后的故事，加上 #标签',

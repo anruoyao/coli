@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { GlassTabs } from '@glass/glass-tabs'
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import {
   GlassDropdownMenu,
   GlassDropdownMenuContent,
@@ -43,13 +43,17 @@ type NotificationGroup = NotificationItem & {
   items: NotificationItem[]
 }
 
+type Source = 'all' | 'mentions'
+
 type Props = {
-  notifications: NotificationGroup[]
+  notifications: Record<Source, NotificationGroup[]>
   unreadCount: { formatted: string | number; raw: number }
   locale: string
-  fetchNotifications: (type: 'all' | 'mentions') => Promise<boolean>
+  fetchNotifications: (type: Source) => Promise<boolean>
   fetchUnreadCount: () => Promise<void>
-  markRead: (ids?: string[]) => Promise<boolean>
+  markRead: (ids: string[]) => Promise<boolean>
+  markAllRead: () => Promise<boolean>
+  markingAllRead: boolean
   deleteNotification: (id: string) => Promise<boolean>
   navigate: (destination: { name: string; params?: Record<string, string> } | string) => void
   labels: Record<string, string>
@@ -256,32 +260,37 @@ function NotificationRow({
 
 export default function NotificationsPage(props: Props) {
   const [tab, setTab] = useState<Tab>('all')
-  const tabRef = useRef<Tab>(tab)
-  tabRef.current = tab
+  const source = tab === 'mentions' ? 'mentions' : 'all'
+  const sourceRef = useRef<Source>(source)
+  const listRequest = useRef(0)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [actionFailed, setActionFailed] = useState(false)
   const [working, setWorking] = useState(false)
+  const actionInFlight = useRef(false)
+  const [markAllResult, setMarkAllResult] = useState<'success' | 'error' | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(false)
 
-  const load = useCallback(async (source: 'all' | 'mentions') => {
+  const load = useCallback(async (source: Source) => {
+    const request = ++listRequest.current
     setLoading(true)
     setFailed(false)
     const ok = await props.fetchNotifications(source)
+    if (request !== listRequest.current) return
     setFailed(!ok)
     setLoading(false)
   }, [props.fetchNotifications])
 
   useEffect(() => {
     void props.fetchUnreadCount()
-    void load('all')
-    const refresh = () => {
-      void load(tabRef.current === 'mentions' ? 'mentions' : 'all')
-      void props.fetchUnreadCount()
-    }
+    void load(sourceRef.current)
+    const refresh = () => { void load(sourceRef.current) }
     colibriEventBus.on('notifications:received', refresh)
-    return () => colibriEventBus.off('notifications:received', refresh)
-  }, [])
+    return () => {
+      listRequest.current++
+      colibriEventBus.off('notifications:received', refresh)
+    }
+  }, [load, props.fetchUnreadCount])
 
   useEffect(() => {
     try {
@@ -291,11 +300,12 @@ export default function NotificationsPage(props: Props) {
     }
   }, [])
 
-  const groups = useMemo(() => props.notifications.filter(group => {
+  const sourceGroups = props.notifications[source]
+  const groups = useMemo(() => sourceGroups.filter(group => {
     if (tab === 'following') return group.type.startsWith('user.follow') || group.type === 'collection.followed'
     if (tab === 'system') return group.type.startsWith('important.') || group.type === 'marketing.platform' || group.actor?.type === 'system'
     return true
-  }), [props.notifications, tab])
+  }), [sourceGroups, tab])
 
   const sections = useMemo(() => {
     const buckets = new Map<DateKey, NotificationGroup[]>(dateKeys.map(key => [key, []]))
@@ -304,22 +314,28 @@ export default function NotificationsPage(props: Props) {
   }, [groups])
 
   const runAction = useCallback(async (action: () => Promise<boolean>) => {
-    if (working) return
+    if (actionInFlight.current || props.markingAllRead) return
+    actionInFlight.current = true
     setWorking(true)
     setActionFailed(false)
+    setMarkAllResult(null)
     try {
       setActionFailed(!await action())
     } finally {
+      actionInFlight.current = false
       setWorking(false)
     }
-  }, [working])
+  }, [props.markingAllRead])
 
   const handleTabChange = (value: string) => {
     const next = value as Tab
     if (!tabs.includes(next) || next === tab) return
     setTab(next)
-    const source = next === 'mentions' ? 'mentions' : 'all'
-    void load(source)
+    const nextSource = next === 'mentions' ? 'mentions' : 'all'
+    if (nextSource !== sourceRef.current) {
+      sourceRef.current = nextSource
+      void load(nextSource)
+    }
   }
 
   const onNavigate = async (item: NotificationItem, destination = routeFor(item)) => {
@@ -328,7 +344,21 @@ export default function NotificationsPage(props: Props) {
     props.navigate(destination)
   }
 
-  const onMarkAll = () => runAction(() => props.markRead())
+  const onMarkAll = async () => {
+    if (actionInFlight.current || props.markingAllRead) return
+    actionInFlight.current = true
+    setWorking(true)
+    setActionFailed(false)
+    setMarkAllResult(null)
+    try {
+      const ok = await props.markAllRead()
+      setMarkAllResult(ok ? 'success' : 'error')
+      if (!ok) void props.fetchNotifications(sourceRef.current)
+    } finally {
+      actionInFlight.current = false
+      setWorking(false)
+    }
+  }
   const onDelete = (id: string) => runAction(() => props.deleteNotification(id))
   const onMarkRead = (ids: string[]) => { void runAction(() => props.markRead(ids)) }
 
@@ -385,20 +415,23 @@ export default function NotificationsPage(props: Props) {
               className="react-notifications-tabs"
               options={tabs.map(value => ({ value, label: props.labels[value] }))}
             />
-            {props.unreadCount.raw > 0 && (
-              <GlassButton
-                material="tinted"
-                size="sm"
-                className="react-notifications-mark-all"
-                disabled={working || loading}
-                onClick={() => { void onMarkAll() }}
-                icon={<Icon name="check" />}
-                iconPosition="start"
-              >
-                {props.labels.markAllRead}
-              </GlassButton>
-            )}
+            <GlassButton
+              material="tinted"
+              size="sm"
+              className="react-notifications-mark-all"
+              aria-disabled={working || props.markingAllRead}
+              onClick={() => { void onMarkAll() }}
+              icon={<Icon name="check" />}
+              iconPosition="start"
+              pull={false}
+            >
+              {props.labels.markAllRead}
+            </GlassButton>
           </div>
+          <p className="react-notifications-mark-status" role="status">
+            {props.markingAllRead ? props.labels.markingAllRead : markAllResult === 'success' ? props.labels.markAllReadSuccess : null}
+          </p>
+          {markAllResult === 'error' && <p className="react-notifications-mark-status is-error" role="alert">{props.labels.markAllReadFailed}</p>}
         </header>
 
         <section className="react-notifications-content" aria-label={props.labels.title} aria-busy={loading}>
@@ -408,7 +441,7 @@ export default function NotificationsPage(props: Props) {
           ) : failed ? (
             <div className="react-notifications-empty">
               <p role="alert">{props.labels.error}</p>
-              <GlassButton material="tinted" size="md" onClick={() => { void load(tab === 'mentions' ? 'mentions' : 'all') }}>
+              <GlassButton material="tinted" size="md" onClick={() => { void load(source) }}>
                 {props.labels.retry}
               </GlassButton>
             </div>
@@ -426,7 +459,7 @@ export default function NotificationsPage(props: Props) {
                     key={group.id}
                     group={group}
                     props={props}
-                    working={working}
+                    working={working || props.markingAllRead}
                     labels={props.labels}
                     onNavigate={onNavigate}
                     onMarkRead={onMarkRead}

@@ -1,18 +1,33 @@
 .desktop-composer-modal {
-    --composer-paper: #fff;
-    --composer-silver: #f3f6f6;
-    --composer-rule: #dbe4e6;
-    --composer-text: #192c34;
-    --composer-muted: #50636c;
-    --composer-accent: #145a70;
-    --composer-accent-strong: #124f62;
-    --composer-accent-soft: #e3f0f3;
+    --composer-paper: var(--ds-surface);
+    /* Keep the editor on one calm paper surface. The primary publish control is
+       the only intentional color block, just like the X composer. */
+    --composer-silver: var(--composer-paper);
+    --composer-rule: var(--ds-border);
+    --composer-text: var(--ds-text-primary);
+    --composer-muted: var(--ds-text-secondary);
+    --composer-accent: var(--ds-accent);
+    --composer-accent-strong: var(--ds-accent-hover);
+    --composer-accent-soft: var(--ds-accent-subtle);
     --composer-inset: clamp(.75rem, 4vw, 1.5rem);
     --composer-gutter: max(.75rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
 }
 
+/* Keep the light desktop composer warm and paper-like without changing the dark theme or the
+   mobile full-page editor that reuses these component selectors. */
+:root[data-theme="light"] .ds-modal.desktop-composer-modal {
+    --composer-paper: #fffaf0;
+    --composer-silver: var(--composer-paper);
+    --composer-rule: #ded2bd;
+    --composer-text: #30291f;
+    --composer-muted: #766b5b;
+    --composer-accent: #755a30;
+    --composer-accent-strong: #5c431f;
+    --composer-accent-soft: #f1e5cf;
+}
+
 .desktop-composer-modal .ds-modal-backdrop {
-    background: rgb(19 37 43 / 45%);
+    background: rgb(0 0 0 / 45%);
 }
 
 .desktop-composer-modal .ds-modal-viewport {
@@ -31,7 +46,7 @@
     background: var(--composer-paper);
     border: 1px solid var(--composer-rule);
     border-radius: 1.35rem;
-    box-shadow: 0 22px 64px rgb(21 46 54 / 23%), 0 4px 16px rgb(21 46 54 / 12%);
+    box-shadow: 0 22px 64px rgb(0 0 0 / 23%), 0 4px 16px rgb(0 0 0 / 12%);
 }
 
 .desktop-composer-modal .ds-modal-panel .ds-modal-header {
@@ -57,9 +72,6 @@
     min-height: 0;
     background: var(--composer-paper);
     color: var(--composer-text);
-    --ds-accent: var(--composer-accent);
-    --ds-accent-solid: var(--composer-accent);
-    --ds-focus-ring: var(--composer-accent);
 }
 
 .desktop-composer__form {
@@ -389,7 +401,7 @@
 
 .desktop-composer__actions .editor-publish-mode[aria-pressed="true"] {
     background: var(--composer-accent-soft);
-    border-color: #b0cbd1;
+    border-color: var(--ds-border-strong);
 }
 
 .desktop-composer__actions .editor-publish-mode:disabled {
@@ -398,15 +410,27 @@
 }
 
 .desktop-composer__publish-button[data-glass-host] {
+    --glass-tint: var(--ds-accent-solid);
     min-width: 6rem;
     max-width: 100%;
     min-height: 3rem;
     padding-inline: 1rem;
+    color: var(--ds-on-accent);
+    background-color: var(--ds-accent-solid);
+}
+
+:root[data-theme="light"] .ds-modal.desktop-composer-modal .desktop-composer__publish-button[data-glass-host] {
+    --glass-tint: var(--composer-accent-strong);
     color: #fff;
     background-color: var(--composer-accent-strong);
 }
 
 .desktop-composer__slider-fill {
+    color: var(--ds-on-accent);
+    background-color: var(--ds-accent-solid);
+}
+
+:root[data-theme="light"] .ds-modal.desktop-composer-modal .desktop-composer__slider-fill {
     color: #fff;
     background-color: var(--composer-accent-strong);
 }
@@ -431,7 +455,7 @@
 }
 
 body .desktop-composer-modal :is(button, a, input, textarea, select, summary, [role="slider"], [role="radio"]):focus-visible {
-    outline: 2px solid var(--composer-accent) !important;
+    outline: 2px solid var(--ds-focus-ring) !important;
     outline-offset: 2px;
 }
 
@@ -441,6 +465,23 @@ body .desktop-composer-modal .desktop-composer__writing-area textarea:focus-visi
 
 body .desktop-composer-modal [data-slot="segmented-control-item"]:focus-visible {
     outline-offset: -2px;
+}
+
+/* The composer used to alternate between paper, silver, and accent surfaces.
+   Keep every structural/editor surface on the same paper tone; leave the
+   primary publish button and its progress fill as the single accent. */
+.ds-modal.desktop-composer-modal :is(
+    .desktop-composer,
+    .desktop-composer__body,
+    .desktop-composer__writing-area,
+    .desktop-composer__tabs[data-glass-host],
+    .desktop-composer__media-tools,
+    .desktop-composer__compliance .settings-switch,
+    .desktop-composer__footer,
+    .desktop-composer__actions > .ds-button,
+    .desktop-composer__actions .editor-publish-mode
+) {
+    background: var(--composer-paper) !important;
 }
 
 @media (max-width: 520px) {

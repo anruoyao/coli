@@ -14,7 +14,7 @@ class TagParser
     public function extract(string $content, bool $enforceLimit = true): array
     {
         $content = $this->toHalfWidth($content);
-        $pattern = '/(?<![\p{L}\p{N}_])#([A-Za-z0-9_\p{Han}]{1,'.self::MAX_NAME_LENGTH.'})(?![A-Za-z0-9_\p{Han}])/u';
+        $pattern = '/(?<![\p{L}\p{N}\p{M}_])#([\p{L}\p{N}\p{M}_]{1,'.self::MAX_NAME_LENGTH.'})(?![\p{L}\p{N}\p{M}_])/u';
         preg_match_all($pattern, $content, $matches);
 
         $names = [];
@@ -39,7 +39,7 @@ class TagParser
     {
         $name = $this->toHalfWidth($name);
         $name = mb_strtolower(trim($name), 'UTF-8');
-        $name = preg_replace('/[^A-Za-z0-9_\p{Han}]/u', '', $name) ?? '';
+        $name = preg_replace('/[^\p{L}\p{N}\p{M}_]/u', '', $name) ?? '';
 
         return mb_substr($name, 0, self::MAX_NAME_LENGTH, 'UTF-8');
     }

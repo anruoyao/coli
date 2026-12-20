@@ -13,6 +13,9 @@
 			<template v-else>
 				<div class="mb-4">
 					<ActionSheetGroup>
+						<RouterLink v-bind:to="{ name: 'creator_index' }">
+							<ActionSheetItem v-bind:notLast="true" iconName="chart-01" v-bind:textLabel="$t('pages.creator_studio')"></ActionSheetItem>
+						</RouterLink>
 						<RouterLink v-bind:to="{ name: 'bookmarks_index' }">
 							<ActionSheetItem v-bind:notLast="true" iconName="bookmark" v-bind:textLabel="$t('labels.bookmarks')"></ActionSheetItem>
 						</RouterLink>

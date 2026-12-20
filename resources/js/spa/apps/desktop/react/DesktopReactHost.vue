@@ -60,6 +60,7 @@ watchEffect(() => {
             jobs: t('labels.jobs'),
             commissions: locale.value.startsWith('zh') ? '委托市场' : 'Commissions',
             more: t('labels.more'),
+            creatorStudio: t('pages.creator_studio'),
             newPost: t('editor.new_post'),
             login: t('buttons.login'),
             signup: t('buttons.signup'),

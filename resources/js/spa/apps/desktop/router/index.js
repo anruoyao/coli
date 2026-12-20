@@ -3,6 +3,7 @@ import { Layouts } from '@D/core/constants/layouts.js';
 import { useAuthStore } from '@D/store/auth/auth.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { appBootPromise } from '@D/bootstrap/boot-state.js';
+import { creatorStudioRoutes } from '@/kernel/creator-studio/routes.js';
 
 const Router = createRouter({
 	history: createWebHistory(),
@@ -10,29 +11,13 @@ const Router = createRouter({
         if (savedPosition) {
             return { top: savedPosition.top };
         }
+        if (to.meta.creatorStudio && to.name !== from.name) return { top: 0 };
     },
 	routes: [
         { path: '/events', name: 'events_index', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
         { path: '/events/:slug', name: 'event_show', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
         { path: '/contests/:slug', name: 'contest_show', component: () => import('@D/react/features/DesktopUtilityReactHost.vue'), meta: { layout: Layouts.MAIN, publicEvent: true } },
-        {
-            path: '/creator/analytics',
-            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_analytics'
-        },
-        {
-            path: '/creator/calendar',
-            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_calendar'
-        },
-        {
-            path: '/creator/earnings',
-            component: () => import('@D/react/features/DesktopUtilityReactHost.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_earnings'
-        },
+        ...creatorStudioRoutes(Layouts.MAIN),
         {
 			path: '/bookmarks',
 			component: function() {

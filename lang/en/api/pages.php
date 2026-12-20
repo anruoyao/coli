@@ -64,7 +64,7 @@ return [
     'view_avatar' => 'View avatar',
     'view_media' => 'Open images',
     'like' => 'Like this work',
-    'creator_studio' => 'CREATOR STUDIO',
+    'creator_studio' => 'Creator Studio',
     'create_title' => 'Share your work.',
     'story_section' => 'Story',
     'post_story' => 'Tell the story of your work and add a #hashtag',

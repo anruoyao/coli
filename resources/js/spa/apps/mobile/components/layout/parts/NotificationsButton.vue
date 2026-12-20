@@ -36,7 +36,7 @@
 				if(window.ColibriBRD) {
                     ColibriBRD.private(BRD.getChannel('AUTH_USER', [authStore.userData.id])).notification(function (event) {
 						if(event.type === 'main.notification') {
-							notificationsStore.setUnreadNotificationsCount(event.data);
+							void notificationsStore.fetchUnreadCount(true);
 
 							if(localStorage.getItem('notificationsSound')) {
 								colibriSounds.notificationReceived();

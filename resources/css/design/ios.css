@@ -116,8 +116,9 @@
 }
 [data-glass-host]:focus-visible,
 [data-glass-host] :is(button, [role="tab"]):focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ds-text-primary) 28%, transparent);
+    outline: 2px solid var(--ds-focus-ring);
+    outline-offset: 2px;
+    box-shadow: none;
 }
 [data-glass-host] :is(input, textarea, select):focus-visible {
     outline: none;
@@ -126,6 +127,11 @@
 .ios-tabs {
     min-width: 0;
 }
+.ios-glass-primary {
+    background-color: var(--ds-accent-solid);
+    color: var(--ds-on-accent);
+}
+.ios-glass-primary:hover:not(:disabled) { background-color: var(--ds-accent-hover); }
 .ios-tabs [data-slot="segmented-control-item"],
 .react-marketplace-tabs [data-slot="segmented-control-item"],
 .react-notifications-tabs [data-slot="segmented-control-item"] {
@@ -134,7 +140,7 @@
     min-height: 40px;
 }
 :is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host] {
-    background-color: rgb(0 0 0 / 5%) !important;
+    background-color: color-mix(in srgb, var(--ds-text-primary) 8%, transparent) !important;
     color: var(--ds-text-primary);
 }
 :is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host] [data-slot="segmented-control-item"] {
@@ -145,9 +151,6 @@
 }
 :is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host][data-glass-traveling] [data-slot="segmented-control-item"]:is([data-checked], [aria-checked="true"]) {
     color: var(--ds-text-secondary) !important;
-}
-:is(.ios-tabs, .react-search-tabs, .react-marketplace-tabs, .react-notifications-tabs)[data-glass-host]:not([data-glass-ready]) {
-    background-color: rgb(0 0 0 / 5%) !important;
 }
 
 .ios-story-rail { margin: 12px var(--ios-feed-inset) 16px; padding: 8px; overflow: hidden; }
@@ -305,14 +308,13 @@
 .commission-filter { display: grid; min-width: 0; gap: 8px; }
 .commission-filter-scroll, .commission-drawer-segments {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     max-width: 100%;
-    overflow-x: auto;
     gap: 8px;
-    overscroll-behavior-inline: contain;
 }
 .commission-filter-scroll { padding: 0; background: none; border: 0; border-radius: 0; backdrop-filter: none; }
-.commission-filter-scroll > *, .commission-drawer-segments > * { flex: none; }
+.commission-filter-scroll > *, .commission-drawer-segments > * { flex: none; max-width: 100%; }
 .commission-filter-trigger { background: var(--ds-accent-subtle); color: var(--ds-accent); white-space: nowrap; }
 .commission-filter-count { padding-inline: 5px; border-radius: 999px; background: var(--ds-surface); }
 .commission-drawer-segments { padding: 2px; }
@@ -613,7 +615,7 @@
 .night-explore-results { width: min(100%, 900px); margin-inline: auto; }
 .ios-explore-filters { display: grid; gap: 14px; padding: 16px; background: color-mix(in srgb, var(--ds-surface) 86%, transparent); border: 1px solid var(--ios-glass-edge); border-radius: 18px; }
 .ios-explore-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; }
-.ios-explore-tabs { min-width: 0; overflow-x: auto; }
+.ios-explore-tabs { min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .ios-explore-tabs[data-glass-host] button { min-height: 44px; white-space: nowrap; }
 .ios-explore-filter-row [data-glass-host] { min-height: 44px; }
 .night-work-grid--grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -781,6 +783,7 @@
 .ios-editor-publish-slider { grid-column: 1 / -1; grid-row: 1; width: 100%; min-height: 52px; }
 .ios-editor-publish-slider [data-glass-slide="label"] { color: var(--ds-text-primary); }
 .ios-editor-publish-slider [data-glass-slide="track"] { background: var(--ds-bg-2); }
+.ios-editor-publish-slider-fill { color: var(--ds-on-accent); background-color: var(--ds-accent-solid); }
 .night-editor--desktop .night-editor-tools .bottom-full { max-width: min(390px, 75vw); max-height: 48dvh; overflow: auto; }
 .night-editor--desktop .night-editor-section > .flex > .flex-1 { min-width: 0; }
 .night-editor--desktop textarea { background: var(--ds-surface); }

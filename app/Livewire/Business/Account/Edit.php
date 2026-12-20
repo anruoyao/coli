@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Business\Account;
 
+use App\Models\User;
 use App\Rules\X\XRule;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Illuminate\Validation\Rule;
 
@@ -14,24 +16,26 @@ class Edit extends Component
 
     public function mount()
     {
-        $accountData = me()->businessAccount;
+        abort_unless(config('features.business_accounts.enabled'), 404);
+        $user = me();
+        $accountData = $user->businessAccount()->first();
 
         $this->countries = world_countries();
 
         $this->formData = [
-            'name' => $accountData->name,
-            'description' => $accountData->description,
-            'business_email' => $accountData->business_email,
-            'business_phone' => $accountData->business_phone,
-            'country' => $accountData->country,
-            'city' => $accountData->city,
-            'state' => $accountData->state,
-            'address_line1' => $accountData->address_line1,
-            'address_line2' => $accountData->address_line2,
-            'postal_code' => $accountData->postal_code,
-            'tax_number' => $accountData->tax_number,
-            'billing_address' => $accountData->billing_address,
-            'website' => $accountData->website
+            'name' => $accountData?->name ?? $user->name,
+            'description' => $accountData?->description,
+            'business_email' => $accountData?->business_email,
+            'business_phone' => $accountData?->business_phone,
+            'country' => $accountData?->country,
+            'city' => $accountData?->city,
+            'state' => $accountData?->state,
+            'address_line1' => $accountData?->address_line1,
+            'address_line2' => $accountData?->address_line2,
+            'postal_code' => $accountData?->postal_code,
+            'tax_number' => $accountData?->tax_number,
+            'billing_address' => $accountData?->billing_address,
+            'website' => $accountData?->website
         ];
     }
 
@@ -115,6 +119,7 @@ class Edit extends Component
 
     public function submitForm()
     {
+        abort_unless(config('features.business_accounts.enabled'), 404);
         $this->validate(rules: $this->getRules(), attributes: [
             'formData.name' => __('business/settings.form.name'),
             'formData.description' => __('business/settings.form.description'),
@@ -131,7 +136,7 @@ class Edit extends Component
             'formData.website' => __('business/settings.form.website'),
         ]);
 
-        me()->businessAccount->update([
+        $attributes = [
             'name' => $this->formData['name'],
             'description' => $this->formData['description'],
             'business_email' => $this->formData['business_email'],
@@ -148,7 +153,19 @@ class Edit extends Component
             'updated_at' => now(),
             'is_reviewed' => false,
             'verified' => false
-        ]);
+        ];
+
+        DB::transaction(function () use ($attributes) {
+            // A single owner row serializes two simultaneous first submissions,
+            // while preserving any existing enterprise profile and its ID.
+            $owner = User::query()->lockForUpdate()->findOrFail(me()->id);
+            $account = $owner->businessAccount()->first();
+            if ($account) {
+                $account->update($attributes);
+            } else {
+                $owner->businessAccount()->create($attributes);
+            }
+        }, 3);
 
         return redirect()->route('business.settings.index');
     }

@@ -225,11 +225,10 @@
         mounted(menu, { value: compact }) {
             if (!compact) return;
             const anchor = menu.parentElement;
-            const header = document.querySelector('.ios-desktop-global-bar');
             const place = () => {
                 if (window.innerWidth < 640) return;
                 const rect = anchor.getBoundingClientRect();
-                const above = rect.top - (header?.offsetHeight || 53) - 12;
+                const above = rect.top - 12;
                 const below = window.innerHeight - rect.bottom - 12;
                 const openUp = below < menu.scrollHeight + 2 && above > below;
                 menu.classList.toggle('opens-up', openUp);

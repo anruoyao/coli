@@ -8,7 +8,7 @@
     font: 400 17px/1.5 var(--ds-font-sans);
     font-variant-numeric: tabular-nums;
 }
-[data-theme='light'] .notification-surface { --notification-edge: rgb(42 26 65 / 20%); }
+[data-theme='light'] .notification-surface { --notification-edge: rgb(0 0 0 / 20%); }
 .notification-dialog {
     position: fixed;
     inset: 12px auto 12px 12px;
@@ -54,6 +54,7 @@
 .notification-icon-button > :is(canvas, [data-glass-fallback]) { display: none; }
 .notification-icon-button:hover { background: var(--ds-surface-hover); }
 .notification-toolbar, .notification-group-actions { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.notification-toolbar { align-items: center; gap: 4px 12px; margin-top: 10px; }
 .notification-toolbar :is(a, button), .notification-group-actions button {
     display: inline-flex;
     align-items: center;
@@ -67,10 +68,21 @@
     cursor: pointer;
 }
 .notification-center-v2 button:disabled { opacity: .65; cursor: default; }
+.notification-toolbar .notification-mark-all {
+    padding-inline: 14px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 999px;
+    background: var(--ds-bg-2);
+    color: var(--ds-text-primary);
+}
+.notification-toolbar .notification-mark-all:hover:not([aria-disabled='true']) { background: var(--ds-surface-hover); }
+.notification-toolbar .notification-mark-all[aria-disabled='true'] { opacity: .65; cursor: wait; }
+.notification-mark-status:not(:empty) { margin-top: 8px; padding: 8px 10px; border-radius: 8px; color: var(--ds-text-secondary); background: var(--ds-bg-2); font-size: .875rem; }
+.notification-mark-status.is-error { color: var(--ds-danger); background: var(--ds-danger-subtle); }
 .notification-group-actions { padding-inline: 12px; }
 .notification-group-actions .notification-delete { color: var(--ds-danger); }
-.notification-tabs { display: flex; max-width: 100%; margin-top: 8px; }
-.notification-tabs [data-slot="segmented-control-item"] { flex: 1 1 auto; min-width: 44px; padding-inline: 8px; white-space: nowrap; }
+.notification-tabs { display: flex; flex-wrap: wrap; max-width: 100%; margin-top: 8px; }
+.notification-tabs [data-slot="segmented-control-item"] { flex: 1 1 auto; min-width: 44px; max-width: 100%; height: auto; min-height: 44px; padding: 6px 8px; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 .notification-list { flex: 1; min-height: 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom)); }
 .notification-dialog .notification-list { overflow-y: auto; overscroll-behavior: contain; }
 .notification-page .notification-list { padding-inline: 0; }

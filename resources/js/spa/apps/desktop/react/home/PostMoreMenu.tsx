@@ -116,6 +116,7 @@ export default function PostMoreMenu({ label, items, onSelect }: PostMoreMenuPro
             </GlassButtonGroup>
             <GlassMenuContent
               align="end"
+              collisionPadding={12}
               finalFocus="none"
               aria-label={label}
               className="react-profile-post__menu-content"

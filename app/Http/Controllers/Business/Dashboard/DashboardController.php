@@ -16,12 +16,12 @@
 namespace App\Http\Controllers\Business\Dashboard;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(): RedirectResponse
     {
-        return view('business::dashboard.index');
+        return redirect('/creator/business');
     }
 }

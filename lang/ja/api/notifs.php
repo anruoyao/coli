@@ -19,6 +19,9 @@ return [
 
 	'mark_read' => '既読にする',
 	'mark_all_read' => 'すべて既読にする',
+	'marking_all_read' => 'すべての通知を既読にしています…',
+	'mark_all_read_success' => 'これまでの通知を既読にしました。',
+	'mark_all_read_failed' => 'すべての通知を既読にできたか確認できませんでした。もう一度お試しください。',
 	'reacted_group' => '{count} 人があなたの投稿にリアクションしました',
 	'activity_group' => '{message}（{count} 件）',
 

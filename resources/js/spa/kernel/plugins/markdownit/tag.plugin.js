@@ -2,8 +2,8 @@ import { normalizeTagName } from '@/kernel/helpers/tags/index.js';
 
 export default function tagPlugin(md) {
     md.inline.ruler.before('emphasis', 'hashtag_text', (state, silent) => {
-        if (!state.env.tags?.length || state.src[state.pos] !== '#' || /[\p{L}\p{N}_]/u.test(state.src[state.pos - 1] || '')) return false;
-        const match = state.src.slice(state.pos).match(/^#[A-Za-z0-9_\p{Script=Han}]{1,30}(?![A-Za-z0-9_\p{Script=Han}])/u);
+        if (!state.env.tags?.length || state.src[state.pos] !== '#' || /[\p{L}\p{N}\p{M}_]/u.test(state.src[state.pos - 1] || '')) return false;
+        const match = state.src.slice(state.pos).match(/^#[\p{L}\p{N}\p{M}_]{1,30}(?![\p{L}\p{N}\p{M}_])/u);
         if (!match) return false;
         if (!silent) state.pending += match[0];
         state.pos += match[0].length;
@@ -24,7 +24,7 @@ export default function tagPlugin(md) {
                 if (token.type !== 'text' || linkDepth) {
                     children.push(token);
                 } else {
-                    const pattern = /(?<![\p{L}\p{N}_])[#＃]([A-Za-z0-9_\p{Script=Han}\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\uFF3F]{1,30})(?![A-Za-z0-9_\p{Script=Han}\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\uFF3F])/gu;
+                    const pattern = /(?<![\p{L}\p{N}\p{M}_])[#＃]([\p{L}\p{N}\p{M}_]{1,30})(?![\p{L}\p{N}\p{M}_])/gu;
                     let offset = 0;
                     for (const match of token.content.matchAll(pattern)) {
                         const slug = names.get(normalizeTagName(match[1]));

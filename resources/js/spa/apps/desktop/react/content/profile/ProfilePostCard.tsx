@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { colibriEventBus } from '@/kernel/events/bus/index.js'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { colibriTranslator } from '@/kernel/services/translator/index.js'
@@ -92,7 +92,7 @@ type MediaItem = {
   lqip_base64?: string | null
   type?: string
   extension?: string
-  metadata?: { is_portrait?: boolean; duration?: number }
+  metadata?: { is_portrait?: boolean; duration?: number; width?: number; height?: number }
 }
 
 export type PostLabels = {
@@ -207,6 +207,13 @@ function mediaSource(media: MediaItem) {
   return media.source_url || media.thumbnail_url || media.lqip_base64 || ''
 }
 
+function previewRatio(width?: number, height?: number) {
+  const ratio = Number(width) / Number(height)
+  return ratio > 0 && Number.isFinite(ratio) ? Math.max(.5, Math.min(2.5, ratio)) : undefined
+}
+
+type ImageState = 'loading' | 'loaded' | 'error'
+
 function isSensitivePost(post?: PostData | null) {
   return Boolean(
     post?.content_rating === 'sensitive'
@@ -229,6 +236,8 @@ function MediaContent({
   covered: boolean
   onRevealSensitive: () => void
 }) {
+  const [measuredImage, setMeasuredImage] = useState<{ source: string; ratio: number }>()
+  const [imageStates, setImageStates] = useState<Record<string, ImageState>>({})
   const media = post.relations?.media || []
   if (post.meta?.age_locked) {
     return (
@@ -242,8 +251,15 @@ function MediaContent({
 
   const cover = covered && <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
   const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
+  const imageKey = (item: MediaItem, index: number) => String(item.id ?? `${mediaSource(item)}-${index}`)
+  const markImageState = (key: string, state: ImageState) => {
+    setImageStates(previous => previous[key] === state ? previous : { ...previous, [key]: state })
+  }
   const onOpenImages = () => {
-    const sources = images.map(mediaSource).filter(Boolean)
+    const sources = images
+      .map((item, index) => ({ key: imageKey(item, index), source: mediaSource(item) }))
+      .filter(item => item.source && imageStates[item.key] !== 'error')
+      .map(item => item.source)
     if (sources.length) {
       openLightbox({
         albumName: post.relations?.user?.name || '',
@@ -256,7 +272,7 @@ function MediaContent({
   if (post.type === 'video' || media.some(item => item.type === 'video')) {
     const item = media[0]
     return (
-      <div className="react-profile-post__media-wrap">
+      <div className="react-profile-post__media-wrap" data-portrait={item.metadata?.is_portrait || undefined}>
         <div className="react-profile-post__media" inert={covered} aria-hidden={covered || undefined}>
           <video controls={!covered} preload="metadata" poster={item.thumbnail_url || undefined}>
             <source src={item.source_url || undefined} />
@@ -293,16 +309,38 @@ function MediaContent({
   }
 
   if (!images.length) return null
-  const galleryClass = images.length > 1 ? 'react-profile-post__gallery is-multi' : 'react-profile-post__gallery'
+  const single = images.length === 1 ? images[0] : undefined
+  const knownRatio = previewRatio(single?.metadata?.width, single?.metadata?.height)
+  const measuredRatio = single && measuredImage?.source === mediaSource(single) ? measuredImage.ratio : undefined
+  const ratio = knownRatio ?? measuredRatio ?? (single?.metadata?.is_portrait ? 9 / 16 : undefined)
+  const galleryClass = single ? 'react-profile-post__gallery' : 'react-profile-post__gallery is-multi'
   return (
-    <div className="react-profile-post__gallery-wrap">
+    <div className="react-profile-post__gallery-wrap" style={ratio ? { '--post-media-ratio': ratio } as CSSProperties : undefined}>
       <div className={galleryClass} inert={covered} aria-hidden={covered || undefined}>
         {images.map((item, index) => {
           const source = mediaSource(item)
+          const key = imageKey(item, index)
+          const state = source ? (imageStates[key] || 'loading') : 'error'
           return (
             <div className="react-profile-post__image-cell" key={item.id ?? `${source}-${index}`}>
-              <button type="button" className="react-profile-post__image-button" aria-label={labels.viewMedia} onClick={onOpenImages}>
-                {source && <img src={source} alt="" loading="lazy" decoding="async" />}
+              <button type="button" className={`react-profile-post__image-button${state === 'loading' ? ' is-loading' : ''}${state === 'error' ? ' is-error' : ''}`}
+                aria-label={state === 'error' ? labels.mediaUnavailable : labels.viewMedia} aria-busy={state === 'loading' || undefined}
+                disabled={!source || state === 'error'} onClick={onOpenImages}>
+                {item.lqip_base64 && item.lqip_base64 !== source && state !== 'error' && (
+                  <img className="react-profile-post__image-preview" src={item.lqip_base64} alt="" aria-hidden="true" />
+                )}
+                {source && state !== 'error' && <img src={source} alt="" loading="lazy" decoding="async"
+                  onLoad={single && !knownRatio ? ({ currentTarget }) => {
+                    const ratio = previewRatio(currentTarget.naturalWidth, currentTarget.naturalHeight)
+                    if (ratio) setMeasuredImage({ source, ratio })
+                    markImageState(key, 'loaded')
+                  } : () => markImageState(key, 'loaded')}
+                  onError={() => markImageState(key, 'error')} />}
+                {state === 'error' && (
+                  <span className="react-profile-post__media-fallback" role="img" aria-label={labels.mediaUnavailable}>
+                    {labels.mediaUnavailable}
+                  </span>
+                )}
               </button>
             </div>
           )
@@ -948,11 +986,16 @@ export default function ProfilePostCard({
           <button type="button" aria-label={labels.share} onClick={() => setShareOpen(value => !value)}>
             <Icon name="share" />
           </button>
-          <span className="react-profile-post__actions-spacer" />
           <button type="button" aria-label={bookmarked ? labels.unbookmark : labels.bookmark} aria-pressed={bookmarked} disabled={bookmarkBusy} onClick={() => void updateBookmark()}>
             <Icon name="bookmark" filled={bookmarked} />
           </button>
-          {post.views_count?.formatted !== undefined && <span className="react-profile-post__views">{labels.views(post.views_count.formatted)}</span>}
+          <span className="react-profile-post__actions-spacer" />
+          {post.views_count?.formatted !== undefined && (
+            <span className="react-profile-post__views">
+              <Icon name="play" />
+              <span>{labels.views(post.views_count.formatted)}</span>
+            </span>
+          )}
         </div>
         {reactionPickerOpen && <ReactionPicker labels={labels} onSelect={unifiedId => void updateReaction(unifiedId)} onClose={closeReactionPicker} />}
         {shareOpen && (

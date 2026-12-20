@@ -1,6 +1,6 @@
 <template>
-    <div :class="{ 'night-post-content': detail }" class="night-publication base-publication min-h-40 border-b border-b-bord-tr">
-        <div class="pt-4 max-w-full">
+    <div :class="{ 'night-post-content min-h-40': detail, 'feed-post-compact': !detail }" class="night-publication base-publication border-b border-b-bord-tr">
+        <div class="feed-post-content pt-4 max-w-full">
             <div class="ios-post-author flex overflow-hidden mb-2 px-4">
                 <div class="flex-1 pr-2">
                     <PublicationHeader v-bind:postData="postData" v-bind:isPinned="isPinned"></PublicationHeader>
@@ -20,7 +20,9 @@
                 <AgeLockedPost v-if="postData.meta.age_locked" :gate-url="postData.meta.age_gate_url" :preview="postData.meta.blurred_preview" class="mb-3 px-4" />
                 <div class="night-publication-media mb-2" v-else-if="PostTypeUtils.isMedia(postData.type)">
                     <template v-if="PostTypeUtils.isImage(postData.type)">
-                        <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="cursor-pointer">
+                        <div role="button" tabindex="0" :aria-label="$t('pages.view_media')" @keydown.enter.prevent="lightboxImages" @keydown.space.prevent="lightboxImages" v-on:click="lightboxImages" class="cursor-pointer"
+                            :class="{ 'feed-post-single-image': !detail && postMedia?.length === 1 }"
+                            :style="singleImageRatio ? { '--mobile-preview-ratio': singleImageRatio } : undefined">
                             <PublicationImage v-bind:isSensitive="isSensitive" v-bind:key="postData.hash_id" v-bind:postMedia="postMedia"></PublicationImage>
                         </div>
                     </template>
@@ -303,6 +305,13 @@
                 postMedia: computed(() => {
                     return postData.value.relations.media;
                 }),
+                singleImageRatio: computed(() => {
+                    const media = postData.value.relations.media;
+                    if (props.detail || media?.length !== 1) return undefined;
+                    const { width, height } = media[0]?.metadata || {};
+                    const ratio = Number(width) / Number(height);
+                    return Number.isFinite(ratio) && ratio > 0 ? Math.max(.5, Math.min(2.5, ratio)) : undefined;
+                }),
                 postPoll: computed(() => {
                     return postData.value.relations.poll;
                 }),
@@ -381,6 +390,20 @@
 </script>
 
 <style scoped>
+.feed-post-compact .feed-post-content { padding-top: 8px; }
+.feed-post-compact .ios-post-action-wrap { margin-bottom: 4px; }
+.feed-post-single-image {
+    --mobile-preview-height: min(46dvh, 348px);
+    display: block;
+    width: min(100%, calc(var(--mobile-preview-height) * var(--mobile-preview-ratio, 1.7778)));
+    overflow: hidden;
+}
+.feed-post-single-image :deep([aria-busy]) {
+    max-height: var(--mobile-preview-height);
+}
+.feed-post-single-image :deep([aria-busy] > img) {
+    object-fit: contain;
+}
 .feed-more {
     display: grid;
     width: 48px;

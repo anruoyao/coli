@@ -18,7 +18,10 @@ return [
 	'dismiss_install' => '关闭安装提示',
 
 	'mark_read' => '标为已读',
-	'mark_all_read' => '全部标为已读',
+	'mark_all_read' => '一键已读',
+	'marking_all_read' => '正在标记全部通知为已读…',
+	'mark_all_read_success' => '已将现有通知标为已读。',
+	'mark_all_read_failed' => '未能确认通知已全部标为已读，请重试。',
 	'reacted_group' => '{count} 人对你的帖子作出了回应',
 	'activity_group' => '{message}（{count} 条）',
 

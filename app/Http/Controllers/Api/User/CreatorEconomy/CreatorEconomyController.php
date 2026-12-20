@@ -6,6 +6,7 @@ use App\Enums\Creator\GiftStatus;
 use App\Enums\Creator\GiftTransactionStatus;
 use App\Enums\Creator\MembershipPlanInterval;
 use App\Enums\Creator\MembershipPlanStatus;
+use App\Enums\Creator\MembershipStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CreatorEconomy\GiftResource;
 use App\Http\Resources\CreatorEconomy\GiftTransactionResource;
@@ -19,6 +20,7 @@ use App\Models\MembershipPlan;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\CreatorEconomy\CreatorEconomyService;
+use App\Services\CreatorEconomy\CreatorEarningsReport;
 use App\Traits\Http\Api\SupportsApiResponses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -166,13 +168,29 @@ class CreatorEconomyController extends Controller
 
     public function subscribers(Request $request): JsonResponse
     {
-        $memberships = Membership::with(['subscriber:id,first_name,last_name,username,avatar,verified', 'plan'])
-            ->where('creator_id', $request->user()->id)->latest()->paginate(30);
+        $query = Membership::where('creator_id', $request->user()->id);
+        $studio = $request->query('view') === 'studio';
+        $memberships = (clone $query)->with(['subscriber:id,first_name,last_name,username,avatar,verified', 'plan'])
+            ->latest()->when($studio, fn ($query) => $query->orderByDesc('id'))->paginate($studio ? 10 : 30);
+        $meta = ['current_page' => $memberships->currentPage(), 'has_more' => $memberships->hasMorePages()];
 
-        return $this->responseSuccess([
+        if ($studio) {
+            $now = now();
+            $meta += [
+                'last_page' => $memberships->lastPage(),
+                'total' => $memberships->total(),
+                'current_subscribers' => $query->whereIn('status', [MembershipStatus::ACTIVE, MembershipStatus::CANCELED])
+                    ->where('current_period_end', '>', $now)->distinct()->count('user_id'),
+                'as_of' => $now->toIso8601String(),
+            ];
+        }
+
+        $response = $this->responseSuccess([
             'data' => MembershipResource::collection($memberships->getCollection()),
-            'meta' => ['current_page' => $memberships->currentPage(), 'has_more' => $memberships->hasMorePages()],
+            'meta' => $meta,
         ]);
+
+        return $studio ? $response->header('Cache-Control', 'private, no-store') : $response;
     }
 
     public function gifts(): JsonResponse
@@ -227,26 +245,42 @@ class CreatorEconomyController extends Controller
         ]);
     }
 
-    public function earnings(Request $request, CreatorEconomyService $economy): JsonResponse
+    public function earnings(Request $request, CreatorEconomyService $economy, CreatorEarningsReport $report): JsonResponse
     {
+        if ($request->query('view') === 'studio') {
+            return $this->responseSuccess(['data' => $report->dashboard($request->user())])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         return $this->responseSuccess(['data' => $economy->dashboard($request->user())]);
     }
 
-    public function earningsCsv(Request $request, CreatorEconomyService $economy): StreamedResponse
+    public function earningsCsv(Request $request, CreatorEconomyService $economy, CreatorEarningsReport $report): StreamedResponse|JsonResponse
     {
-        $rows = (function () use ($economy, $request) {
-            foreach ($economy->exportRows($request->user()) as $row) {
-                yield array_map(static function ($value) {
-                    return is_string($value) && preg_match('/^(?:\s*[=+@-]|[\t\r\n])/u', $value) ? "'".$value : $value;
-                }, $row);
+        if ($request->query('view') === 'studio') {
+            $data = $request->validate(['days' => ['sometimes', 'integer', Rule::in([7, CreatorEarningsReport::HISTORY_DAYS])]]);
+            $entries = $report->export($request->user(), (int) ($data['days'] ?? CreatorEarningsReport::HISTORY_DAYS));
+            if ($entries === null) {
+                return $this->responseValidationError(['message' => 'Creator wallet is unavailable.']);
             }
-        })();
 
-        return response()->streamDownload(function () use ($rows) {
+            $header = ['type', 'entry', 'gross_amount_minor', 'wallet_amount_minor', 'currency', 'supporter', 'label', 'reference', 'posted_at'];
+            $rows = $entries->map(fn (array $entry) => [
+                $entry['source'], $entry['kind'], $entry['gross_amount_minor'], $entry['wallet_amount_minor'], $entry['currency'],
+                $entry['supporter'], $entry['label'], $entry['reference'], $entry['created_at'],
+            ]);
+        } else {
+            $header = ['type', 'amount_cents', 'creator_amount_cents', 'currency', 'supporter', 'label', 'created_at'];
+            $rows = $economy->exportRows($request->user());
+        }
+
+        return response()->streamDownload(function () use ($header, $rows) {
             $output = fopen('php://output', 'wb');
-            fputcsv($output, ['type', 'amount_cents', 'creator_amount_cents', 'currency', 'supporter', 'label', 'created_at'], escape: '');
+            fputcsv($output, $header, escape: '');
             foreach ($rows as $row) {
-                fputcsv($output, $row, escape: '');
+                fputcsv($output, array_map(static function ($value) {
+                    return is_string($value) && preg_match('/^(?:\s*[=+@-]|[\t\r\n])/u', $value) ? "'".$value : $value;
+                }, $row), escape: '');
             }
             fclose($output);
         }, 'creator-earnings.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);

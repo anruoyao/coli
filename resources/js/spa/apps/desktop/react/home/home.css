@@ -1,24 +1,28 @@
 .react-home-page {
   --rh-surface: var(--ds-surface, #fff);
-  --rh-text: var(--ds-text-primary, #172327);
-  --rh-muted: var(--ds-text-secondary, #516166);
-  --rh-line: var(--ds-border-subtle, #e1e8e9);
+  --rh-text: var(--ds-text-primary, #191919);
+  --rh-muted: var(--ds-text-secondary, #515151);
+  --rh-line: var(--ds-border, #d2d2d2);
+  --rh-line-soft: color-mix(in srgb, var(--rh-line) 58%, transparent);
   --rh-soft: color-mix(in srgb, var(--rh-surface) 94%, var(--rh-text));
-  --rh-accent: var(--ds-accent, #145a70);
+  --rh-accent: var(--ds-accent, #2b2b2b);
+  --rh-tag-link: var(--ds-link, #1f6feb);
   --rh-accent-soft: color-mix(in srgb, var(--rh-accent) 9%, var(--rh-surface));
+  --rh-card-shadow: var(--ds-shadow-1, 0 2px 5px rgb(0 0 0 / 8%));
+  --rh-card-shadow-hover: var(--ds-shadow-2, 0 8px 24px rgb(0 0 0 / 12%));
   --rh-gutter: var(--react-desktop-content-gutter, clamp(20px, 3.1vw, 44px));
-  --rh-feed-width: 880px;
-  --rh-gap: 16px;
+  --rh-feed-width: 760px;
+  --rh-gap: 12px;
   --rh-tab-height: 52px;
-  --rh-inset: 18px;
-  --rh-content-gap: 12px;
-  --rh-avatar-size: 40px;
+  --rh-inset: 16px;
+  --rh-content-gap: 10px;
+  --rh-avatar-size: 44px;
+  --rh-author-offset: calc(var(--rh-avatar-size) + 12px);
   --rh-action-height: 40px;
   --rh-card-radius: 18px;
-  --rh-media-radius: 12px;
-  --rh-media-ratio: 4 / 3;
-  --rh-media-max-height: 520px;
-  --rh-copy-leading: 24px;
+  --rh-media-radius: 16px;
+  --rh-media-max-height: clamp(220px, 56dvh, 420px);
+  --rh-copy-leading: 22px;
   box-sizing: border-box;
   width: 100%;
   max-width: calc(var(--rh-feed-width) + 2 * var(--rh-gutter));
@@ -40,7 +44,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: var(--rh-gap);
+  margin: 0 calc(var(--rh-gutter) * -1) var(--rh-gap);
+  padding: 8px var(--rh-gutter) 10px;
+  border-bottom: 1px solid var(--rh-line-soft);
+  background: color-mix(in srgb, var(--rh-surface) 92%, transparent);
 }
 
 .react-home-header h1 {
@@ -85,14 +92,15 @@
 .react-home-composer {
   display: flex;
   min-width: 0;
-  height: 68px;
-  align-items: center;
-  gap: 10px;
+  min-height: 76px;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 12px;
-  padding: 0 var(--rh-inset);
-  border: 1px solid var(--rh-line);
+  padding: 16px;
+  border: 1px solid var(--rh-line-soft);
   border-radius: var(--rh-card-radius);
   background: var(--rh-surface);
+  box-shadow: var(--rh-card-shadow);
 }
 
 .react-home-avatar {
@@ -113,16 +121,18 @@
 .react-home-avatar--large { --rh-avatar-size: 46px; }
 
 .react-home-composer__prompt {
-  height: var(--rh-action-height);
+  min-height: var(--rh-action-height);
+  padding-block: 10px;
   min-width: 0;
   flex: 1;
   overflow: hidden;
   padding-inline: 14px;
   border: 0;
-  border-radius: 999px;
-  background: var(--rh-soft);
+  border-radius: 12px;
+  background: transparent;
   color: var(--rh-muted);
-  font-size: .9rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -139,7 +149,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: var(--rh-accent-soft);
   color: var(--rh-accent);
 }
 
@@ -226,8 +236,22 @@ button.react-home-story:hover { color: var(--rh-accent); }
   max-width: 100%;
   margin-inline-start: auto;
 }
-.react-home-feed { display: grid; min-width: 0; gap: var(--rh-gap); }
+.react-home-feed {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
 .react-home-feed > * { min-width: 0; }
+
+.react-home-feed__post {
+  min-width: 0;
+  border-bottom: 1px solid var(--rh-line-soft);
+}
+
+.react-home-feed__post--last { border-bottom: 0; }
 
 /* The loading card and the Home view of the shared post card use the same box geometry. */
 .react-home-feed .react-profile-post,
@@ -236,13 +260,40 @@ button.react-home-story:hover { color: var(--rh-accent); }
 .react-home-feedback {
   position: relative;
   min-width: 0;
-  border: 1px solid var(--rh-line);
+  border: 1px solid var(--rh-line-soft);
   border-radius: var(--rh-card-radius);
   background: var(--rh-surface);
+  box-shadow: var(--rh-card-shadow);
 }
 
+.react-home-feed .react-profile-post {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .18s ease;
+}
+
+@media (hover: hover) {
+  .react-home-feed .react-profile-post:hover {
+    background: color-mix(in srgb, var(--rh-soft) 46%, var(--rh-surface));
+  }
+}
+
+.react-home-feed .react-home-skeleton {
+  border: 0;
+  border-bottom: 1px solid var(--rh-line-soft);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.react-home-feed .react-home-skeleton:last-child { border-bottom: 0; }
+
 .react-home-feed .react-profile-post__body,
-.react-home-skeleton__body { min-width: 0; padding: var(--rh-inset) var(--rh-inset) 12px; }
+.react-home-skeleton__body {
+  min-width: 0;
+  padding: var(--rh-inset) var(--rh-inset) 8px calc(var(--rh-inset) + var(--rh-author-offset));
+}
 
 .react-home-feed .react-profile-post__author,
 .react-home-skeleton__author {
@@ -251,11 +302,12 @@ button.react-home-story:hover { color: var(--rh-accent); }
   min-height: var(--rh-avatar-size);
   align-items: center;
   gap: 10px;
-  padding-inline-end: 44px;
+  margin-left: calc(var(--rh-author-offset) * -1);
+  padding: 2px 44px 4px 0;
 }
 
-.react-home-feed .react-profile-post__author-copy strong { font-size: .9375rem; font-weight: 680; }
-.react-home-feed .react-profile-post__author-copy > span { color: var(--rh-muted); font-size: .75rem; }
+.react-home-feed .react-profile-post__author-copy strong { font-size: .96875rem; font-weight: 720; letter-spacing: -.012em; }
+.react-home-feed .react-profile-post__author-copy > span { color: var(--rh-muted); font-size: .75rem; letter-spacing: .01em; }
 
 .react-home-feed .react-profile-post__avatar,
 .react-home-skeleton__avatar {
@@ -266,6 +318,7 @@ button.react-home-story:hover { color: var(--rh-accent); }
 }
 
 .react-home-feed .react-profile-post__avatar { padding: 0; }
+.react-home-feed .react-profile-post__avatar { box-shadow: 0 0 0 3px var(--rh-accent-soft); }
 .react-home-feed .react-profile-post button { cursor: pointer; }
 .react-home-feed .react-profile-post button:disabled { cursor: default; }
 
@@ -308,13 +361,30 @@ button.react-home-story:hover { color: var(--rh-accent); }
   background: var(--rh-soft);
 }
 
+.react-home-feed .react-profile-post__gallery-wrap,
+.react-home-feed .react-profile-post__media-wrap:has(video),
+.react-home-skeleton__media {
+  --preview-ratio: var(--post-media-ratio, 1.6);
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.react-home-feed .react-profile-post__gallery-wrap:has(.react-profile-post__gallery:not(.is-multi)) {
+  width: min(100%, 560px, calc(var(--rh-media-max-height) * var(--preview-ratio)));
+}
+
+.react-home-feed .react-profile-post__media-wrap:has(video) { --preview-ratio: 1.7778; }
+.react-home-feed .react-profile-post__media-wrap[data-portrait] { --preview-ratio: .5625; }
+
 .react-home-feed .react-profile-post__gallery,
 .react-home-feed .react-profile-post__media:has(video),
 .react-home-skeleton__media {
-  aspect-ratio: var(--rh-media-ratio);
+  aspect-ratio: var(--preview-ratio);
   max-height: var(--rh-media-max-height);
   overflow: hidden;
   border-radius: var(--rh-media-radius);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--rh-line) 40%, transparent);
 }
 
 .react-home-feed .react-profile-post__gallery { gap: 3px; grid-auto-rows: minmax(0, 1fr); }
@@ -334,32 +404,82 @@ button.react-home-story:hover { color: var(--rh-accent); }
 
 .react-home-feed .react-profile-post__image-button:focus-visible { outline-offset: -3px; }
 .react-home-feed .react-profile-post__image-button img { display: block; }
-.react-home-feed .react-profile-post__media video { height: 100%; object-fit: contain; }
+.react-home-feed .react-profile-post__media video { height: 100%; object-fit: contain; background: var(--rh-soft); }
+
+.react-home-feed .react-profile-post :is(.react-profile-post__quote, .react-profile-post__link-preview, .react-profile-post__age-gate) {
+  margin-block: var(--rh-content-gap);
+}
+
+.react-home-feed .react-profile-post__media--audio { padding: 10px 12px; }
+.react-home-feed .react-profile-post__document { padding: 10px 12px; }
 
 .react-home-feed .react-profile-post__content,
 .react-home-skeleton__copy {
   min-width: 0;
   color: var(--rh-text);
-  font-size: .9375rem;
+  font-size: .95rem;
   line-height: var(--rh-copy-leading);
 }
 
 .react-home-feed .react-profile-post__content img { max-width: 100%; height: auto; }
 .react-home-feed .react-profile-post__content a { color: var(--rh-accent); }
+.react-home-feed .react-profile-post__content .night-tag-chip {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rh-tag-link);
+  font: inherit;
+  line-height: inherit;
+  text-decoration: none;
+  vertical-align: baseline;
+}
+.react-home-feed .react-profile-post__content .night-tag-chip:hover,
+.react-home-feed .react-profile-post__content .night-tag-chip:focus-visible {
+  background: transparent;
+  color: var(--rh-tag-link);
+  text-decoration: underline;
+}
 
 .react-home-feed .react-profile-post__actions,
 .react-home-skeleton__actions {
   display: flex;
   min-height: var(--rh-action-height);
   align-items: center;
-  gap: 4px;
-  margin-top: var(--rh-content-gap);
+  gap: 6px;
+  margin: var(--rh-content-gap) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.react-home-feed .react-profile-post__actions > button { min-width: var(--rh-action-height); justify-content: center; border: 0; }
+.react-home-feed .react-profile-post__actions > button {
+  min-width: var(--rh-action-height);
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 700;
+}
 .react-home-feed .react-profile-post__actions > button span:empty { display: none; }
 .react-home-feed .react-profile-post__actions > button[aria-pressed='true'] { color: var(--rh-accent); }
-.react-home-feed .react-profile-post__views { min-width: 0; overflow: hidden; color: var(--rh-muted); text-overflow: ellipsis; white-space: nowrap; }
+.react-home-feed .react-profile-post__actions > button:hover { background: transparent; color: var(--rh-accent); }
+.react-home-feed .react-profile-post__actions > button .react-profile-icon { stroke-width: 2.2; }
+.react-home-feed .react-profile-post__views {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--rh-muted);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.react-home-feed .react-profile-post__views .react-profile-icon { width: 17px; height: 17px; stroke-width: 2.1; flex: none; }
 
 .react-home-pinned-post { display: grid; gap: 6px; }
 .react-home-pinned {
@@ -459,12 +579,12 @@ button.react-home-story:hover { color: var(--rh-accent); }
 @media (max-width: 639px) {
   .react-home-page {
     --rh-gutter: var(--react-desktop-content-gutter, 16px);
-    --rh-inset: 14px;
+    --rh-inset: 12px;
     padding-block: 16px 38px;
   }
 
   .react-home-composer { gap: 8px; }
-  .react-home-composer__prompt { padding-inline: 10px; font-size: .8125rem; }
+  .react-home-composer__prompt { padding-inline: 10px; font-size: .9375rem; }
   .react-home-composer__tools { gap: 0; }
   .react-home-stories { gap: 8px; }
 }

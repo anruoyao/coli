@@ -45,9 +45,7 @@
 
 			const openEditor = (data = {}) => {
 				if (authStore.isGuest) return colibriEventBus.emit('auth-gate:request', {});
-				if(data.mentionName) {
-					postEditorStore.mentionName = data.mentionName;
-				}
+				postEditorStore.mentionName = data?.mentionName ?? null;
 
 				router.push({
 					name: 'post_editor',
@@ -65,7 +63,7 @@
                             // TODO: Handle chat notifications
                         }
                         else {
-                            notificationsStore.setUnreadNotificationsCount(event.data);
+                            void notificationsStore.fetchUnreadCount(true);
                             colibriEventBus.emit('notifications:received');
                         }
 

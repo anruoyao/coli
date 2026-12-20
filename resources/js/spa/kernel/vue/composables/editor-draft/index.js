@@ -5,21 +5,23 @@ const storeName = 'drafts';
 
 // Media endpoints only update attachments. Read the other fields at response time
 // so typing during an upload survives the round trip as well.
-export async function fetchDraftPost({ initial = false, applyInitial } = {}) {
+export async function fetchDraftPost({ initial = false, applyInitial, isActive = () => true } = {}) {
     const current = this.draftPost;
+    const quotePostId = this.quotePostId;
     const api = (await import('@/kernel/services/api-client/native/index.js')).colibriAPI();
+    if (!isActive() || this.draftPost !== current) return;
     let data;
     try {
-        const response = await api.postEditor().params({ quoted_post_id: this.quotePostId }).getFrom('draft');
+        const response = await api.postEditor().params({ quoted_post_id: quotePostId }).getFrom('draft');
         data = response.data.data;
     } catch (error) {
-        if (this.draftPost !== current) return;
+        if (!isActive() || this.draftPost !== current) return;
         if (!initial) throw error;
         if (!applyInitial) this.draftPost = this.getDraftPostDefaultValue();
         toastError(error.response?.data?.message || __t('pages.draft_failed'));
         return;
     }
-    if (this.draftPost !== current) return;
+    if (!isActive() || this.draftPost !== current) return;
     if (initial && applyInitial) {
         applyInitial(data.draft);
         this.quotedPost = data.quoted_post || null;
@@ -31,6 +33,26 @@ export async function fetchDraftPost({ initial = false, applyInitial } = {}) {
     }
     this.draftPost = { ...(data.draft || this.getDraftPostDefaultValue()), ...this.preservedPostData };
     if (data.quoted_post) this.quotedPost = data.quoted_post;
+}
+
+// The initial attachment response may arrive after the author has started editing.
+// Merge its server-owned fields, without replacing locally changed form fields.
+export function applyInitialPostDraft(editorStore, draft, canRestore) {
+    if (!draft) return;
+    const post = editorStore.draftPost;
+    post.id = draft.id;
+    post.type = draft.type;
+    post.relations = draft.relations || {};
+    if (canRestore('content') && !editorStore.mentionName && !editorStore.quotePostId && draft.content != null) post.content = draft.content;
+    for (const field of ['license', 'scheduled_at', 'shot_metadata']) {
+        if (canRestore(field) && draft[field] !== undefined) post[field] = draft[field];
+    }
+    if (canRestore('contentRating') && ['general', 'sensitive', 'nsfw'].includes(draft.content_rating)) {
+        editorStore.marks.contentRating = draft.content_rating;
+    }
+    if (canRestore('isAiGenerated') && typeof draft.ai_generated === 'boolean') {
+        editorStore.marks.isAiGenerated = draft.ai_generated;
+    }
 }
 
 function normalizeDraft(draft) {

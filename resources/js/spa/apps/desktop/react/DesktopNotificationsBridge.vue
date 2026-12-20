@@ -64,7 +64,7 @@ const subscribeToUser = userId => {
             refreshMessengerCount();
             colibriEventBus.emit('messenger:refresh-inbox');
         } else {
-            notificationsStore.setUnreadNotificationsCount(event.data);
+            void notificationsStore.fetchUnreadCount(true);
             colibriEventBus.emit('notifications:received');
         }
 

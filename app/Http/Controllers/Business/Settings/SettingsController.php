@@ -16,19 +16,25 @@
 namespace App\Http\Controllers\Business\Settings;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 
 class SettingsController extends Controller
 {
     public function index()
     {
+        abort_unless(config('features.business_accounts.enabled'), 404);
+        $account = me()->businessAccount()->first();
+        if (! $account) {
+            return redirect()->route('business.settings.edit');
+        }
+
         return view('business::settings.index', [
-            'accountData' => me()->businessAccount
+            'accountData' => $account
         ]);
     }
 
     public function edit()
     {
+        abort_unless(config('features.business_accounts.enabled'), 404);
         return view('business::settings.edit');
     }
 }

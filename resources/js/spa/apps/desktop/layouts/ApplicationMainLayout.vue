@@ -1,11 +1,10 @@
 <template>
     <div class="ios-desktop-app ml-page-offset">
-        <DesktopGlobalBarReactHost />
-        <div class="ios-desktop-app__body">
+        <div class="ios-desktop-app__body" :class="{ 'ios-desktop-app__body--studio': $route.meta.creatorStudio }">
             <main class="ios-desktop-page">
                 <RouterView></RouterView>
             </main>
-            <DesktopContextRailReactHost />
+            <DesktopContextRailReactHost v-if="!$route.meta.creatorStudio" />
         </div>
     </div>
 
@@ -15,13 +14,11 @@
 
     <AccountSwitcherModal></AccountSwitcherModal>
 
-    <StoriesEditorModal v-if="openStoriesEditorModal"></StoriesEditorModal>
+    <StoriesEditorModal />
 
     <SoundbarMainContext></SoundbarMainContext>
 
     <LightboxPlayer></LightboxPlayer>
-
-    <NotificationsModal v-if="openNotificationsModal"></NotificationsModal>
 
     <ReportModal></ReportModal>
 
@@ -29,17 +26,17 @@
 </template>
 
 <script>
-    import { defineComponent, computed, defineAsyncComponent } from 'vue';
+    import { defineComponent, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
 
-    import { useStoriesEditorStore } from '@D/store/stories/editor.store.js';
-    import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
+    import { useStoriesEditorStore } from '@D/store/stories/editor.store.js';
+    import { colibriEventBus } from '@/kernel/events/bus/index.js';
     import AccountSuccess from '@/kernel/vue/components/notifications/AccountSuccess.vue';
 
     import DesktopContextRailReactHost from '@D/react/DesktopContextRailReactHost.vue';
 
     import DesktopJobsApplicationBridge from '@D/react/jobs/DesktopJobsApplicationBridge.vue';
-    import DesktopGlobalBarReactHost from '@D/react/DesktopGlobalBarReactHost.vue';
+    import StoriesEditorModal from '@D/components/stories/modals/StoriesEditorModal.vue';
     import ToastNotification from '@D/components/notifications/toast/ToastNotification.vue';
     import LightboxPlayer from '@D/components/lightbox/LightboxPlayer.vue';
     import ReportModal from '@D/components/reports/ReportModal.vue';
@@ -48,17 +45,16 @@
 
     export default defineComponent({
         setup: function() {
-            const storiesEditorStore = useStoriesEditorStore();
-            const notificationsStore = useNotificationsStore();
-
+            const authStore = useAuthStore();
+            const storiesEditor = useStoriesEditorStore();
+            const openStory = () => {
+                if (authStore.isGuest) return colibriEventBus.emit('auth-gate:request', {});
+                storiesEditor.openEditor();
+            };
+            onMounted(() => colibriEventBus.on('story:create', openStory));
+            onUnmounted(() => colibriEventBus.off('story:create', openStory));
             return {
-                authStore: useAuthStore(),
-                openStoriesEditorModal: computed(() => {
-                    return storiesEditorStore.isOpen;
-                }),
-                openNotificationsModal: computed(() => {
-                    return notificationsStore.isOpen;
-                })
+                authStore
             }
         },
         components: {
@@ -66,16 +62,12 @@
             DesktopContextRailReactHost,
 
             DesktopJobsApplicationBridge,
-            DesktopGlobalBarReactHost,
             ToastNotification: ToastNotification,
-            NotificationsModal: defineAsyncComponent(() => import('@D/components/notifications/native/NotificationsModal.vue')),
             LightboxPlayer: LightboxPlayer,
             SoundbarMainContext: defineAsyncComponent(() => {
                 return import('@D/components/soundbar/SoundbarMainContext.vue')
             }),
-            StoriesEditorModal: defineAsyncComponent(() => {
-                return import('@D/components/stories/modals/StoriesEditorModal.vue');
-            }),
+            StoriesEditorModal,
             ReportModal: ReportModal,
             AccountSwitcherModal: AccountSwitcherModal,
             OnboardingTips: defineAsyncComponent(() => {

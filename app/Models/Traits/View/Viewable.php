@@ -3,6 +3,7 @@
 namespace App\Models\Traits\View;
 
 use App\Data\DataCapsule;
+use App\Http\Middleware\SuppressResourceViews;
 use Illuminate\Support\Facades\Cache;
 
 trait Viewable
@@ -13,6 +14,9 @@ trait Viewable
 
         static::retrieved(function($model) {
             $request = request();
+            if ($request->attributes->getBoolean(SuppressResourceViews::ATTRIBUTE)) {
+                return;
+            }
 			$deviceId = $request->attributes->get('device_id') ?: $request->cookie('device_id');
 			
 			$dataCapsule = app()->make(DataCapsule::class);

@@ -175,6 +175,34 @@
     overflow-y: auto;
     scrollbar-width: thin;
 }
+
+/* GlassMenu portals render outside the post tree, so constrain the actual popup here. */
+body .react-profile-post__menu-content[data-glass-popup] {
+    z-index: 80;
+    width: min(244px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(520px, 68dvh, var(--available-height, 68dvh));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    border-radius: 16px;
+    scrollbar-width: thin;
+}
+
+body .react-profile-post__menu-content[data-glass-popup] [role='menuitem'] {
+    height: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: .875rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+body .react-profile-post__menu-content[data-glass-popup] [role='menuitem'][data-highlighted] {
+    background: var(--ds-accent-subtle);
+}
 .react-profile-post__menu-group { min-width: 44px; }
 .react-profile-post__menu-trigger { width: 44px; height: 44px; min-width: 44px; padding: 0; }
 .react-profile-post__menu-trigger:focus-visible {
@@ -433,14 +461,19 @@
     display: flex;
     justify-content: center;
     min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
     padding: 14px var(--profile-inset);
     border-bottom: 1px solid var(--ds-border);
     background: var(--ds-bg-0);
-    overflow-x: auto;
 }
 
+.react-profile-tabs::-webkit-scrollbar { display: none; }
+
 .react-profile-tabs > * {
-    max-width: 100%;
+    flex: 0 0 auto;
+    max-width: none;
 }
 
 .react-profile-panel {
@@ -665,6 +698,60 @@
     height: 100%;
     max-height: 620px;
     object-fit: cover;
+}
+
+.react-profile-post__image-button {
+    isolation: isolate;
+}
+
+.react-profile-post__image-button.is-loading::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 18%) 48%, transparent 76%) 100% 0 / 220% 100%;
+    content: '';
+    pointer-events: none;
+    animation: react-profile-media-shimmer 1.35s ease-in-out infinite;
+}
+
+.react-profile-post__image-preview {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    filter: blur(12px);
+    transform: scale(1.04);
+}
+
+.react-profile-post__image-button.is-loading > img:not(.react-profile-post__image-preview) {
+    position: relative;
+    z-index: 1;
+}
+
+.react-profile-post__image-button.is-error {
+    display: grid;
+    min-height: 100px;
+    place-items: center;
+    padding: 16px;
+    color: var(--ds-text-secondary);
+    background: var(--ds-bg-2);
+    cursor: default;
+}
+
+.react-profile-post__image-button.is-error:disabled {
+    opacity: 1;
+}
+
+.react-profile-post__media-fallback {
+    display: grid;
+    place-items: center;
+    min-height: 72px;
+    color: inherit;
+    font-size: .8rem;
+    text-align: center;
 }
 
 .react-profile-post__gallery:not(.is-multi) .react-profile-post__image-button img {
@@ -1672,6 +1759,11 @@
     to { background-position: -100% 0; }
 }
 
+@keyframes react-profile-media-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
 @keyframes react-profile-spin {
     to { transform: rotate(360deg); }
 }
@@ -1715,6 +1807,10 @@
     .react-profile-skeletons__copy i,
     .react-profile-skeletons__line,
     .react-profile-post-skeleton {
+        animation: none;
+    }
+
+    .react-profile-post__image-button.is-loading::after {
         animation: none;
     }
 

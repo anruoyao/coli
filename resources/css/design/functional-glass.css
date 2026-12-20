@@ -1,31 +1,12 @@
-/* Keep the same surface tokens on teleported controls and their parent page. */
+/* Teleported controls inherit the same frontend palette as their parent page. */
 body:is(.account-page, :has(.settings-page, .night-commissions, .events-page, .night-profile, .night-search-page)) {
     --ds-font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Feed SC', sans-serif;
-    --ds-accent: #00649c;
-    --ds-accent-solid: #006ca8;
-    --ds-accent-hover: #005889;
-    --ds-accent-subtle: #e1f2ff;
-    --ds-brand: var(--ds-accent);
-    --ds-brand-solid: var(--ds-accent-solid);
-    --ds-brand-subtle: var(--ds-accent-subtle);
-    --ds-focus-ring: var(--ds-accent);
-    --color-brand-900: var(--ds-accent);
     --bar-highlight: rgb(255 255 255 / 12%);
-    --bar-shadow: rgb(16 28 42 / 18%);
+    --bar-shadow: rgb(0 0 0 / 18%);
     --bar-filter: blur(24px) saturate(1.15) brightness(1.25);
     --ios-card-radius: 8px;
 
     [data-theme='dark'] & {
-        --ds-bg-0: #000;
-        --ds-bg-1: #16181c;
-        --ds-bg-2: #1f2226;
-        --ds-surface: #16181c;
-        --ds-surface-hover: #1f2226;
-        --ds-border: #2f3336;
-        --ds-text-primary: #e7e9ea;
-        --ds-text-secondary: #989fa5;
-        --ds-accent: #1d9bf0;
-        --ds-accent-subtle: #0b2537;
         --bar-highlight: rgb(255 255 255 / 18%);
         --bar-shadow: rgb(0 0 0 / 10%);
         --bar-filter: blur(24px) saturate(1.1) brightness(.52);
@@ -44,6 +25,19 @@ body:is(.account-page, :has(.settings-page, .night-commissions, .events-page, .n
 
 :is([data-glass-host], [data-glass-popup], [data-glass-skip]) canvas,
 canvas[data-glass-skip], [data-glass-highlight], [data-glass-hold] { pointer-events: none !important; }
+
+/* GlassLens deliberately paints beyond the segmented track while travelling.
+   Keep that animation out of ancestor scroll layout without clipping the
+   lens. Short segmented groups reflow rather than becoming scrollports. */
+:where([data-glass-host][data-slot="segmented-control"]) {
+    contain: layout;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+}
+:where([data-glass-host][data-slot="segmented-control"][data-orientation="horizontal"]) {
+    flex-wrap: wrap;
+}
 
 /* Decoration hosts are empty Vue-owned layers. Give the upstream canvas a real
    measurement box, isolate its negative-z canvas, and keep controls above it. */

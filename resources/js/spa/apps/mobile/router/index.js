@@ -5,6 +5,7 @@ import { Layouts } from '@M/core/constants/layouts.js';
 import { useAuthStore } from '@M/store/auth/auth.store.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { appBootPromise } from '@M/bootstrap/boot-state.js';
+import { creatorStudioRoutes } from '@/kernel/creator-studio/routes.js';
 
 const Router = createRouter({
 	history: createWebHistory(),
@@ -12,27 +13,11 @@ const Router = createRouter({
         if (savedPosition) {
             return { top: savedPosition.top };
         }
+        if (to.meta.creatorStudio && to.name !== from.name) return { top: 0 };
     },
 	routes: [
         ...eventRoutes(Layouts.MAIN),
-        {
-            path: '/creator/analytics',
-            component: () => import('@/kernel/vue/components/creator/CreatorAnalyticsDashboard.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_analytics'
-        },
-        {
-            path: '/creator/calendar',
-            component: () => import('@/kernel/vue/components/creator/CreatorCalendar.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_calendar'
-        },
-        {
-            path: '/creator/earnings',
-            component: () => import('@/kernel/vue/components/creator/CreatorEarningsDashboard.vue'),
-            meta: { layout: Layouts.MAIN, auth: true },
-            name: 'creator_earnings'
-        },
+        ...creatorStudioRoutes(Layouts.MAIN),
         {
             path: '/wallet',
             component: function() {
@@ -359,7 +344,7 @@ const Router = createRouter({
                 return import('@M/views/editors/stories/StoriesEditor.vue');
             },
             meta: {
-                layout: Layouts.FLAT,
+                layout: Layouts.POST_EDITOR,
                 auth: true,
             }
         },

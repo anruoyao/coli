@@ -15,7 +15,7 @@
                 <span>{{ $t(titleKey) }}</span>
                 <SvgIcon name="chevron-down" classes="size-icon-small" />
             </button>
-            <h1 v-if="route.name !== 'home_index'" class="ios-mobile-header__title">{{ $t(titleKey) }}</h1>
+            <component :is="route.meta.creatorStudio ? 'span' : 'h1'" v-if="route.name !== 'home_index'" class="ios-mobile-header__title">{{ $t(titleKey) }}</component>
             <div class="ios-mobile-header__actions">
                 <NotificationsButton />
             </div>
@@ -51,11 +51,8 @@ const titleKeys = {
     contest_show: 'labels.events',
     messenger_index: 'labels.messages',
     messenger_inbox: 'labels.messages',
-    creator_analytics: 'pages.creator_studio',
-    creator_calendar: 'pages.creator_studio',
-    creator_earnings: 'pages.creator_studio'
 };
-const titleKey = computed(() => titleKeys[route.name] || 'labels.home');
+const titleKey = computed(() => route.meta.creatorStudio ? 'pages.creator_studio' : titleKeys[route.name] || 'labels.home');
 
 function goBack() {
     if (window.history.length > 1) router.back();

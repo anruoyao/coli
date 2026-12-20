@@ -375,13 +375,13 @@ onBeforeUnmount(() => {
 .search-glass-control :deep([data-glass-host]) { min-height: 48px; width: 100%; color: var(--ds-text-primary); }
 .search-clear { min-width: 44px; min-height: 44px; color: var(--ds-text-secondary); font-size: 22px; }
 .search-submit, .search-load-more button, .search-error button { min-height: 44px; padding: 0 16px; color: var(--ds-text-primary); background: var(--ds-bg-2); border: 1px solid var(--ds-border); border-radius: 12px; cursor: pointer; }
-.search-filter-bar { display: flex; align-items: center; gap: 12px; padding: 12px 24px 0; }
-.search-tabs-container { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.search-tabs-container :deep(.search-tabs) { width: max-content; min-width: 100%; }
+.search-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px 0; }
+.search-tabs-container { display: flex; flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.search-tabs-container :deep(.search-tabs) { width: 100%; min-width: 0; flex-wrap: wrap; }
 .search-tabs-container :deep([data-slot="segmented-control-item"]) { flex: 1 0 auto; }
 .search-explore-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ds-accent); white-space: nowrap; }
-.search-controls { display: flex; align-items: center; overflow-x: auto; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ds-border); }
-.search-controls > * { flex: none; min-height: 44px; white-space: nowrap; }
+.search-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--ds-border); }
+.search-controls > * { flex: 1 1 auto; min-width: 0; max-width: 100%; min-height: 44px; }
 .search-controls select { padding: 0 8px; background: var(--ds-surface); color: var(--ds-text-primary); border: 1px solid var(--ds-border); border-radius: 8px; }
 .search-nsfw { display: flex; gap: 8px; align-items: center; margin-left: auto; cursor: pointer; }
 .search-nsfw input { appearance: auto; width: 18px; height: 18px; accent-color: var(--ds-accent); }
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
     .search-submit { padding-inline: 10px; font-size: var(--ds-font-caption); }
     .search-filter-bar { gap: 4px; padding: 8px 16px 0; }
     .search-explore-link { padding-inline: 8px; }
-    .search-controls { gap: 8px; padding: 8px 16px; scrollbar-width: none; }
+    .search-controls { gap: 8px; padding: 8px 16px; }
     .search-recent { padding: 16px; }
     .search-results-heading { padding: 16px 16px 8px; }
     .search-group { padding-inline: 16px; }

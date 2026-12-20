@@ -24,7 +24,7 @@
                 iconName="dash-02"
                 iconType="solar"
                 :current="route_is('business.dashboard.*')"
-            text="{{ __('business/labels.overview') }}"/>
+             text="{{ __('api/pages.creator_studio') }}"/>
 
             <x-sidebar.navlist-item
                 href="{{ route('business.ads.index') }}"

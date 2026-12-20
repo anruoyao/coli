@@ -26,6 +26,7 @@
     </template>
 
     <DesktopReactHost v-if="!appLoading && $route.matched.length"></DesktopReactHost>
+    <NotificationsModal v-if="!appLoading && $route.matched.length && notificationsOpen" />
     <PublicationEditorModal v-if="!appLoading && $route.matched.length" />
     <DesktopNotificationsBridge />
     <NetworkStatusBar></NetworkStatusBar>
@@ -54,6 +55,7 @@
     import MaintenanceOverlay from '@D/components/layout/parts/maintenance/MaintenanceOverlay.vue';
     import UserBlockedOverlay from '@D/components/layout/parts/maintenance/UserBlockedOverlay.vue';
     import { useAuthStore } from '@D/store/auth/auth.store.js';
+    import { useNotificationsStore } from '@D/store/notifications/notifications.store.js';
     import GuestAuthModal from '@D/components/auth/GuestAuthModal.vue';
     import { setAppBootPromise } from '@D/bootstrap/boot-state.js';
     import BRD from '@/kernel/websockets/brd/index.js';
@@ -73,6 +75,7 @@
             const route = useRoute();
             const appStore = useAppStore();
             const authStore = useAuthStore();
+            const notificationsStore = useNotificationsStore();
 
             const layoutType = computed(() => {
                 return route.meta.layout;
@@ -188,6 +191,7 @@
                 socialEntry,
                 appLoading: appLoading,
                 appStore: appStore,
+                notificationsOpen: computed(() => !authStore.isGuest && notificationsStore.isOpen),
                 isMainLayout: computed(() => {
                     return layoutType.value == Layouts.MAIN;
                 }),
@@ -210,6 +214,7 @@
             DesktopReactHost,
             DesktopConfirmationHost,
             DesktopNotificationsBridge,
+            NotificationsModal: defineAsyncComponent(() => import('@D/components/notifications/native/NotificationsModal.vue')),
             DesktopHomeStart,
             PublicationEditorModal,
             SocialStart,

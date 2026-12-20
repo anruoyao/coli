@@ -19,6 +19,9 @@ return [
 
 	'mark_read' => 'Mark as read',
 	'mark_all_read' => 'Mark all as read',
+	'marking_all_read' => 'Marking all notifications as read…',
+	'mark_all_read_success' => 'Existing notifications marked as read.',
+	'mark_all_read_failed' => 'Could not confirm that all notifications were marked as read. Please try again.',
 	'reacted_group' => '{count} people reacted to your post',
 	'activity_group' => '{message} ({count})',
 

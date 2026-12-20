@@ -1,13 +1,14 @@
 <template>
-    <DsModal v-if="state.isOpen" class="desktop-composer-modal" :model-value="state.isOpen" :title="$t('editor.new_post')"
-        :close-label="$t('pages.close')" :disabled="state.busy" muted-close @close="closeEditor">
+    <DsModal class="desktop-composer-modal" :model-value="state.isOpen" :title="$t('editor.new_post')"
+        :close-label="$t('pages.close')" :disabled="state.busy" muted-close composer-motion
+        @close="closeEditor" @after-leave="finishClosing">
         <PublicationEditor ref="editor" :key="state.session" :initial-section="state.section"
             :previous-draft-save="previousDraftSave" @busy-change="state.busy = $event" />
     </DsModal>
 </template>
 
 <script>
-    import { defineComponent, reactive, ref, shallowRef, onMounted, onUnmounted, watch } from 'vue';
+    import { defineComponent, reactive, ref, shallowRef, onMounted, onBeforeUnmount, watch } from 'vue';
     import { colibriEventBus } from '@/kernel/events/bus/index.js';
 
     import { useAuthStore } from '@D/store/auth/auth.store.js';
@@ -20,6 +21,7 @@
         setup: function() {
             const state = reactive({
                 isOpen: false,
+                closing: false,
                 busy: false,
                 section: null,
                 session: 0,
@@ -31,7 +33,7 @@
             const postEditorStore = usePostEditorStore();
 
             const openEditor = (data = {}) => {
-                if (state.isOpen) return;
+                if (state.isOpen || state.closing) return;
                 if (!authStore.authCheck) {
                     colibriEventBus.emit('auth-gate:request', {});
                     return;
@@ -47,21 +49,35 @@
 
             const closeEditor = () => {
                 if (!state.isOpen) return;
-                previousDraftSave.value = editor.value?.saveBeforeClose().catch(() => toastError(__t('pages.draft_failed'))) || null;
+                const currentEditor = editor.value;
+                previousDraftSave.value = currentEditor?.saveBeforeClose().catch(() => toastError(__t('pages.draft_failed'))) || null;
                 state.isOpen = false;
-                state.busy = false;
-                postEditorStore.finishEditing();
+                state.closing = true;
+                if (!currentEditor) finishClosing();
             };
 
-            watch(() => authStore.userData?.id, closeEditor);
+            const finishClosing = () => {
+                if (!state.closing) return;
+                state.closing = false;
+                state.busy = false;
+                postEditorStore.finishEditing();
+                colibriEventBus.emit('post-editor:closed');
+            };
+
+            watch(() => authStore.userData?.id, () => {
+                closeEditor();
+                finishClosing();
+                previousDraftSave.value = null;
+            });
 
             onMounted(() => {
                 colibriEventBus.on('post-editor:open', openEditor);
                 colibriEventBus.on('post-editor:close', closeEditor);
             });
 
-            onUnmounted(() => {
+            onBeforeUnmount(() => {
                 closeEditor();
+                finishClosing();
                 colibriEventBus.off('post-editor:open', openEditor);
                 colibriEventBus.off('post-editor:close', closeEditor);
             });
@@ -70,7 +86,7 @@
                 editor,
                 previousDraftSave,
                 state: state,
-                closeEditor: closeEditor
+                closeEditor, finishClosing,
             };
         },
         components: {
