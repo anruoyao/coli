@@ -40,21 +40,6 @@
     white-space: normal;
 }
 
-[data-theme='dark'] .mobile-post-composer {
-    --composer-paper: #161f24;
-    --composer-silver: #1c272c;
-    --composer-rule: #33444c;
-    --composer-text: #e9f0f1;
-    --composer-muted: #b5c6cc;
-    --composer-accent: #8dcfe2;
-    --composer-accent-strong: #a8deeb;
-    --composer-accent-soft: #1c3038;
-}
-
-[data-theme='dark'] .mobile-post-composer :is(.desktop-composer__publish-button[data-glass-host], .desktop-composer__slider-fill) {
-    color: #14282f;
-}
-
 /* When there isn't room to dock the footer, scroll it with the form instead. */
 @media (max-height: 360px) {
     .mobile-post-composer .desktop-composer__form {

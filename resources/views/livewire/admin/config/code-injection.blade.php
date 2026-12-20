@@ -1,3 +1,5 @@
+@php($exampleCode = "<script>console.log('Hello, world!');</script>")
+
 <form wire:submit.prevent="submitForm" enctype="multipart/form-data">
     @csrf
     <x-form.group>
@@ -5,7 +7,7 @@
             labelText="{{ __('admin/config.form.header_code') }}"
             type="text"
             :asText="true"
-            placeholder="E.g. <script>console.log('Hello, world!');</script>"
+            :placeholder="__('admin/config.form.example', ['example' => $exampleCode])"
             wire:model="formData.header_code"
             name="formData.header_code">
             <x-slot:feedbackInfo>
@@ -28,7 +30,7 @@
             labelText="{{ __('admin/config.form.footer_code') }}"
             type="text"
             :asText="true"
-            placeholder="E.g. <script>console.log('Hello, world!');</script>"
+            :placeholder="__('admin/config.form.example', ['example' => $exampleCode])"
             wire:model="formData.footer_code"
             name="formData.footer_code">
             <x-slot:feedbackInfo>
@@ -46,5 +48,3 @@
 
     <x-ui.buttons.pill size="sm" type="submit" btnText="{{ __('buttons.save_changes') }}"></x-ui.buttons.pill>
 </form>
-
-

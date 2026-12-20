@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { GlassInput } from '@glass/glass-input'
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import type { SettingsPageProps } from '../types'
 import { readSettingsError } from './api'

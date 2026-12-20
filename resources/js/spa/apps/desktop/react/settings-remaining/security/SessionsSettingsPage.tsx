@@ -102,7 +102,7 @@ function SessionsPanel({ initialSessions, t }: { initialSessions: Session[]; t: 
           <GlassDialogDescription>{copy('terminate_other_sessions_helper')}</GlassDialogDescription>
           <GlassDialogFooter>
             <GlassDialogClose disabled={terminating}>{t('labels.cancel')}</GlassDialogClose>
-            <GlassDialogClose variant="solid" disabled={terminating} action={terminateOtherSessions}>
+            <GlassDialogClose variant="solid" className="ios-glass-primary" disabled={terminating} action={terminateOtherSessions}>
               {terminating ? t('labels.loading') : copy('terminate_other_sessions')}
             </GlassDialogClose>
           </GlassDialogFooter>

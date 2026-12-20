@@ -3,10 +3,10 @@
 @section('pageContent')
     <x-admin.title :titleText="__('admin/users.index_title')" />
     <div class="admin-toolbar admin-glass">
-        <form method="GET" action="{{ route('admin.users.index') }}" aria-label="User filters">
-            <x-admin.filter-field label="Search" type="search" name="search" maxlength="100" :value="$filters['search'] ?? ''" />
-            <x-admin.filter-field label="Account type" name="type" :options="['' => 'All types', 'author' => 'Author', 'reader' => 'Reader']" :value="$filters['type'] ?? ''" />
-            <x-admin.filter-field label="Status" name="status" :options="['' => 'All statuses', 'active' => 'Active', 'blocked' => 'Blocked', 'suspended' => 'Suspended']" :value="$filters['status'] ?? ''" />
+        <form method="GET" action="{{ route('admin.users.index') }}" aria-label="{{ __('admin/ops_ui.users.filters') }}">
+            <x-admin.filter-field :label="__('admin/ops_ui.fields.search')" type="search" name="search" maxlength="100" :value="$filters['search'] ?? ''" />
+            <x-admin.filter-field :label="__('admin/ops_ui.users.account_type')" name="type" :options="['' => __('admin/ops_ui.users.all_types'), 'author' => __('labels.author'), 'reader' => __('labels.reader')]" :value="$filters['type'] ?? ''" />
+            <x-admin.filter-field :label="__('admin/ops_ui.fields.status')" name="status" :options="['' => __('admin/ops_ui.users.all_statuses'), 'active' => __('admin/ops_ui.status.active'), 'blocked' => __('admin/ops_ui.status.blocked'), 'suspended' => __('admin/ops_ui.status.suspended')]" :value="$filters['status'] ?? ''" />
             @include('admin::operations.filter-actions', ['listRoute' => 'admin.users.index', 'exportRoute' => 'admin.users.export'])
         </form>
     </div>
@@ -16,25 +16,25 @@
             @can('admin.users.manage')
                 @if($users->isNotEmpty())
                     <fieldset class="flex flex-wrap items-end gap-3 mb-4">
-                        <legend class="mb-2 font-medium">Change status for selected accounts</legend>
-                        <select name="decision" aria-label="Account action" class="admin-ops-input"><option value="ban">Ban</option><option value="unban">Unban</option></select>
-                        <input name="reason" aria-label="Reason" placeholder="Reason" value="{{ old('reason') }}" maxlength="255" required class="admin-ops-input">
-                        <x-ui.buttons.pill type="submit" size="sm" :btnText="config('admin_operations.dual_review') ? 'Request second review' : 'Apply to selected'" />
+                        <legend class="mb-2 font-medium">{{ __('admin/ops_ui.users.change_selected') }}</legend>
+                        <select name="decision" aria-label="{{ __('admin/ops_ui.users.account_action') }}" class="admin-ops-input"><option value="ban">{{ __('admin/ops_ui.users.ban') }}</option><option value="unban">{{ __('admin/ops_ui.users.unban') }}</option></select>
+                        <input name="reason" aria-label="{{ __('admin/ops_ui.fields.reason') }}" placeholder="{{ __('admin/ops_ui.fields.reason') }}" value="{{ old('reason') }}" maxlength="255" required class="admin-ops-input">
+                        <x-ui.buttons.pill type="submit" size="sm" :btnText="__(config('admin_operations.dual_review') ? 'admin/ops_ui.actions.request_review' : 'admin/ops_ui.users.apply_selected')" />
                     </fieldset>
                 @endif
             @endcan
-            <div class="admin-table-scroll" tabindex="0" role="region" aria-label="User accounts"><table class="admin-ops-table">
-                <thead><tr>@can('admin.users.manage')<th scope="col">Select</th>@endcan<th scope="col">Account</th><th scope="col">Email</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Last seen</th></tr></thead>
+            <div class="admin-table-scroll" tabindex="0" role="region" aria-label="{{ __('admin/ops_ui.users.accounts') }}"><table class="admin-ops-table">
+                <thead><tr>@can('admin.users.manage')<th scope="col">{{ __('admin/ops_ui.users.select') }}</th>@endcan<th scope="col">{{ __('admin/ops_ui.users.account') }}</th><th scope="col">{{ __('admin/ops_ui.fields.email') }}</th><th scope="col">{{ __('admin/ops_ui.fields.type') }}</th><th scope="col">{{ __('admin/ops_ui.fields.status') }}</th><th scope="col">{{ __('admin/ops_ui.fields.joined') }}</th><th scope="col">{{ __('admin/ops_ui.fields.last_seen') }}</th></tr></thead>
                 <tbody>
                     @forelse($users as $userData)
                         <tr>
                             @can('admin.users.manage')
-                                <td>@unless($userData->id === me()->id || $userData->isRoot() || $userData->isAdmin())<label class="admin-check"><input type="checkbox" name="ids[]" value="{{ $userData->id }}" aria-label="Select {{ $userData->username }}"></label>@endunless</td>
+                                <td>@unless($userData->id === me()->id || $userData->isRoot() || $userData->isAdmin())<label class="admin-check"><input type="checkbox" name="ids[]" value="{{ $userData->id }}" aria-label="{{ __('admin/ops_ui.users.select_account', ['username' => $userData->username]) }}"></label>@endunless</td>
                             @endcan
                             <td><x-table.avatar :avatarSrc="$userData->avatar_url" :name="$userData->name" :link="route('admin.users.overview', $userData->id)" /><span class="text-lab-sc">{{ '@'.$userData->username }} · #{{ $userData->id }}</span></td>
-                            <td>{{ hide_email_address($userData->email) }}</td><td>{{ $userData->type->label() }}</td><td>{{ $userData->status->value }}</td><td>{{ $userData->getCreatedAt()->getFormatted() }}</td><td>{{ ($userData->last_active ? $userData->getLastActive()->getTimeAgo() : '—') }}</td>
+                            <td>{{ hide_email_address($userData->email) }}</td><td>{{ $userData->type->label() }}</td><td>{{ __('admin/ops_ui.status.'.$userData->status->value) }}</td><td>{{ $userData->getCreatedAt()->getFormatted() }}</td><td>{{ ($userData->last_active ? $userData->getLastActive()->getTimeAgo() : '—') }}</td>
                         </tr>
-                    @empty<tr><td colspan="7">No matching accounts.</td></tr>@endforelse
+                    @empty<tr><td colspan="{{ me()->can('admin.users.manage') ? 7 : 6 }}">{{ __('admin/ops_ui.users.empty') }}</td></tr>@endforelse
                 </tbody>
             </table></div>
         </form>

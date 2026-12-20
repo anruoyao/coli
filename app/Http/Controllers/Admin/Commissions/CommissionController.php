@@ -49,7 +49,7 @@ class CommissionController extends Controller
         $dispute = CommissionDispute::with('order.paymentIntent')->findOrFail($disputeId);
         abort_unless($request->user()->can('admin.finance.manage'), 403);
         if ($data['release_amount_cents'] > $dispute->order->amount_cents) {
-            throw ValidationException::withMessages(['release_amount_cents' => 'The release cannot exceed the escrow amount.']);
+            throw ValidationException::withMessages(['release_amount_cents' => __('admin/trade_ui.commissions.release_limit')]);
         }
 
         $commissions->resolveDispute(
@@ -65,6 +65,6 @@ class CommissionController extends Controller
             'resolution' => $data['resolution'],
         ]);
 
-        return back()->with('status', 'Dispute resolution submitted.');
+        return back()->with('status', __('admin/trade_ui.commissions.resolution_submitted'));
     }
 }

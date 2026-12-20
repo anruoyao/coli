@@ -9,7 +9,7 @@
         <form method="GET" action="{{ route('admin.payments.intents') }}" aria-label="筛选支付意图">
             @php($gatewayNames = array_unique([...array_keys($definitions), ...array_filter([$filters['gateway'] ?? null])]))
             <x-admin.filter-field label="网关" name="gateway" :value="$filters['gateway'] ?? ''" :options="['' => '全部'] + collect($gatewayNames)->mapWithKeys(fn ($name) => [$name => $name])->all()" />
-            <x-admin.filter-field label="状态" name="status" :value="$filters['status'] ?? ''" :options="['' => '全部'] + collect(\App\Enums\Payment\IntentStatus::cases())->mapWithKeys(fn ($status) => [$status->value => $status->value])->all()" />
+            <x-admin.filter-field label="状态" name="status" :value="$filters['status'] ?? ''" :options="['' => '全部'] + collect(\App\Enums\Payment\IntentStatus::cases())->mapWithKeys(fn ($status) => [$status->value => __('admin/trade_ui.status.'.$status->value)])->all()" />
             <x-admin.filter-field label="开始日期" type="date" name="from" :value="$filters['from'] ?? ''" />
             <x-admin.filter-field label="结束日期" type="date" name="to" :value="$filters['to'] ?? ''" />
             <x-admin.filter-field label="最小金额（最小货币单位）" type="number" min="0" name="min_amount" :value="$filters['min_amount'] ?? ''" />
@@ -31,7 +31,7 @@
                     <x-table.td>{{ $intent->user?->name ?? '—' }}</x-table.td>
                     <x-table.td>{{ $intent->gateway }}</x-table.td>
                     <x-table.td>{{ \App\Services\Payment\MinorAmount::decimal($intent->amount) }} {{ $intent->currency }}</x-table.td>
-                    <x-table.td>{{ $intent->status->value }}</x-table.td>
+                    <x-table.td>{{ __('admin/trade_ui.status.'.$intent->status->value) }}</x-table.td>
                     <x-table.td>{{ $intent->created_at }}</x-table.td>
                 </x-table.tr>
             @empty

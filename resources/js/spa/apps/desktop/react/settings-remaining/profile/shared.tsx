@@ -1,6 +1,6 @@
 import { type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { GlassButton } from '@glass/glass-button'
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import '../switch-fallback.css'
 
 type RuntimeWindow = Window & {

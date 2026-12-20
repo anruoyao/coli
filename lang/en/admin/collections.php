@@ -3,6 +3,7 @@
 return [
     'index_title' => 'Collections',
     'export_button' => 'Export CSV',
+    'approve_before_publishing' => 'Approve this collection in the moderation workbench first.',
     'featured' => 'Featured',
     'statuses' => [
         'draft' => 'Draft',
@@ -15,6 +16,7 @@ return [
         'unlisted' => 'Unlisted',
         'private' => 'Private',
         'paid' => 'Paid',
+        'members_only' => 'Members only',
     ],
     'filters' => [
         'keyword' => 'Title, slug, description or author',
@@ -31,6 +33,7 @@ return [
         'clear' => 'Clear',
     ],
     'stats' => [
+        'summary' => 'Collection totals',
         'total' => 'Total collections',
         'total_desc' => 'All active records',
         'public' => 'Public collections',

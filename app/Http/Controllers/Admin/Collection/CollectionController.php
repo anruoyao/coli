@@ -175,7 +175,7 @@ class CollectionController extends Controller
         DB::transaction(function () use ($collectionId) {
             $collection = Collection::lockForUpdate()->findOrFail($collectionId);
             $this->ensureOutsideReview($collection);
-            abort_if($collection->moderation_rejected_at, 409, 'Approve this collection in the moderation workbench first.');
+            abort_if($collection->moderation_rejected_at, 409, __('admin/collections.approve_before_publishing'));
             $collection->update(['status' => CollectionStatus::PUBLISHED]);
             $this->recordAudit('published', $collection);
         }, 3);
@@ -387,13 +387,13 @@ class CollectionController extends Controller
             ]);
         }, 3);
 
-        return back()->with('admin_notice', $applied ? 'Decision recorded.' : 'Submitted for second review.');
+        return back()->with('admin_notice', __($applied ? 'admin/ops_ui.reviews.decision_recorded' : 'admin/ops_ui.reviews.submitted'));
     }
 
     private function ensureOutsideReview(Collection $collection): void
     {
         abort_if(config('admin_operations.dual_review') && $collection->moderation_queued_at, 409,
-            'Decide this review in the moderation workbench first.');
+            __('admin/ops_ui.reviews.complete_in_workbench'));
     }
 
     private function uploadCover(Collection $collection, Request $request): Media

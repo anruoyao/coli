@@ -4,8 +4,7 @@ import { GlassButton } from '@glass/glass-button'
 import { GlassInput } from '@glass/glass-input'
 import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescription, GlassPopoverTitle, GlassPopoverTrigger } from '@glass/glass-popover'
 import { GlassTabs } from '@glass/glass-tabs'
-import { Checkbox } from '@glass/controls/Checkbox'
-import { Switch } from '@glass/controls/Switch'
+import { Checkbox, Switch } from '@/kernel/services/liquid-glass/controls'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 
 type FilterOption = {
@@ -317,7 +316,6 @@ function MetadataChecks({
           checked={Boolean(values[item.key])}
           onChange={checked => onChange(item.key, checked)}
           label={item.value}
-          color="#5c5d63"
           size="sm"
         />
       ))}
@@ -667,7 +665,7 @@ export default function MarketplacePage({ navigate, labels }: Props) {
               <button type="button" className="react-marketplace-filter-reset" onClick={() => setDraftFilter(createFilter())}>
                 {labels.reset}
               </button>
-              <GlassPopoverClose variant="solid" className="react-marketplace-filter-apply" onClick={applyDraftFilter}>
+              <GlassPopoverClose variant="solid" className="react-marketplace-filter-apply ios-glass-primary" onClick={applyDraftFilter}>
                 {labels.apply}
                 {draftActiveFiltersCount > 0 && <span>· {draftActiveFiltersCount}</span>}
               </GlassPopoverClose>

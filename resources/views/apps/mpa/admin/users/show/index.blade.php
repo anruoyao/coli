@@ -192,7 +192,7 @@
 				</x-line-table.row>
 				<x-line-table.row>
 					<x-slot:labelText>
-						IP address
+						{{ __('admin/ops_ui.devices.ip_address') }}
 					</x-slot:labelText>
 					<x-slot:labelValue>
 						{{ $userData->ip_address }}

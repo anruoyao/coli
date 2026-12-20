@@ -39,7 +39,7 @@ class PostController extends Controller
     {
         $postData = Post::active()->findOrFail($postId);
 
-        abort_if(config('admin_operations.dual_review') && $postData->moderation_queued_at, 409, 'Decide this review in the moderation workbench first.');
+        abort_if(config('admin_operations.dual_review') && $postData->moderation_queued_at, 409, __('admin/ops_ui.reviews.complete_in_workbench'));
         AdminAudit::record('posts', 'delete_requested', 'post', $postId, ['user_id' => $postData->user_id]);
         $deletedPosts = (new DeletePostAction($postData))->execute();
         DeletePostAction::decrementPublicationCounts($deletedPosts);

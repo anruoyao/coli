@@ -7,9 +7,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminList
 {
-    public static function filters(Request $request, string $list, array $rules): array
+    public static function filters(Request $request, string $list, array $rules, array $attributes = []): array
     {
-        $filters = array_filter($request->validate($rules), fn ($value) => $value !== null && $value !== '');
+        $filters = array_filter($request->validate($rules, [], $attributes), fn ($value) => $value !== null && $value !== '');
         $key = 'admin.filters.'.$list;
         if ($request->query('filters') === 'reset') {
             $request->session()->forget($key);

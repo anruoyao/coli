@@ -3,6 +3,7 @@
 return [
     'index_title' => '合集管理',
     'export_button' => '导出 CSV',
+    'approve_before_publishing' => '请先在审核工作台通过此合集。',
     'featured' => '推荐',
     'statuses' => [
         'draft' => '草稿',
@@ -15,6 +16,7 @@ return [
         'unlisted' => '不公开列出',
         'private' => '私密',
         'paid' => '付费',
+        'members_only' => '仅会员可见',
     ],
     'filters' => [
         'keyword' => '标题、别名、描述或作者',
@@ -31,6 +33,7 @@ return [
         'clear' => '清除',
     ],
     'stats' => [
+        'summary' => '合集统计',
         'total' => '合集总数',
         'total_desc' => '全部未删除记录',
         'public' => '公开合集',
@@ -53,7 +56,7 @@ return [
         'followers' => '关注数',
         'created_at' => '创建时间',
     ],
-    'top_title' => 'Top 10 合集',
+    'top_title' => '合集前 10 名',
     'top_caption' => '按帖子数排序',
     'top_empty' => '暂无合集。',
     'form' => [

@@ -5,12 +5,12 @@
                 <x-page-states.message iconName="check-circle" iconType="line" title="{{ __('admin/config.empty_state.ffmpeg_test_ok.title') }}" desc="{{ __('admin/config.empty_state.ffmpeg_test_ok.desc') }}" />
             </div>
             <div class="flex flex-col gap-8">
-                <x-code.dump label="FFMPEG Output" dumpText="{{ $ffmpegOutput }}" />
-                <x-code.dump label="FFProbe Output" dumpText="{{ $ffprobeOutput }}" />
+                <x-code.dump :label="__('admin/config.ffmpeg_test.ffmpeg_output')" dumpText="{{ $ffmpegOutput }}" />
+                <x-code.dump :label="__('admin/config.ffmpeg_test.ffprobe_output')" dumpText="{{ $ffprobeOutput }}" />
             </div>
         </x-form.group>
     @elseif ($error)
-        <x-code.dump label="Error" dumpText="{{ $error }}" />
+        <x-code.dump :label="__('admin/config.ffmpeg_test.error')" dumpText="{{ $error }}" />
     @endif
 
     @if (! $isTested)

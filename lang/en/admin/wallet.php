@@ -17,5 +17,6 @@ return [
         'commission_transfer' => 'Transfer Fee, %',
         'cashout_methods' => 'Cashout Methods',
         'cashout_methods_helper' => 'List comma separated methods that will be available for cashout.',
+        'cashout_methods_example' => 'E.g. Bank Transfer, PayPal, Stripe',
     ],
 ];

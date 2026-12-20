@@ -10,7 +10,7 @@
         <dt>网关</dt><dd>{{ $intent->gateway }}</dd>
         <dt>网关参考号</dt><dd>{{ $intent->reference ?? '—' }}</dd>
         <dt>金额</dt><dd>{{ \App\Services\Payment\MinorAmount::decimal($intent->amount) }} {{ $intent->currency }}</dd>
-        <dt>状态</dt><dd>{{ $intent->status->value }}</dd>
+        <dt>状态</dt><dd>{{ __('admin/trade_ui.status.'.$intent->status->value) }}</dd>
         <dt>说明</dt><dd>{{ $intent->description ?: '—' }}</dd>
         <dt>创建时间</dt><dd>{{ $intent->created_at }}</dd>
         <dt>支付时间</dt><dd>{{ $intent->paid_at ?? '—' }}</dd>
@@ -39,7 +39,7 @@
                     <x-table.tr>
                         <x-table.td>{{ $refund->gateway_refund_id ?? '—' }}</x-table.td>
                         <x-table.td>{{ \App\Services\Payment\MinorAmount::decimal($refund->amount) }} {{ $refund->currency }}</x-table.td>
-                        <x-table.td>{{ $refund->status->value }} @if ($refund->metadata['needs_review'] ?? false)（需核对）@endif</x-table.td>
+                        <x-table.td>{{ __('admin/trade_ui.status.'.$refund->status->value) }} @if ($refund->metadata['needs_review'] ?? false)（需核对）@endif</x-table.td>
                         <x-table.td>{{ $refund->reason }}</x-table.td>
                         <x-table.td>{{ $refund->created_at }}</x-table.td>
                     </x-table.tr>
@@ -62,7 +62,7 @@
                 <x-table.tr>
                     <x-table.td>{{ $event->event_id }}</x-table.td>
                     <x-table.td>{{ $event->type }}</x-table.td>
-                    <x-table.td>{{ $event->status }}</x-table.td>
+                    <x-table.td>{{ __('admin/trade_ui.webhook_status')[$event->status] ?? $event->status }}</x-table.td>
                     <x-table.td>{{ $event->processed_at ?? '—' }}</x-table.td>
                     <x-table.td>{{ $event->error ?? '—' }}</x-table.td>
                 </x-table.tr>

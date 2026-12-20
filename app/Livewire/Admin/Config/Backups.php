@@ -88,7 +88,7 @@ class Backups extends Component
         try {
             $backupName = basename($backupName);
             if (! preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._-]*\.zip\z/i', $backupName)) {
-                throw new \RuntimeException('Invalid backup filename.');
+                throw new \RuntimeException(__('admin/config.validation.invalid_backup_filename'));
             }
 
             $path = "backups/{$backupName}";
@@ -114,7 +114,7 @@ class Backups extends Component
             if (cache()->has('system:backup:processing') || cache()->has('system:database:restore:last')) {
                 $last = cache()->get('system:database:restore:last');
                 if (($last['status'] ?? null) === 'running') {
-                    throw new \RuntimeException('A database restore is already running.');
+                    throw new \RuntimeException(__('admin/config.validation.restore_already_running'));
                 }
             }
 

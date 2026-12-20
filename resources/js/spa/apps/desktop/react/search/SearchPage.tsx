@@ -5,7 +5,7 @@ import { GlassButton } from '@glass/glass-button'
 import { GlassLayer } from '@glass/glass-layer'
 import { GlassSelect } from '@glass/glass-select'
 import { GlassTabs } from '@glass/glass-tabs'
-import { Checkbox } from '@glass/controls/Checkbox'
+import { Checkbox } from '@/kernel/services/liquid-glass/controls'
 import { AxiosAuth } from '@/kernel/services/axios/index.js'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 
@@ -557,7 +557,6 @@ export default function SearchPage(props: Props) {
               checked={filters.nsfw}
               onChange={handleNsfwChange}
               label={props.labels.includeNsfw}
-              color="#145a70"
               size="sm"
             />
           </div>

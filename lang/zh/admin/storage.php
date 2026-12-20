@@ -4,6 +4,11 @@ return [
     'index_title' => '文件存储',
     'no_disk_description' => '暂无描述。您可以在磁盘配置文件中添加描述。',
     'show_title' => '磁盘用量',
+    'disk_types' => [
+        's3' => 'S3 存储',
+        'ftp' => 'FTP 存储',
+        'public' => '公共存储',
+    ],
     'metrics' => [
         'image' => [
             'title' => '图片',

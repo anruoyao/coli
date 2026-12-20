@@ -17,5 +17,6 @@ return [
         'commission_transfer' => '转账手续费，%',
         'cashout_methods' => '提现方式',
         'cashout_methods_helper' => '列出可供提现的多种方式，用逗号分隔。',
+        'cashout_methods_example' => '例如：银行转账, PayPal, Stripe',
     ],
 ];

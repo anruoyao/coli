@@ -14,7 +14,7 @@ class DashController extends Controller
 
         return view('admin::dash.index', [
             'days' => $days,
-            'metrics' => $dashboard->metrics($days, $request->user()->can('admin.finance.view')),
+            'metrics' => $dashboard->metrics($days, $request->user()),
         ]);
     }
 }

@@ -38,7 +38,7 @@ class ReportController extends Controller
     {
         DB::transaction(function () use ($reportId) {
             $report = Report::lockForUpdate()->findOrFail($reportId);
-            abort_if(config('admin_operations.dual_review') && $report->status === ReportStatus::PENDING, 409, 'Resolve the report in the moderation workbench before deleting it.');
+            abort_if(config('admin_operations.dual_review') && $report->status === ReportStatus::PENDING, 409, __('admin/reports.resolve_before_deleting'));
             AdminAudit::record('reports', 'deleted', 'report', $reportId, ['before' => $report->status->value]);
             $report->delete();
         }, 3);
@@ -63,6 +63,6 @@ class ReportController extends Controller
             'level' => 1, 'category' => 'policy', 'reason' => 'Report detail decision',
         ]);
 
-        return back()->with('admin_notice', $applied ? 'Decision recorded.' : 'Submitted for second review.');
+        return back()->with('admin_notice', __($applied ? 'admin/ops_ui.reviews.decision_recorded' : 'admin/ops_ui.reviews.submitted'));
     }
 }

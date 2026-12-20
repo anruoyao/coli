@@ -4,11 +4,15 @@ namespace App\Services\Admin;
 
 use App\Enums\User\UserRole;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class AdminReviews
 {
+    public const FILTERS = ['all', 'actionable', 'mine'];
+
     private const PERMISSIONS = [
         'moderation' => 'admin.moderation.decide',
         'account_status' => 'admin.users.manage',
@@ -44,13 +48,26 @@ class AdminReviews
         }, 3);
     }
 
-    public function pending()
+    public function pending(User $actor, string $filter): LengthAwarePaginator
     {
-        $actions = array_filter(self::PERMISSIONS, fn ($permission) => Gate::allows($permission));
+        return $this->pendingFor($actor, $filter)->leftJoin('users', 'users.id', '=', 'admin_reviews.requester_id')
+            ->select('admin_reviews.*', 'users.username')->orderBy('admin_reviews.id')->paginate(20)
+            ->appends($filter === 'all' ? [] : ['filter' => $filter]);
+    }
 
-        return DB::table('admin_reviews')->leftJoin('users', 'users.id', '=', 'admin_reviews.requester_id')
-            ->where('state', 'pending')->whereIn('action', array_keys($actions))
-            ->select('admin_reviews.*', 'users.username')->orderBy('admin_reviews.id')->paginate(20);
+    public function countActionable(User $actor): int
+    {
+        return $this->pendingFor($actor, 'actionable')->count();
+    }
+
+    private function pendingFor(User $actor, string $filter): Builder
+    {
+        $actions = array_filter(self::PERMISSIONS, fn ($permission) => $actor->can($permission));
+
+        return DB::table('admin_reviews')->where('state', 'pending')->whereIn('action', array_keys($actions))
+            ->when($filter === 'actionable', fn ($query) => $query->where(fn ($other) => $other
+                ->whereNull('admin_reviews.requester_id')->orWhere('admin_reviews.requester_id', '!=', $actor->getKey())))
+            ->when($filter === 'mine', fn ($query) => $query->where('admin_reviews.requester_id', $actor->getKey()));
     }
 
     public function resolve(int $id, bool $approve, string $reason): void

@@ -4,6 +4,11 @@ return [
     'index_title' => 'File Storage',
     'no_disk_description' => 'No description available. You can add a description in the disk configuration file.',
     'show_title' => 'Disk Usage',
+    'disk_types' => [
+        's3' => 'S3 storage',
+        'ftp' => 'FTP storage',
+        'public' => 'Public storage',
+    ],
     'metrics' => [
         'image' => [
             'title' => 'Images',

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogTitle, GlassDialogTrigger } from '@glass/glass-dialog'
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import { colibriEventBus } from '@/kernel/events/bus/index.js'
 import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { confirmAction } from '../confirmation/confirm-action'
@@ -263,7 +263,7 @@ function GroupEditorForm({ props, labels, initial, chatId }: PageProps & { initi
             <span id={`${fieldId}-description-help`} className="messenger-group-field-help">{text(props, 'chat.forms.group_editor.description_helper', labels.groupDescription)}</span>
           </div>
           <div className="messenger-form-switch">
-            <Switch label={labels.groupVisibility} description={labels.groupVisibilityDescription} labelSide="left" color="#145a70" checked={form.visibility} onChange={visibility => setForm(current => ({ ...current, visibility }))} disabled={action.busy} />
+            <Switch label={labels.groupVisibility} description={labels.groupVisibilityDescription} labelSide="left" checked={form.visibility} onChange={visibility => setForm(current => ({ ...current, visibility }))} disabled={action.busy} />
           </div>
         </div>
         <div className="messenger-form-actions">

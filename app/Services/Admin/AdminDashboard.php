@@ -4,8 +4,10 @@ namespace App\Services\Admin;
 
 use App\Enums\Payment\PaymentStatus;
 use App\Enums\Post\PostStatus;
+use App\Models\AppealTicket;
 use App\Models\Cashout;
 use App\Models\Post;
+use App\Models\User;
 use App\Services\User\PresenceService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -15,10 +17,15 @@ use Throwable;
 
 class AdminDashboard
 {
-    public function __construct(private ModerationQueue $moderation, private SystemHealth $system) {}
+    public function __construct(
+        private ModerationQueue $moderation,
+        private SystemHealth $system,
+        private AdminReviews $reviews,
+    ) {}
 
-    public function metrics(int $days, bool $includeFinance): array
+    public function metrics(int $days, User $actor): array
     {
+        $includeFinance = $actor->can('admin.finance.view');
         $today = today();
         $start = $today->copy()->subDays($days - 1);
         $compute = fn () => $this->aggregate($start, $today, $includeFinance);
@@ -27,14 +34,42 @@ class AdminDashboard
         } catch (Throwable) {
             $metrics = $compute();
         }
-        $queues = $this->system->queues();
-
         return $metrics + [
+            'date' => $today->toDateString(),
             'online' => app(PresenceService::class)->onlineCounts(),
-            'moderation' => $this->moderation->counts(),
-            'withdrawals' => $includeFinance ? Cashout::pending()->count() : null,
-            'backlog' => $queues->contains(fn ($queue) => $queue['waiting'] === null) ? null : $queues->sum('waiting'),
-            'failed' => $this->system->probe(fn () => $this->system->failedJobs()?->count()),
+        ] + $this->workQueue($actor, $includeFinance);
+    }
+
+    private function workQueue(User $actor, bool $includeFinance): array
+    {
+        $attention = [];
+        $backlog = null;
+        if ($actor->can('admin.moderation.view')) {
+            $moderation = $this->moderation->counts();
+            $overdue = $this->moderation->query(['type' => 'report', 'sla' => 'overdue'])->count();
+            if ($overdue > 0) {
+                $attention['overdue'] = [$overdue, 'warning', route('admin.moderation.index', ['type' => 'report', 'sla' => 'overdue']), 'warning'];
+            }
+            $attention['reports'] = [$moderation['report'], 'flag', route('admin.moderation.index', ['type' => 'report']), 'neutral'];
+            $attention['content'] = [array_sum($moderation) - $moderation['report'], 'inbox', route('admin.moderation.index', ['type' => 'content']), 'neutral'];
+            $attention['appeals'] = [AppealTicket::whereIn('status', ['open', 'reviewing'])->count(), 'shield', route('admin.appeals.index', ['status' => 'active']), 'neutral'];
+        }
+        if ($actor->can('admin.reviews.access')) {
+            $attention['reviews'] = [$this->reviews->countActionable($actor), 'shield', route('admin.reviews.index', ['filter' => 'actionable']), 'neutral'];
+        }
+        if ($includeFinance) {
+            $attention['withdrawals'] = [Cashout::pending()->count(), 'wallet', route('admin.cashouts.index', ['status' => 'pending']), 'neutral'];
+        }
+        if ($actor->can('admin.system.view')) {
+            $queues = $this->system->queues();
+            $backlog = $queues->isEmpty() || $queues->contains(fn ($queue) => $queue['waiting'] === null) ? null : $queues->sum('waiting');
+            $failed = $this->system->probe(fn () => $this->system->failedJobs()?->count());
+            $attention['failed'] = [$failed, 'pulse', route('admin.system.index').'#failed-jobs', $failed > 0 ? 'warning' : 'neutral'];
+        }
+
+        return [
+            'attention' => $attention,
+            'backlog' => $backlog,
         ];
     }
 

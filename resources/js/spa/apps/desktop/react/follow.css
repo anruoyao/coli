@@ -8,7 +8,7 @@
     place-items: center;
     padding: 0 12px;
     color: var(--ds-on-accent, #fff);
-    background: var(--ds-accent-solid, #145a70);
+    background: var(--ds-accent-solid, #262626);
     border: 1px solid transparent;
     border-radius: 999px;
     font: 650 13px/1.15 var(--ds-font-sans, system-ui, sans-serif);
@@ -16,7 +16,7 @@
     cursor: pointer;
     transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
-.react-follow-control:hover:not([aria-disabled='true']) { background: var(--ds-accent-hover, #124f62); }
+.react-follow-control:hover:not([aria-disabled='true']) { background: var(--ds-accent-hover, #3b3b3b); }
 .react-follow-control:is([data-state='following'], [data-state='requested']) {
     color: var(--ds-text-secondary);
     background: var(--ds-surface);
@@ -28,7 +28,7 @@
 }
 .react-follow-control[aria-busy='true'] { cursor: progress; }
 .react-follow-control:focus-visible {
-    outline: 2px solid var(--ds-focus-ring, #145a70);
+    outline: 2px solid var(--ds-focus-ring, #545454);
     outline-offset: 2px;
 }
 .react-follow-control__contents { display: inline-grid; place-items: center; }

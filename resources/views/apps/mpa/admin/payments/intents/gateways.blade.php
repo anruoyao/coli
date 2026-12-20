@@ -36,7 +36,7 @@
                     <x-table.td>{{ $capability->webhooks ? '支持' : '—' }}</x-table.td>
                     <x-table.td>
                         @forelse ($recent[$name] as $event)
-                            <div>{{ $event->created_at }} · {{ $event->type }} · {{ $event->status }}</div>
+                            <div>{{ $event->created_at }} · {{ $event->type }} · {{ __('admin/trade_ui.webhook_status')[$event->status] ?? $event->status }}</div>
                         @empty
                             —
                         @endforelse

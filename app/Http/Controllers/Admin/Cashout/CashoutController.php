@@ -72,7 +72,7 @@ class CashoutController extends Controller
     {
         $this->getCashoutData($id);
         if (! $reviews->submit('withdrawal', compact('id', 'decision'))) {
-            return back()->with('admin_notice', 'Submitted for second review.');
+            return back()->with('admin_notice', __('admin/ops_ui.reviews.submitted'));
         }
         $destination = $decision === 'delete' ? redirect()->route('admin.cashouts.index') : redirect()->route('admin.cashouts.show', $id);
 

@@ -9,7 +9,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-[data-theme='light'] .settings-page { --settings-edge: rgb(42 26 65 / 20%); }
+[data-theme='light'] .settings-page { --settings-edge: rgb(0 0 0 / 20%); }
 .settings-layout {
     display: grid;
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);

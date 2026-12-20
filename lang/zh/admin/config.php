@@ -28,6 +28,11 @@ return [
         'completed' => '数据库恢复完成，连接健康检查通过。',
         'failed' => '数据库恢复失败：',
     ],
+    'ffmpeg_test' => [
+        'ffmpeg_output' => 'FFmpeg 输出',
+        'ffprobe_output' => 'FFprobe 输出',
+        'error' => '错误',
+    ],
     'upload_settings' => '上传限制',
 	'tabs' => [
         'system' => '系统',
@@ -56,6 +61,7 @@ return [
         'features_status' => '功能状态。使用开关启用/禁用。',
         'translation_enabled' => '启用翻译服务',
         'translation_driver' => '翻译驱动',
+        'translation_openai_compatible' => '兼容 OpenAI 的 API',
         'translation_api_url' => '翻译服务地址',
         'translation_api_key' => '服务密钥（可选）',
         'translation_source' => '默认源语言',
@@ -93,6 +99,7 @@ return [
         'footer_code_enabled' => '底部 JS/CSS 已启用',
         'header_code_helper' => '它将被注入到 </head> 标签之前。您可以随意添加任意数量的代码，例如 Google Analytics、Facebook Pixel 以及任何其他代码，包括 CDN。请确保将代码保持在 <script> 或 <style> 标签内。',
         'footer_code_helper' => '它将被注入到 </body> 标签之前。规则与头部代码相同。',
+        'example' => '例如：:example',
         'merchant_login' => '商户登录名',
         'shop_id_helper' => '店铺 ID 用于在提供商中标识店铺。',
         'acquiring_currency' => '收款货币',
@@ -177,6 +184,8 @@ return [
 	],
     'validation' => [
         'backup_processing' => '备份正在进行中。请稍后再试。',
+        'invalid_backup_filename' => '备份文件名无效。',
+        'restore_already_running' => '已有数据库恢复任务正在进行。',
         'ffmpeg_path_error' => 'FFMPEG 路径无效或未找到。请确保它已安装并可执行。参考文档以获取更多信息。',
         'ffprobe_path_error' => 'FFProbe 路径无效或未找到。请确保它已安装并可执行。参考文档以获取更多信息。',
         'temporary_directory_error' => '临时目录无效或不可写。如果该目录不存在，请手动创建并使其可写。',

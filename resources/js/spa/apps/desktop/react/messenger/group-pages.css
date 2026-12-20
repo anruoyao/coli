@@ -1,20 +1,12 @@
 /* Group surfaces are ordinary reading/form surfaces; glass is reserved for
    the dialog and interactive controls, not repeated around every section. */
 :is(.messenger-group-page, .messenger-group-invite-dialog) {
-  --group-accent: #145a70;
-  --group-accent-fill: #145a70;
-  --group-accent-hover: #124e62;
-  --group-accent-wash: #e1eeef;
+  --group-accent: var(--ds-accent);
+  --group-accent-fill: var(--ds-accent-solid);
+  --group-accent-hover: var(--ds-accent-hover);
+  --group-accent-wash: var(--ds-accent-subtle);
   --group-inset: clamp(18px, 4vw, 42px);
   color: var(--ds-text-primary);
-}
-
-[data-theme='dark'] :is(.messenger-group-page, .messenger-group-invite-dialog),
-:is(.messenger-group-page, .messenger-group-invite-dialog)[data-glass-tone='dark'] {
-  --group-accent: #95cddd;
-  --group-accent-fill: #22677d;
-  --group-accent-hover: #27788f;
-  --group-accent-wash: #203a43;
 }
 
 .messenger-content-pane.messenger-group-page,
@@ -133,7 +125,7 @@
   bottom: -3px;
   width: 32px;
   height: 32px;
-  color: #fff;
+  color: var(--ds-on-accent);
   background: var(--group-accent-fill);
   border: 2px solid var(--ds-bg-0);
   border-radius: 50%;
@@ -308,7 +300,7 @@
 
 :is(.messenger-group-page, .messenger-group-invite-dialog) .messenger-group-primary {
   min-width: 110px;
-  color: #fff;
+  color: var(--ds-on-accent);
   background: var(--group-accent-fill);
   border: 0;
   font-size: 14px;
@@ -319,6 +311,7 @@
 }
 
 :is(.messenger-group-page, .messenger-group-invite-dialog) .messenger-group-primary.is-danger {
+  color: var(--ds-on-danger);
   background: var(--ds-danger-solid);
 }
 

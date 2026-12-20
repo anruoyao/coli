@@ -98,11 +98,11 @@
 						</x-slot:labelValue>
 					</x-line-table.row>
 					<x-line-table.row>
-						<x-slot:labelText>Priority</x-slot:labelText>
-						<x-slot:labelValue>{{ ucfirst($reportData->priority) }} · {{ $reportData->sla_breached ? 'SLA breached' : 'SLA active' }}</x-slot:labelValue>
+						<x-slot:labelText>{{ __('admin/reports.priority') }}</x-slot:labelText>
+						<x-slot:labelValue>{{ __('admin/reports.priorities')[$reportData->priority] ?? $reportData->priority }} · {{ __($reportData->sla_breached ? 'admin/reports.sla_breached' : 'admin/reports.sla_active') }}</x-slot:labelValue>
 					</x-line-table.row>
 					<x-line-table.row>
-						<x-slot:labelText>SLA due</x-slot:labelText>
+						<x-slot:labelText>{{ __('admin/reports.sla_due') }}</x-slot:labelText>
 						<x-slot:labelValue>{{ $reportData->due_at?->format('Y-m-d H:i') ?? '—' }}</x-slot:labelValue>
 					</x-line-table.row>
 					<x-line-table.row>

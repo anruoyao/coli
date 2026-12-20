@@ -7,7 +7,7 @@
 @section('pageContent')
     <x-admin.title titleText=" {{ __('admin/collections.index_title') }}"></x-admin.title>
 
-    <dl class="admin-panel admin-queue-summary mb-4" aria-label="Collection totals">
+    <dl class="admin-panel admin-queue-summary mb-4" aria-label="{{ __('admin/collections.stats.summary') }}">
         <div><dt>{{ __('admin/collections.stats.total') }}</dt><dd>{{ number_format($stats['total']) }}</dd></div>
         <div><dt>{{ __('admin/collections.stats.public') }}</dt><dd>{{ number_format($stats['public']) }}</dd></div>
         <div><dt>{{ __('admin/collections.stats.private') }}</dt><dd>{{ number_format($stats['private']) }}</dd></div>

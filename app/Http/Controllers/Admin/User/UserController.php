@@ -46,7 +46,7 @@ class UserController extends Controller
 
         AdminAudit::record('users', 'delete_requested', 'user', $userId);
         (new DeleteUserAction($userData))->execute();
-        abort_if(User::whereKey($userId)->exists(), 409, 'Account deletion did not complete.');
+        abort_if(User::whereKey($userId)->exists(), 409, __('admin/ops_ui.users.deletion_incomplete'));
         AdminAudit::record('users', 'deleted', 'user', $userId);
 
         return redirect()->route('admin.users.index')->with('flashMessage', (new Flash(content: __('admin/flash.user.delete_success')))->get());
@@ -84,14 +84,16 @@ class UserController extends Controller
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
         $applied = $reviews->submit('account_status', ['ids' => [$userId], 'decision' => 'ban', 'reason' => $data['reason'] ?? 'Admin ban']);
 
-        return redirect()->route('admin.users.overview', $userId)->with('admin_notice', $applied ? 'Account banned.' : 'Submitted for second review.');
+        return redirect()->route('admin.users.overview', $userId)
+            ->with('admin_notice', __($applied ? 'admin/ops_ui.users.banned' : 'admin/ops_ui.reviews.submitted'));
     }
 
     public function unblock(int $userId, AdminReviews $reviews)
     {
         $applied = $reviews->submit('account_status', ['ids' => [$userId], 'decision' => 'unban', 'reason' => 'Admin unban']);
 
-        return redirect()->route('admin.users.overview', $userId)->with('admin_notice', $applied ? 'Account unbanned.' : 'Submitted for second review.');
+        return redirect()->route('admin.users.overview', $userId)
+            ->with('admin_notice', __($applied ? 'admin/ops_ui.users.unbanned' : 'admin/ops_ui.reviews.submitted'));
     }
 
     private function updateAccount(int $userId, string $action, string $message, array $attributes, ?callable $after = null)

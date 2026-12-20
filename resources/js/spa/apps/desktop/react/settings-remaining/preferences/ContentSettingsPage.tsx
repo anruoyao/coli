@@ -1,4 +1,4 @@
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import type { SettingsPageProps } from '../types'
 import { readSettings, useOptimisticSetting, writeSettings } from './settings'
 import { PreferenceLoad, PreferencePage } from './ui'

@@ -60,7 +60,7 @@ function updateIslands() {
         shimmer: false,
         mirror: false,
         className: props.desktop ? 'desktop-composer__publish-slider' : 'ios-editor-publish-slider',
-        ...(props.desktop ? { fillClassName: 'desktop-composer__slider-fill' } : {}),
+        fillClassName: props.desktop ? 'desktop-composer__slider-fill' : 'ios-editor-publish-slider-fill',
     };
     if (slide.value) {
         actionIsland?.unmount();

@@ -12,7 +12,7 @@
         <select wire:model.live="formData.driver" name="formData.driver" class="block w-full bg-input-pr px-4 h-12 rounded-xl">
             <option value="nllb">NLLB-200 + CTranslate2</option>
             <option value="libretranslate">LibreTranslate</option>
-            <option value="openai">OpenAI-compatible API</option>
+            <option value="openai">{{ __('admin/config.form.translation_openai_compatible') }}</option>
         </select>
     </x-form.group>
 

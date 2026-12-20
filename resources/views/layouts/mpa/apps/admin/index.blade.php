@@ -1,17 +1,17 @@
-@php($adminTheme = session('admin.theme', theme_name()) ?: 'dark')
+@php($adminNavigation = app(\App\Services\Admin\WorkspaceNavigation::class)->build(me(), request()->route()?->getName()))
 <!DOCTYPE html>
-<html data-theme="{{ $adminTheme }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-theme="light" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ config('app.name') }}</title>
+        <title>{{ $adminNavigation['current']['label'] ?? __('admin/workspace.title') }} · {{ config('app.name') }}</title>
 
         @include('layouts.parts.meta')
         @include('layouts.parts.favicons')
 
         @vite([
-            $adminTheme === 'dark' ? 'resources/css/admin/dark/main.css' : 'resources/css/admin/main.css',
+            'resources/css/admin/main.css',
             'resources/js/admin/main.js',
             'resources/js/mpa/rich.editor.js',
             'resources/css/mpa/rich.editor.css',
@@ -22,8 +22,8 @@
         @stack('scripts')
         @livewireStyles
     </head>
-    <body class="admin-ui" data-admin-theme="{{ $adminTheme }}">
-        <a class="admin-skip" href="#admin-main">Skip to content</a>
+    <body class="admin-ui" data-admin-theme="light">
+        <a class="admin-skip" href="#admin-main">{{ __('admin/workspace.skip') }}</a>
         @include('adminLayout::parts.sidebar')
         <div class="admin-shell">
             @include('adminLayout::parts.header')
@@ -34,6 +34,7 @@
             </main>
         </div>
         <x-modals.confirm.confirm />
+        @include('adminLayout::parts.jump')
         @include('adminLayout::parts.shortcuts')
         @livewireScripts
     </body>

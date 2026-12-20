@@ -42,7 +42,7 @@ class CreatorEconomyController extends Controller
                 'gift_transaction', $locked->id, ['before' => $before, 'after' => ['reason' => $data['reason'] ?? null]]);
         });
 
-        return back()->with('creator_economy_status', 'Gift review status saved.');
+        return back()->with('creator_economy_status', __('admin/trade_ui.economy.gift_review_saved'));
     }
 
     public function flagMembership(Request $request, Membership $membership, CreatorEconomyService $economy)
@@ -56,7 +56,7 @@ class CreatorEconomyController extends Controller
                 'membership', $locked->id, ['before' => $before, 'after' => ['reason' => $data['reason'] ?? null]]);
         });
 
-        return back()->with('creator_economy_status', 'Membership review status saved.');
+        return back()->with('creator_economy_status', __('admin/trade_ui.economy.membership_review_saved'));
     }
 
     public function refundMembership(Membership $membership, PaymentService $payments)
@@ -67,7 +67,7 @@ class CreatorEconomyController extends Controller
         $amountCents = (int) round($membership->paymentIntent->amount * (float) config('creator.revenue_share', 0.8), 0, PHP_ROUND_HALF_UP);
         abort_unless($wallet !== null && $wallet->currency === $membership->paymentIntent->currency
             && $wallet->balance->canAfford(MinorAmount::decimal($amountCents)), 409,
-            'Creator balance cannot cover the subscription reversal.');
+            __('admin/trade_ui.economy.membership_balance_short'));
         $operationId = (string) Str::uuid();
 
         try {
@@ -81,7 +81,9 @@ class CreatorEconomyController extends Controller
             'operation_id' => $operationId, 'refund_id' => $refund->id, 'status' => $refund->status->value,
         ]);
 
-        return back()->with('creator_economy_status', 'Membership refund status: '.$refund->status->value.'.');
+        return back()->with('creator_economy_status', __('admin/trade_ui.economy.membership_refund_status', [
+            'status' => __('admin/trade_ui.status.'.$refund->status->value),
+        ]));
     }
 
     public function refundGift(GiftTransaction $transaction, PaymentService $payments, CreatorEconomyService $economy)
@@ -91,7 +93,7 @@ class CreatorEconomyController extends Controller
         $creatorWallet = $transaction->recipient?->wallet;
         abort_unless($creatorWallet !== null && $creatorWallet->currency === $transaction->currency
             && $creatorWallet->balance->canAfford(MinorAmount::decimal($economy->creatorAmount($transaction->amount_cents))), 409,
-            'Creator balance cannot cover the gift reversal.');
+            __('admin/trade_ui.economy.gift_balance_short'));
         $operationId = (string) Str::uuid();
 
         try {
@@ -110,7 +112,9 @@ class CreatorEconomyController extends Controller
             'status' => $refund->status->value,
         ]);
 
-        return back()->with('creator_economy_status', 'Gift refund status: '.$refund->status->value.'.');
+        return back()->with('creator_economy_status', __('admin/trade_ui.economy.gift_refund_status', [
+            'status' => __('admin/trade_ui.status.'.$refund->status->value),
+        ]));
     }
 
     public function export(Request $request): StreamedResponse

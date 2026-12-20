@@ -16,8 +16,8 @@ return [
         'native_name' => '母语名称',
         'native_name_placeholder' => '例如：Français',
         'native_name_helper' => '这是该语言在其自身语言中的名称。',
-        'alpha_2' => 'Alpha 2',
-        'alpha_2_placeholder' => '输入 alpha 2 代码',
+        'alpha_2' => '两位语言代码',
+        'alpha_2_placeholder' => '输入两位语言代码',
         'alpha_2_helper' => '语言的 ISO 639-1 代码。小写两位字母代码。',
         'submit' => '创建语言',
         'direction' => '文字方向'

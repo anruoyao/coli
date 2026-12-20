@@ -45,7 +45,8 @@ class UserOverviewController extends Controller
         $data['ids'] = array_map('intval', $data['ids']);
         abort_if(in_array($request->user()->id, $data['ids'], true), 403);
 
-        return back()->with('admin_notice', $reviews->submit('account_status', $data) ? 'Account status updated.' : 'Submitted for second review.');
+        return back()->with('admin_notice', __($reviews->submit('account_status', $data)
+            ? 'admin/ops_ui.users.status_updated' : 'admin/ops_ui.reviews.submitted'));
     }
 
     public function openAppeal(Request $request, int $userId, AccountOperations $accounts)
@@ -53,7 +54,7 @@ class UserOverviewController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'max:2000']]);
         $accounts->openAppeal($userId, $data['message']);
 
-        return back()->with('admin_notice', 'Appeal recorded.');
+        return back()->with('admin_notice', __('admin/ops_ui.user_appeals.recorded'));
     }
 
     public function resolveAppeal(Request $request, int $userId, int $appealId, AdminReviews $reviews)
@@ -63,8 +64,8 @@ class UserOverviewController extends Controller
             'reason' => ['required', 'string', 'max:1000'],
         ]);
 
-        return back()->with('admin_notice', $reviews->submit('appeal', $data + ['user' => $userId, 'id' => $appealId])
-            ? 'Appeal resolved.' : 'Submitted for second review.');
+        return back()->with('admin_notice', __($reviews->submit('appeal', $data + ['user' => $userId, 'id' => $appealId])
+            ? 'admin/ops_ui.user_appeals.resolved' : 'admin/ops_ui.reviews.submitted'));
     }
 
     public function export(Request $request)

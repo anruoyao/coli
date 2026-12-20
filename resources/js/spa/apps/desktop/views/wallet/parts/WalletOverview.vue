@@ -6,7 +6,7 @@
 		<div class="block">
 			<div class="flex mb-2.5 items-end">
 				<div class="flex-1">
-					<h2 class="text-5xl 2xl:text-7xl leading-none font-bold text-mint">
+					<h2 class="text-5xl 2xl:text-7xl leading-none font-bold text-lab-pr">
 						{{ walletBalance() }}
 					</h2>
 					<span class="inline-flex items-center">
@@ -37,7 +37,7 @@
 					<p class="text-par-s block leading-tight text-lab-sc" v-html="$t('wallet.add_money_to_wallet')"></p>
 
 					<span class="size-10 rounded-xl bg-brand-900 inline-flex-center absolute bottom-4 right-4">
-						<SvgIcon name="plus" classes="size-icon-small text-white"></SvgIcon>
+						<SvgIcon name="plus" classes="size-icon-small"></SvgIcon>
 					</span>
 				</div>
 				<div v-on:click="state.isTransferModalOpen = true" class="h-40 bg-fill-qt rounded-xl px-4 py-3 relative cursor-pointer hover:bg-fill-tr transition-all ease-linear">
@@ -45,7 +45,7 @@
 						{{ $t('labels.transfer') }}
 					</h4>
 					<p class="text-par-s leading-tight inline-block text-lab-sc" v-html="$t('wallet.send_to_another')"></p>
-					<span class="size-10 rounded-xl bg-white inline-flex-center absolute bottom-4 right-4">
+					<span class="size-10 rounded-xl bg-bg-pr inline-flex-center absolute bottom-4 right-4">
 						<SvgIcon name="arrow-narrow-right" classes="size-icon-small text-brand-900"></SvgIcon>
 					</span>
 				</div>

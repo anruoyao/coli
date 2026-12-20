@@ -10,6 +10,9 @@
                 <x-navbar.item href="{{ route('admin.config.branding') }}" icon="design-01">
                     {{ __('admin/sidebar.branding') }}
                 </x-navbar.item>
+                <x-navbar.item href="{{ route('admin.config.sitemap') }}" icon="search-01">
+                    {{ __('admin/sidebar.seo_sitemap') }}
+                </x-navbar.item>
                 <x-navbar.item href="{{ route('admin.config.code-injection') }}" icon="code-02">
                     {{ __('admin/sidebar.custom_code') }}
                 </x-navbar.item>
@@ -61,9 +64,6 @@
                 <x-navbar.item href="{{ route('admin.config.maintenance') }}" icon="shield-02">
                     {{ __('admin/sidebar.maintenance_mode') }}
                 </x-navbar.item>
-                <x-navbar.item href="{{ route('admin.config.sitemap') }}" icon="search-01">
-                    {{ __('admin/sidebar.seo_sitemap') }}
-                </x-navbar.item>
             </x-navbar>
         </div>
         <div class="col-span-1">
@@ -95,14 +95,18 @@
                 <x-navbar.item href="{{ route('admin.config.report-notifications') }}" icon="flag-01">
                     {{ __('admin/sidebar.report_notifications') }}
                 </x-navbar.item>
+                <x-navbar.item href="{{ route('admin.marketing.index') }}" icon="mail-01">
+                    {{ __('admin/sidebar.marketing') }}
+                </x-navbar.item>
+            </x-navbar>
+        </div>
+        <div class="col-span-1">
+            <x-navbar title="{{ __('admin/config.tabs.integrations') }}">
                 <x-navbar.item href="{{ route('admin.config.nsfw-detection') }}" icon="shield-02">
                     {{ __('admin/sidebar.nsfw_detection') }}
                 </x-navbar.item>
                 <x-navbar.item href="{{ route('admin.config.translation') }}" icon="globe-01">
                     {{ __('admin/sidebar.translation_settings') }}
-                </x-navbar.item>
-                <x-navbar.item href="{{ route('admin.marketing.index') }}" icon="mail-01">
-                    {{ __('admin/sidebar.marketing') }}
                 </x-navbar.item>
             </x-navbar>
         </div>

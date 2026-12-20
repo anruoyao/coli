@@ -31,7 +31,7 @@
         root.dataset.themePreference = preference;
         root.style.colorScheme = theme;
         const themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.content = theme === 'dark' ? '#0b0d14' : '#f7f7f8';
+        if (themeColor) themeColor.content = theme === 'dark' ? '#121212' : '#f7f7f7';
         window.dispatchEvent(new CustomEvent('colibri:theme-change', { detail: { theme, preference } }));
         return theme;
     }

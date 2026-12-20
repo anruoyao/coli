@@ -1,11 +1,11 @@
 <a href="{{ route('admin.storage.show', $diskData['id']) }}" class="border border-fill-tr rounded-2xl p-4 flex items-center gap-2 overflow-hidden">
 	<div class="size-12">
 		@if($diskData['driver'] === 's3')
-			<img src="{{ asset('assets/icons/file-format/s3.png') }}" alt="S3 storage" class="w-full">
+			<img src="{{ asset('assets/icons/file-format/s3.png') }}" alt="{{ __('admin/storage.disk_types.s3') }}" class="w-full">
 		@elseif($diskData['driver'] === 'ftp')
-			<img src="{{ asset('assets/icons/file-format/ftp.png') }}" alt="FTP storage" class="w-full">
+			<img src="{{ asset('assets/icons/file-format/ftp.png') }}" alt="{{ __('admin/storage.disk_types.ftp') }}" class="w-full">
 		@else
-			<img src="{{ asset('assets/icons/file-format/pub.png') }}" alt="Public storage" class="w-full">
+			<img src="{{ asset('assets/icons/file-format/pub.png') }}" alt="{{ __('admin/storage.disk_types.public') }}" class="w-full">
 		@endif
 	</div>
 	<div class="flex-1">

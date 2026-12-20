@@ -5,7 +5,7 @@
 				<div class="flex overflow-hidden">
 					<div class="size-small-avatar shrink-0">
 						<div class="transform -scale-x-100 size-small-avatar bg-brand-900 inline-flex-center overflow-hidden rounded-full">
-							<SvgIcon name="share-06" type="line" classes="size-icon-small text-white"></SvgIcon>
+							<SvgIcon name="share-06" type="line" classes="size-icon-small"></SvgIcon>
 						</div>
 					</div>
 					<div class="flex-1 overflow-hidden mx-4">

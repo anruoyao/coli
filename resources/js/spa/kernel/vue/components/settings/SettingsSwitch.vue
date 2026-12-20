@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Switch } from '@glass/controls/Switch.tsx';
+import { Switch } from '@/kernel/services/liquid-glass/controls.tsx';
 import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 
 const model = defineModel({ type: Boolean, default: false });
@@ -16,7 +16,6 @@ function sync() {
         description: props.description,
         labelSide: 'left',
         disabled: props.disabled,
-        color: getComputedStyle(host.value).getPropertyValue('--ds-accent-solid').trim() || '#1766cf',
         lensScale: 1.2,
     };
     if (island) island.update(config);

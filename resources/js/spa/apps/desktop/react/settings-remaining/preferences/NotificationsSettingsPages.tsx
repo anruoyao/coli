@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
-import { Switch } from '@glass/controls/Switch'
+import { Switch } from '@/kernel/services/liquid-glass/controls'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { toast } from '@/kernel/services/liquid-glass/toast.js'
 import type { SettingsPageProps } from '../types'

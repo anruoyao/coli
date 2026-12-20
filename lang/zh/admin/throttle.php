@@ -4,6 +4,11 @@ return [
     'index_title' => 'API 限流监控',
     'list_helper' => '展示三道限流防线的 429 命中事件：分类限流（throttle:api.*）、风控动作（abuse:*）与全局 IP 闸门。每 30 秒自动刷新。',
     'search_placeholder' => '搜索标识符 / 路径 / IP…',
+    'top_devices' => [
+        'title' => '设备限流命中排行 · 过去 7 天',
+        'hits' => ':count 次命中',
+        'empty' => '暂无设备限流记录。',
+    ],
     'stats' => [
         'total' => '今日 429 命中',
         'user' => '用户维度',

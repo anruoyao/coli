@@ -19,7 +19,7 @@ export function ConfirmationAlert() {
             {question.secondaryLabel && (
               <GlassDialogClose variant="destructive" value="secondary">{question.secondaryLabel}</GlassDialogClose>
             )}
-            <GlassDialogClose variant="solid" value="confirm">{question.confirmLabel}</GlassDialogClose>
+            <GlassDialogClose variant="solid" className="ios-glass-primary" value="confirm">{question.confirmLabel}</GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
       )}

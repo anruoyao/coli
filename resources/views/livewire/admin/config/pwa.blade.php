@@ -1,3 +1,5 @@
+@php($workerExample = "console.log('Service worker loaded');")
+
 <form wire:submit.prevent="submitForm" enctype="multipart/form-data">
     @csrf
     <x-form.group>
@@ -19,7 +21,7 @@
         <x-form.text-input
             labelText="{{ __('admin/mobile.form.service_worker_content') }}"
             :asText="true"
-            placeholder="E.g. console.log('Service worker loaded');"
+            :placeholder="__('admin/config.form.example', ['example' => $workerExample])"
             wire:model="formData.service_worker_content"
             name="formData.service_worker_content">
 
@@ -32,7 +34,7 @@
         <x-form.text-input
             labelText="{{ __('admin/mobile.form.manifest_content') }}"
             :asText="true"
-            placeholder="E.g. { ... }"
+            :placeholder="__('admin/config.form.example', ['example' => '{ ... }'])"
             wire:model="formData.manifest_content"
             name="formData.manifest_content">
 
@@ -68,7 +70,7 @@
                         </div>
                     @endforeach
                 </div>
-                <a href="{{ config('app.documentation_url') }}" class="text-par-n block font-semibold text-brand-900 underline" target="_blank">{{ __('labels.learn_more') }} <span class="underline">PWA Icons Documentation</span></a>
+                <a href="{{ config('app.documentation_url') }}" class="text-par-n block font-semibold text-brand-900 underline" target="_blank">{{ __('labels.learn_more') }} <span class="underline">{{ __('admin/mobile.pwa_icons_documentation') }}</span></a>
             </div>
         </x-form.group>
     @endif

@@ -4,9 +4,9 @@
     <x-admin.title titleText=" {{ __('admin/reports.index_title') }}"></x-admin.title>
 
     <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <x-content><span class="text-lab-sc">Pending</span><strong class="block text-title-3">{{ $pending }}</strong></x-content>
-        <x-content><span class="text-lab-sc">SLA breached</span><strong class="block text-title-3 text-red-600">{{ $breached }}</strong></x-content>
-        <x-content><span class="text-lab-sc">Urgent</span><strong class="block text-title-3">{{ $urgent }}</strong></x-content>
+        <x-content><span class="text-lab-sc">{{ __('admin/reports.pending') }}</span><strong class="block text-title-3">{{ $pending }}</strong></x-content>
+        <x-content><span class="text-lab-sc">{{ __('admin/reports.sla_breached') }}</span><strong class="block text-title-3 text-red-600">{{ $breached }}</strong></x-content>
+        <x-content><span class="text-lab-sc">{{ __('admin/reports.priorities.urgent') }}</span><strong class="block text-title-3">{{ $urgent }}</strong></x-content>
     </div>
 
 	<x-admin.table>
@@ -15,7 +15,7 @@
 			<x-table.th>{{ __('table.labels.reason') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.content') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.status') }}</x-table.th>
-			<x-table.th>Priority / SLA</x-table.th>
+			<x-table.th>{{ __('admin/reports.priority_sla') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.date') }}</x-table.th>
 			<x-table.th>#ID</x-table.th>
 			<x-table.th>{{ __('labels.table.actions') }}</x-table.th>

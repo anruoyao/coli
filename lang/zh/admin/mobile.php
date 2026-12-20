@@ -15,7 +15,21 @@ return [
         'pwa_enabled' => '启用 PWA',
         'pwa_enabled_helper' => 'PWA 已包含在平台中。您可以启用它以允许用户在其设备上安装应用。',
     ],
+    'pwa_icons_documentation' => 'PWA 图标文档',
+    'pwa_icon_descriptions' => [
+        '72x72' => '旧设备和低分辨率屏幕',
+        '96x96' => '桌面快捷方式和 Android 小图标',
+        '128x128' => 'Chrome 应用商店和 Windows',
+        '144x144' => 'Windows 磁贴和旧款 iPad',
+        '152x152' => 'iPad Retina 屏幕',
+        '192x192' => '主屏幕图标（必填）',
+        '384x384' => 'Android 启动屏幕',
+        '512x512' => '启动屏幕和安装提示（必填）',
+        '512x512-maskable' => '适配 Android 图标形状',
+        'unknown' => '未知图标',
+    ],
     'validation' => [
+        'pwa_icon' => 'PWA 应用图标',
         'pwa_icon_not_found' => '未找到 PWA 图标。',
     ],
     'callouts' => [

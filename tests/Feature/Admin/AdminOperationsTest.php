@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Events\Admin\User\UserStatusChangedEvent;
 use App\Http\Middleware\UserOnlineMiddleware;
 use App\Models\AdminConfigChangeLog;
+use App\Models\AppealTicket;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Wallet\CashoutService;
@@ -144,6 +145,41 @@ class AdminOperationsTest extends TestCase
         $this->postJson('/payment/yoo_kassa/webhook', ['unexpected' => 'sample'])->assertStatus(400);
         $this->postJson('/payment/yoo_kassa/webhook', ['unexpected' => 'sample'])->assertStatus(400);
         $this->assertDatabaseHas('webhook_delivery_summaries', ['provider' => 'yoo_kassa', 'http_status' => 400, 'deliveries' => 2]);
+    }
+
+    public function test_chinese_overview_links_to_matching_permission_filtered_worklists(): void
+    {
+        $moderator = $this->user('moderator');
+        $moderator->forceFill(['language' => 'zh'])->save();
+        $root = $this->user('root');
+        $author = $this->user();
+        $other = $this->user();
+        $post = Post::create(['user_id' => $author->id, 'type' => 'text', 'status' => 'active', 'content' => 'Late report fixture']);
+        $recentPost = Post::create(['user_id' => $author->id, 'type' => 'text', 'status' => 'active', 'content' => 'Future report fixture']);
+        $post->reports()->create(['reporter_id' => $other->id, 'type' => 'post', 'reason_index' => 0])
+            ->forceFill(['due_at' => now()->subHour()])->save();
+        $recentPost->reports()->create(['reporter_id' => $other->id, 'type' => 'post', 'reason_index' => 0])
+            ->forceFill(['due_at' => now()->addHour()])->save();
+        foreach (['open' => 'Open appeal fixture', 'reviewing' => 'Reviewing appeal fixture', 'resolved' => 'Closed appeal fixture'] as $status => $subject) {
+            AppealTicket::create(['uuid' => Str::uuid()->toString(), 'user_id' => $author->id, 'type' => 'other',
+                'subject' => $subject, 'message' => 'Fixture message', 'status' => $status]);
+        }
+        foreach ([[$moderator, 'moderation', 'Own review fixture'], [$root, 'moderation', 'Other review fixture'], [$root, 'withdrawal', 'Finance review fixture']] as [$requester, $action, $reason]) {
+            DB::table('admin_reviews')->insert(['requester_id' => $requester->id, 'action' => $action,
+                'payload' => json_encode(['reason' => $reason], JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $overdue = route('admin.moderation.index', ['type' => 'report', 'sla' => 'overdue']);
+        $activeAppeals = route('admin.appeals.index', ['status' => 'active']);
+        $otherReviews = route('admin.reviews.index', ['filter' => 'actionable']);
+        $this->actingAs($moderator)->get(route('admin.dash.index'))
+            ->assertOk()->assertSee('data-theme="light" lang="zh"', false)->assertSee('待处理事项')
+            ->assertSee($overdue)->assertSee($activeAppeals)->assertSee($otherReviews)
+            ->assertDontSee(route('admin.payments.index'))->assertDontSee(route('admin.system.index'));
+        $this->get($overdue)->assertOk()->assertSee('Late report fixture')->assertDontSee('Future report fixture');
+        $this->get($activeAppeals)->assertOk()->assertSee('Open appeal fixture')->assertSee('Reviewing appeal fixture')->assertDontSee('Closed appeal fixture');
+        $this->get($otherReviews)->assertOk()->assertSee('Other review fixture')->assertDontSee('Own review fixture')->assertDontSee('Finance review fixture');
+        $this->get(route('admin.reviews.index', ['filter' => 'mine']))->assertOk()->assertSee('Own review fixture')->assertDontSee('Other review fixture');
     }
 
     private function user(string $role = 'user'): User

@@ -68,7 +68,8 @@ class ModerationQueue
         }
 
         return DB::query()->fromSub($union, 'moderation_queue')
-            ->when($filters['severity'] ?? null, fn ($q, $severity) => $q->where('severity', (int) $severity));
+            ->when($filters['severity'] ?? null, fn ($q, $severity) => $q->where('severity', (int) $severity))
+            ->when(($filters['sla'] ?? null) === 'overdue', fn ($q) => $q->where('sla_breached', 1));
     }
 
     public function export(array $filters): LazyCollection
@@ -125,17 +126,20 @@ class ModerationQueue
                 $entry = $models->get($item->id);
                 $target = $type === 'report' ? $entry?->reportable : $entry;
                 $item->title = $this->title($target);
-                if ($type === 'report' && $entry) {
-                    $item->priority = $entry->priority;
-                    $item->slaBreached = (bool) ($entry->sla_breached ?? false);
-                    $item->dueAt = $entry->due_at;
-                }
+                $item->slaBreached = (bool) $item->sla_breached;
                 $item->text = Str::limit(strip_tags((string) ($target?->content ?: $target?->description ?: $target?->bio)), 2500);
                 $item->details = match ($type) {
-                    'report' => $entry ? trim('@'.$entry->reporter?->username.' · '.$this->reportReason($entry).' '.$entry->reporter_comment) : '',
-                    'post' => $entry ? '@'.$entry->user?->username.' · '.$entry->media_count.' media' : '',
-                    'collection' => $entry ? '@'.$entry->owner?->username.' · '.$entry->posts_count.' posts' : '',
+                    'report' => $entry ? __('admin/moderation.preview.report_details', [
+                        'reporter' => $this->handle($entry->reporter?->username), 'reason' => $this->reportReason($entry),
+                    ]) : '',
+                    'post' => $entry ? __('admin/moderation.preview.post_details', [
+                        'author' => $this->handle($entry->user?->username), 'count' => $entry->media_count,
+                    ]) : '',
+                    'collection' => $entry ? __('admin/moderation.preview.collection_details', [
+                        'author' => $this->handle($entry->owner?->username), 'count' => $entry->posts_count,
+                    ]) : '',
                 };
+                $item->reportComment = $type === 'report' ? $entry?->reporter_comment : null;
                 $item->targetType = $target?->getMorphClass() ?? $entry?->reportable_type;
                 $item->targetId = $target?->id ?? $entry?->reportable_id;
                 $item->link = $this->detailLink($target);
@@ -167,7 +171,12 @@ class ModerationQueue
     private function title(?object $target): string
     {
         return $target ? (Str::limit(strip_tags((string) ($target->title ?: $target->name ?: $target->content)), 95)
-            ?: '#'.$target->id) : 'Unavailable content';
+            ?: '#'.$target->id) : __('admin/moderation.preview.unavailable');
+    }
+
+    private function handle(?string $username): string
+    {
+        return $username ? '@'.$username : __('admin/moderation.preview.unavailable_account');
     }
 
     private function reportReason(Report $report): string
@@ -175,10 +184,10 @@ class ModerationQueue
         // Comment and story reports may predate a reason catalog for those types.
         $type = $report->getRawOriginal('type');
         if (! in_array($type, ['post', 'user', 'group'], true)) {
-            return 'Reason #'.$report->reason_index;
+            return __('admin/moderation.preview.reason_number', ['index' => $report->reason_index]);
         }
 
-        return (new ReportService($type))->getReasons()['reasons'][$report->reason_index]['title'] ?? 'Unknown reason';
+        return (new ReportService($type))->getReasons()['reasons'][$report->reason_index]['title'] ?? __('admin/moderation.preview.unknown_reason');
     }
 
     private function detailLink(?object $target): ?string
@@ -204,7 +213,7 @@ class ModerationQueue
         DB::transaction(function () use ($type, $id, $model) {
             $entry = $model::lockForUpdate()->findOrFail($id);
             abort_if($type === 'post' && ($entry->status !== PostStatus::ACTIVE || $entry->ad_id !== null),
-                409, 'This item cannot enter review.');
+                409, __('admin/moderation.errors.cannot_queue'));
             if (! $entry->moderation_queued_at) {
                 $entry->forceFill(['moderation_queued_at' => now()])->save();
                 AdminAudit::record('moderation', 'queued', $type, $id);
@@ -231,10 +240,10 @@ class ModerationQueue
         sort($items);
         foreach ($items as $key) {
             [$type, $id] = explode(':', $key, 2);
-            abort_unless(isset(self::SOURCES[$type]), 409, 'An item is no longer supported. Reload and try again.');
+            abort_unless(isset(self::SOURCES[$type]), 409, __('admin/moderation.errors.unsupported_item'));
             [$model] = self::SOURCES[$type];
             $entry = $model::lockForUpdate()->find($id);
-            abort_unless($entry && $this->pending($type)->where('id', $id)->exists(), 409, 'An item has already left the queue. Reload and try again.');
+            abort_unless($entry && $this->pending($type)->where('id', $id)->exists(), 409, __('admin/moderation.errors.item_left'));
             $before = $entry->status->value;
             $approved = $decision === 'approve';
             match ($type) {

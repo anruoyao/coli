@@ -16,11 +16,11 @@
     </div>
 
     <div class="mb-4 rounded-2xl border border-bord-sc bg-bg-pr p-4">
-        <h2 class="mb-3 font-semibold text-lab-pr2">Top device hits · last 7 days</h2>
+        <h2 class="mb-3 font-semibold text-lab-pr2">{{ __('admin/throttle.top_devices.title') }}</h2>
         <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             @forelse($topDevices as $device)
-                <div class="rounded-xl bg-fill-qt p-3"><span class="block truncate font-mono text-cap-s text-lab-sc">{{ substr($device->identifier, 0, 16) }}…</span><strong class="text-par-m text-lab-pr2">{{ $device->hits }} hits</strong></div>
-            @empty<p class="text-par-s text-lab-sc">No device-limit hits recorded.</p>@endforelse
+                <div class="rounded-xl bg-fill-qt p-3"><span class="block truncate font-mono text-cap-s text-lab-sc">{{ substr($device->identifier, 0, 16) }}…</span><strong class="text-par-m text-lab-pr2">{{ trans_choice('admin/throttle.top_devices.hits', (int) $device->hits) }}</strong></div>
+            @empty<p class="text-par-s text-lab-sc">{{ __('admin/throttle.top_devices.empty') }}</p>@endforelse
         </div>
     </div>
 
@@ -110,7 +110,7 @@
                             default => 'danger',
                         })
                         <x-badge :variant="$badge">
-                            {{ strtoupper($event->dimension) }}
+                            {{ $dimensions[$event->dimension] ?? strtoupper($event->dimension) }}
                         </x-badge>
                     </x-table.td>
                     <x-table.td>

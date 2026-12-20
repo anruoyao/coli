@@ -67,7 +67,7 @@
             name="formData.transfer_min_amount">
         </x-form.text-input>
         <x-form.text-input
-            labelText="{{ __('admin/wallet.form.deposit_max_amount') }}"
+            labelText="{{ __('admin/wallet.form.transfer_max_amount') }}"
             wire:model="formData.transfer_max_amount"
             type="number"
             name="formData.transfer_max_amount">
@@ -93,7 +93,7 @@
             labelText="{{ __('admin/wallet.form.cashout_methods') }}"
             wire:model="formData.cashout_methods"
             :asText="true"
-            placeholder="E.g. Bank Transfer, PayPal, Stripe"
+            :placeholder="__('admin/wallet.form.cashout_methods_example')"
             name="formData.cashout_methods">
             <x-slot:feedbackInfo>
                 {{ __('admin/wallet.form.cashout_methods_helper') }}

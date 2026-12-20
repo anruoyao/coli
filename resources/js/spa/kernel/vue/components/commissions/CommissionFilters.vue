@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue';
-import { RangeSlider } from '@glass/controls/RangeSlider.tsx';
+import { RangeSlider } from '@/kernel/services/liquid-glass/controls.tsx';
 import { mountGlassIsland } from '@/kernel/services/liquid-glass/islands.js';
 import DsModal from '../design/DsModal.vue';
 import DsButton from '../design/DsButton.vue';

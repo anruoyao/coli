@@ -13,7 +13,7 @@
 	<x-admin.table>
 		<x-table.thead>
 			<x-table.th>{{ __('table.labels.name') }}</x-table.th>
-			<x-table.th>Alpha 2</x-table.th>
+			<x-table.th>{{ __('admin/lang.form.alpha_2') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.direction') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.status') }}</x-table.th>
 			<x-table.th>{{ __('table.labels.usage') }}</x-table.th>

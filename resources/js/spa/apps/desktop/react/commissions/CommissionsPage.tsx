@@ -204,7 +204,7 @@ function CommissionDeadlineField({ value, min, onChange }: { value: string; min?
           {beforeToday && <p className="react-commission-form-error" role="status">交付期限不能早于今天。</p>}
           <div className="react-commission-deadline-actions">
             <GlassPopoverClose type="button" onClick={() => onChange('')}>不设期限</GlassPopoverClose>
-            <GlassPopoverClose type="button" variant="solid" disabled={!draft || beforeToday} onClick={() => { if (draft && !beforeToday) onChange(draft) }}>
+            <GlassPopoverClose type="button" variant="solid" className="ios-glass-primary" disabled={!draft || beforeToday} onClick={() => { if (draft && !beforeToday) onChange(draft) }}>
               确认日期
             </GlassPopoverClose>
           </div>

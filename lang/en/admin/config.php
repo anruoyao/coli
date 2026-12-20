@@ -28,6 +28,11 @@ return [
         'completed' => 'Database restore completed and the connection health check passed.',
         'failed' => 'Database restore failed: ',
     ],
+    'ffmpeg_test' => [
+        'ffmpeg_output' => 'FFMPEG Output',
+        'ffprobe_output' => 'FFProbe Output',
+        'error' => 'Error',
+    ],
     'upload_settings' => 'Upload Limits',
 	'tabs' => [
         'system' => 'System',
@@ -56,6 +61,7 @@ return [
         'features_status' => 'Feature status. Use switcher to Enable/Disable.',
         'translation_enabled' => 'Enable translation service',
         'translation_driver' => 'Translation driver',
+        'translation_openai_compatible' => 'OpenAI-compatible API',
         'translation_api_url' => 'Translation service URL',
         'translation_api_key' => 'Service key (optional)',
         'translation_source' => 'Default source language',
@@ -93,6 +99,7 @@ return [
         'footer_code_enabled' => 'Footer JS/CSS Enabled',
         'header_code_helper' => 'It will be injected before the closing </head> tag. Feel free to add as much code as you want, like Google Analytics, Facebook Pixel, And any other code, including cdns. Please make sure to keep code inside <script> or <style> tags.',
         'footer_code_helper' => 'It will be injected before the closing </body> tag. Has the same rules as header code.',
+        'example' => 'E.g. :example',
         'merchant_login' => 'Merchant login',
         'shop_id_helper' => 'Shop ID is used to identify the shop in the provider.',
         'acquiring_currency' => 'Acquiring currency',
@@ -177,6 +184,8 @@ return [
 	],
     'validation' => [
         'backup_processing' => 'A backup is already in progress. Please try again later.',
+        'invalid_backup_filename' => 'Invalid backup filename.',
+        'restore_already_running' => 'A database restore is already running.',
         'ffmpeg_path_error' => 'The FFMPEG path is not valid or not found. Make it\'s installed and executable. Refer to documentation for more information.',
         'ffprobe_path_error' => 'The FFProbe path is not valid or not found. Make it\'s installed and executable. Refer to documentation for more information.',
         'temporary_directory_error' => 'The temporary directory is not valid or not writable. If this directory is missing create it manually and make it writable.',

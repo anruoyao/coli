@@ -9,9 +9,12 @@ use App\Services\Admin\AdminAudit;
 use App\Services\Admin\AdminList;
 use App\Services\Admin\AdminPermissions;
 use App\Services\Admin\AdminReviews;
+use App\Services\Admin\FailedQueueDiagnostics;
 use App\Services\Admin\SystemHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class OperationsController extends Controller
@@ -43,12 +46,15 @@ class OperationsController extends Controller
             'expected' => $data['expected'] ?? [],
         ]);
 
-        return back()->with('admin_notice', $applied ? 'Permissions updated.' : 'Submitted for second review.');
+        return back()->with('admin_notice', $applied ? __('admin/ops_ui.permissions.updated') : __('admin/ops_ui.reviews.submitted'));
     }
 
-    public function reviews(AdminReviews $reviews)
+    public function reviews(Request $request, AdminReviews $reviews)
     {
-        return view('admin::operations.reviews', ['reviews' => $reviews->pending()]);
+        $data = $request->validate(['filter' => ['nullable', 'string', Rule::in(AdminReviews::FILTERS)]]);
+        $filter = $data['filter'] ?? 'all';
+
+        return view('admin::operations.reviews', ['reviews' => $reviews->pending($request->user(), $filter), 'filter' => $filter]);
     }
 
     public function resolveReview(Request $request, int $id, AdminReviews $reviews)
@@ -59,12 +65,55 @@ class OperationsController extends Controller
         ]);
         $reviews->resolve($id, $data['decision'] === 'approve', $data['reason']);
 
-        return back()->with('admin_notice', 'Review resolved.');
+        return back()->with('admin_notice', __('admin/ops_ui.reviews.decision_recorded'));
     }
 
-    public function system(SystemHealth $system)
+    public function system(Request $request, SystemHealth $system, FailedQueueDiagnostics $diagnostics)
     {
-        return view('admin::operations.system', $system->details());
+        $includeFinance = $request->user()->can('admin.finance.view');
+        $input = $request->query();
+        $rules = [
+            'queue' => ['nullable', 'string', 'regex:'.FailedQueueDiagnostics::NAME_PATTERN],
+            'connection' => ['nullable', 'string', 'regex:'.FailedQueueDiagnostics::NAME_PATTERN],
+            'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1970-01-01'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1970-01-01', 'before:9999-12-31'],
+            'failed_page' => ['nullable', 'integer', 'min:1', 'max:'.FailedQueueDiagnostics::PAGE_LIMIT],
+            'failed_job' => ['nullable', 'integer', 'min:1'],
+        ];
+        if (isset($input['from']) && $input['from'] !== '') {
+            $rules['to'][] = 'after_or_equal:from';
+        }
+        if ($includeFinance) {
+            $rules['webhook_page'] = ['nullable', 'integer', 'min:1', 'max:'.FailedQueueDiagnostics::PAGE_LIMIT];
+        }
+        $validator = Validator::make($input, $rules, [
+            'to.after_or_equal' => __('admin/system.date_order'),
+        ], __('admin/system.filters'));
+        $filterErrors = $validator->errors();
+        $filters = array_filter(Arr::only($input, ['queue', 'connection', 'from', 'to']),
+            fn ($value, $field) => ! $filterErrors->has($field) && is_string($value) && $value !== '', ARRAY_FILTER_USE_BOTH);
+        $failedPage = $filterErrors->has('failed_page') ? 1 : (int) (($input['failed_page'] ?? null) ?: 1);
+        $webhookPage = ! $includeFinance || $filterErrors->has('webhook_page') ? 1 : (int) (($input['webhook_page'] ?? null) ?: 1);
+
+        $failed = $filterErrors->isEmpty()
+            ? $diagnostics->inspect($filters, $failedPage, filled($input['failed_job'] ?? null) ? (int) $input['failed_job'] : null)
+            : null;
+        $context = $filters + ($failedPage > 1 ? ['failed_page' => $failedPage] : [])
+            + ($webhookPage > 1 ? ['webhook_page' => $webhookPage] : []);
+
+        $health = $system->details($includeFinance, $webhookPage);
+        if ($failed['jobs'] ?? null) {
+            $failed['jobs']->appends($context)->fragment('failed-jobs');
+        }
+        if ($health['webhooks']) {
+            $health['webhooks']->appends($context)->fragment('webhook-deliveries');
+            if ($webhookPage >= FailedQueueDiagnostics::PAGE_LIMIT) {
+                $health['webhooks']->hasMorePagesWhen(false);
+            }
+        }
+
+        return response()->view('admin::operations.system', $health + compact('failed', 'filters', 'filterErrors', 'context', 'includeFinance'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function audit(Request $request)

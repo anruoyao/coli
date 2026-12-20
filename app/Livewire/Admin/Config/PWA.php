@@ -35,7 +35,7 @@ class PWA extends Component
         $this->validate([
             'pwaIcon' => ['required', 'image', 'mimes:png', 'mimetypes:image/png', 'max:1024'],
         ], attributes: [
-            'pwaIcon' => 'PWA App Icon',
+            'pwaIcon' => __('admin/mobile.validation.pwa_icon'),
         ]);
 
         $this->pwaIcon->storeAs('icons', $this->pwaIcon->getClientOriginalName(), 'pwa');
@@ -135,17 +135,8 @@ class PWA extends Component
 
     public function getIconDescription(string $iconSize)
     {
-        return match($iconSize) {
-            '72x72' => 'Older devices, low-res screens',
-            '96x96' => 'Desktop shortcuts, Android small',
-            '128x128' => 'Chrome Web Store, Windows',
-            '144x144' => 'Windows tiles, older iPads',
-            '152x152' => 'iPad Retina',
-            '192x192' => 'Home screen (required)',
-            '384x384' => 'Android splash screen',
-            '512x512' => 'Splash screen & install prompt (required)',
-            '512x512-maskable' => 'Adaptive icon for Android shapes',
-            default => 'Unknown icon',
-        };
+        $descriptions = __('admin/mobile.pwa_icon_descriptions');
+
+        return $descriptions[$iconSize] ?? $descriptions['unknown'];
     }
 }
