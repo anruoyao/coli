@@ -11,19 +11,21 @@ type LayoutProps = {
 
 export function HomeLayout({ title, tabs, composer, stories, sourceTabs, children }: LayoutProps) {
   return (
-    <section className="react-home-page">
+    <section className="react-home-page" aria-labelledby="react-home-title">
       <header className={`react-home-header${tabs ? ' react-home-header--with-tabs' : ''}`}>
-        <h1>{title}</h1>
+        <h1 id="react-home-title">{title}</h1>
         {tabs}
       </header>
       {composer}
-      {(stories || sourceTabs) && (
+      {stories && (
         <div className="react-home-story-row">
           {stories}
-          {sourceTabs}
         </div>
       )}
-      {children}
+      {sourceTabs && <div className="react-home-source-row">{sourceTabs}</div>}
+      <div className="react-home-timeline">
+        {children}
+      </div>
     </section>
   )
 }
@@ -66,6 +68,10 @@ export function HomeStorySkeletons({ count }: { count: number }) {
   ))
 }
 
+export function HomeStorySkeletonTrack({ count }: { count: number }) {
+  return <div className="react-home-stories__track">{HomeStorySkeletons({ count })}</div>
+}
+
 export function HomeStartup({ isGuest, title, loadingLabel }: { isGuest: boolean; title: string; loadingLabel: string }) {
   return (
     <HomeLayout
@@ -83,7 +89,7 @@ export function HomeStartup({ isGuest, title, loadingLabel }: { isGuest: boolean
       )}
       stories={!isGuest && (
         <div className="react-home-stories" aria-hidden="true">
-          <HomeStorySkeletons count={5} />
+          <HomeStorySkeletonTrack count={5} />
         </div>
       )}
     >

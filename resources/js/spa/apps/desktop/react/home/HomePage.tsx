@@ -114,23 +114,28 @@ function Composer({ props }: { props: HomePageProps }) {
 function Stories({ props }: { props: HomePageProps }) {
   const { labels, stories, storiesLoading, user } = props
   return <section className="react-home-stories" aria-label={labels.stories}>
-    <button type="button" className="react-home-story" aria-haspopup="dialog" onClick={props.createStory}>
-      <span className="react-home-story__avatar is-create">
-        <Avatar src={user?.avatarUrl} name={user?.name} size="large" />
-        <span className="react-home-story__plus">+</span>
-      </span>
-      <span className="react-home-story__caption">{labels.newStory}</span>
-    </button>
-    {storiesLoading && stories.length === 0 && <HomeStorySkeletons count={4} />}
-    {stories.map(story => {
-      const person = story.relations?.user || {}
-      return <button key={story.story_uuid} type="button" className="react-home-story" onClick={() => props.navigate({ name: 'stories_index', params: { story_uuid: story.story_uuid } })}>
-        <span className={`react-home-story__avatar${!story.is_seen && !story.is_owner ? ' is-unseen' : ''}`}>
-          <Avatar src={person.avatar_url} name={person.name} size="large" />
+    <div className="react-home-section-heading">
+      <span>{labels.stories}</span>
+    </div>
+    <div className="react-home-stories__track">
+      <button type="button" className="react-home-story" aria-haspopup="dialog" onClick={props.createStory}>
+        <span className="react-home-story__avatar is-create">
+          <Avatar src={user?.avatarUrl} name={user?.name} size="large" />
+          <span className="react-home-story__plus">+</span>
         </span>
-        <span className="react-home-story__caption">{person.name || labels.story}</span>
+        <span className="react-home-story__caption">{labels.newStory}</span>
       </button>
-    })}
+      {storiesLoading && stories.length === 0 && <HomeStorySkeletons count={4} />}
+      {stories.map(story => {
+        const person = story.relations?.user || {}
+        return <button key={story.story_uuid} type="button" className="react-home-story" onClick={() => props.navigate({ name: 'stories_index', params: { story_uuid: story.story_uuid } })}>
+          <span className={`react-home-story__avatar${!story.is_seen && !story.is_owner ? ' is-unseen' : ''}`}>
+            <Avatar src={person.avatar_url} name={person.name} size="large" />
+          </span>
+          <span className="react-home-story__caption">{person.name || labels.story}</span>
+        </button>
+      })}
+    </div>
   </section>
 }
 
