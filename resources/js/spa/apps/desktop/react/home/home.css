@@ -291,23 +291,6 @@ button.react-home-story:hover { color: var(--rh-text); }
 
 .react-home-feed .react-profile-post__menu-wrap { inset: 10px calc(var(--rh-inset) - 2px) auto auto; }
 
-.react-home-feed :is(.react-profile-post__menu, .react-profile-post__menu-light-trigger) {
-  display: grid;
-  width: var(--rh-target);
-  height: var(--rh-target);
-  place-items: center;
-}
-
-.react-home-feed .react-profile-post__menu-light-trigger {
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--rh-muted);
-}
-
-.react-home-feed .react-profile-post__menu-light-trigger:hover { background: var(--rh-soft); color: var(--rh-text); }
-
 .react-home-feed :is(.react-profile-post__gallery-wrap, .react-profile-post__media-wrap, .react-profile-post__content),
 .react-home-skeleton__media,
 .react-home-skeleton__copy { margin-block: var(--rh-content-gap); }

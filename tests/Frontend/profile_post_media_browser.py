@@ -136,18 +136,23 @@ def start_post_menu_sampling(page):
 
 
 def exercise_post_menu(page):
-    trigger = page.locator('.react-profile-post__menu-light-trigger')
+    trigger = page.locator('.react-profile-post__menu-trigger')
     expect(trigger).to_have_count(1)
     expect(trigger).to_have_attribute('aria-expanded', 'false')
+    expect(trigger.locator('canvas')).to_have_count(0)
     start_post_menu_sampling(page)
     trigger.click()
     expect(trigger).to_have_attribute('aria-expanded', 'true')
-    expect(page.locator('.react-profile-post__menu-content')).to_be_visible()
+    panel = page.locator('.react-profile-post__menu-content')
+    expect(panel).to_be_visible()
+    expect(panel).to_have_attribute('data-glass-popup', '')
+    expect(panel.locator('[data-glass-list]')).to_have_count(1)
+    expect(trigger.locator('canvas')).to_have_count(1)
     assert page.evaluate('window.postMenuFrames'), 'The opening transition must keep the original ellipsis alone'
     start_post_menu_sampling(page)
     trigger.click()
     expect(trigger).to_have_attribute('aria-expanded', 'false')
-    expect(page.locator('.react-profile-post__menu-content')).to_be_hidden()
+    expect(panel).to_be_hidden(timeout=20000)  # Software WebGL can be slow; do not assert animation duration.
     assert page.evaluate('window.postMenuFrames'), 'The closing transition must keep the original ellipsis alone'
 
     trigger.focus()

@@ -168,15 +168,16 @@
     pointer-events: none;
 }
 .react-profile-actions__menu-mark .react-profile-icon { width: 18px; height: 18px; }
-.react-profile-actions__glass-menu,
-.react-profile-post__glass-menu {
+.react-profile-actions__glass-menu {
     z-index: 80;
     max-height: min(68vh, 560px);
     overflow-y: auto;
     scrollbar-width: thin;
 }
 
-.react-profile-post__menu-light-trigger {
+.react-profile-post__menu-trigger {
+    position: relative;
+    isolation: isolate;
     display: grid;
     width: 44px;
     height: 44px;
@@ -189,41 +190,46 @@
     cursor: pointer;
 }
 
-.react-profile-post__menu-light-trigger:is(:hover, [data-open]) {
+.react-profile-post__menu-trigger svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.react-profile-post__menu-trigger:hover {
     background: var(--ds-surface-hover);
     color: var(--ds-text-primary);
 }
 
-.react-profile-post__menu-light-trigger:focus-visible {
-    outline: 2px solid var(--ds-focus-ring);
-    outline-offset: -2px;
+.react-profile-post__menu-trigger:focus-visible::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ds-focus-ring);
+    border-radius: inherit;
+    content: '';
+    pointer-events: none;
 }
 
 .react-profile-post__menu-content {
+    --post-menu-room: var(--available-height, 68dvh);
     z-index: 80;
+    min-width: 0;
     width: min(244px, calc(100vw - 24px));
     max-width: var(--available-width, calc(100vw - 24px));
-    max-height: min(520px, 68dvh, var(--available-height, 68dvh));
-    overflow-y: auto;
-    overscroll-behavior: contain;
     padding: 4px;
-    border: 1px solid var(--ds-border);
     border-radius: 16px;
-    background: var(--ds-surface);
     color: var(--ds-text-primary);
-    box-shadow: var(--ds-shadow-2);
     outline: none;
-    scrollbar-width: thin;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .react-profile-post__menu-content {
-        transition: opacity 120ms ease-out;
-    }
-
-    .react-profile-post__menu-content:is([data-starting-style], [data-ending-style]) {
-        opacity: 0;
-    }
+/* Only the list scrolls. The glass canvas has to paint beyond the popup. */
+.react-profile-post__menu-content[data-glass-popup] > [data-glass-list] {
+    display: flex;
+    max-height: min(520px, 68dvh, calc(var(--post-menu-room) - 10px));
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 }
 
 .react-profile-post__menu-content[data-ending-style] {
@@ -232,13 +238,16 @@
 
 .react-profile-post__menu-content [role='menuitem'] {
     display: flex;
-    min-height: 40px;
+    height: auto;
+    min-height: 44px;
+    flex: none;
     align-items: center;
     padding: 8px 12px;
     border-radius: 10px;
     font-size: .875rem;
     font-weight: 500;
     line-height: 1.25;
+    white-space: normal;
     overflow-wrap: anywhere;
     outline: none;
     cursor: pointer;
@@ -253,7 +262,7 @@
 }
 
 .react-profile-post__menu-content [data-disabled] {
-    opacity: .5;
+    color: var(--ds-text-muted);
     cursor: not-allowed;
 }
 
@@ -1114,13 +1123,6 @@
 .react-profile-post__reaction-list img { width: 18px; height: 18px; object-fit: contain; }
 .react-profile-post__reaction-list button.is-active { border-color: var(--ds-accent); background: var(--ds-accent-subtle); }
 .react-profile-post__reaction-list button:disabled { cursor: default; }
-
-.react-profile-post__glass-menu {
-    z-index: 80;
-    max-height: min(68vh, 560px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-}
 
 .react-profile-post__ad-link {
     display: inline-flex;
