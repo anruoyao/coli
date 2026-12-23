@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { colibriEventBus } from '@/kernel/events/bus/index.js'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
 import { colibriTranslator } from '@/kernel/services/translator/index.js'
 import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { smileysAndEmotionEmojis } from '@/assets/emojis/apple/categories/smileys-and-emotions.js'
+import { Icon as OpenSourceIcon } from '@/kernel/creator-studio/icons'
 import { confirmAction } from '@D/react/confirmation/confirm-action'
 import PostMoreMenu, { type PostMenuAction } from '../../home/PostMoreMenu'
 
@@ -177,7 +178,7 @@ function Icon({
   name,
   filled = false,
 }: {
-  name: 'heart' | 'bookmark' | 'message' | 'share' | 'more' | 'pin' | 'arrow' | 'copy' | 'trash' | 'translate' | 'folder' | 'play' | 'smile'
+  name: 'heart' | 'bookmark' | 'message' | 'share' | 'more' | 'pin' | 'arrow' | 'copy' | 'trash' | 'translate' | 'folder' | 'smile'
   filled?: boolean
 }) {
   const paths = {
@@ -192,7 +193,6 @@ function Icon({
     trash: <><path d="M4 7h16" /><path d="M10 11v5M14 11v5" /><path d="m6 7 1 13h10l1-13M9 7V4h6v3" /></>,
     translate: <><path d="M4 5h8M8 3v2a9 9 0 0 1-4 7" /><path d="M5 9c1.1 1.2 2.5 2.3 4 3" /><path d="m14 10 4 10M12.5 16h7" /></>,
     folder: <><path d="M3.5 7.5h6l1.5 2h9.5v8.2a2.3 2.3 0 0 1-2.3 2.3H5.8a2.3 2.3 0 0 1-2.3-2.3V7.5Z" /><path d="M3.5 7.5V6.3A1.8 1.8 0 0 1 5.3 4.5h4l1.6 2h5.8" /></>,
-    play: <path d="m9 6 9 6-9 6V6Z" />,
     smile: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><path d="M9 9h.01M15 9h.01" /></>,
   }
   return (
@@ -208,17 +208,28 @@ function mediaSource(media: MediaItem) {
 
 function previewRatio(width?: number, height?: number) {
   const ratio = Number(width) / Number(height)
-  return ratio > 0 && Number.isFinite(ratio) ? Math.max(.5, Math.min(2.5, ratio)) : undefined
+  return ratio > 0 && Number.isFinite(ratio) ? ratio : undefined
 }
 
 type ImageState = 'loading' | 'loaded' | 'error'
 
-function PostImageButton({ source, labels, onOpen }: {
+function PostImageButton({ source, labels, onOpen, onDimensions }: {
   source: string
   labels: Pick<PostLabels, 'viewMedia' | 'mediaUnavailable'>
   onOpen: () => void
+  onDimensions?: (source: string, width: number, height: number) => void
 }) {
   const [state, setState] = useState<ImageState>(source ? 'loading' : 'error')
+  const reportDimensions = useCallback((image: HTMLImageElement) => {
+    onDimensions?.(source, image.naturalWidth, image.naturalHeight)
+  }, [onDimensions, source])
+  const imageRef = useCallback((node: HTMLImageElement | null) => {
+    // An already-complete cached image can be shown immediately without replaying the fade.
+    if (state === 'loading' && node?.complete && node.naturalWidth > 0) {
+      setState('loaded')
+      reportDimensions(node)
+    }
+  }, [reportDimensions, state])
   return (
     <button type="button" className={`react-profile-post__image-button is-${state}`}
       aria-label={state === 'error' ? labels.mediaUnavailable : labels.viewMedia} aria-busy={state === 'loading' || undefined}
@@ -230,11 +241,12 @@ function PostImageButton({ source, labels, onOpen }: {
         </svg>
       </span>}
       {state !== 'error' && <img className="react-profile-post__image" src={source} alt="" loading="lazy" decoding="async"
-        ref={state === 'loading' ? node => {
-          // An already-complete cached image can be shown immediately without replaying the fade.
-          if (node?.complete && node.naturalWidth > 0) setState('loaded')
-        } : undefined}
-        onLoad={() => setState('loaded')} onError={() => setState('error')} />}
+        ref={imageRef}
+        onLoad={event => {
+          setState('loaded')
+          reportDimensions(event.currentTarget)
+        }}
+        onError={() => setState('error')} />}
       {state === 'error' && <span className="react-profile-post__media-fallback">{labels.mediaUnavailable}</span>}
     </button>
   )
@@ -264,6 +276,27 @@ function MediaContent({
 }) {
   const gallery = useRef<HTMLDivElement>(null)
   const media = post.relations?.media || []
+  const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
+  const single = images.length === 1 ? images[0] : undefined
+  const singleSource = single ? mediaSource(single) : ''
+  const [measuredRatios, setMeasuredRatios] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const reportImageDimensions = useCallback((source: string, width: number, height: number) => {
+    const ratio = previewRatio(width, height)
+    if (!ratio) return
+    setMeasuredRatios(current => {
+      const previous = current.get(source)
+      if (previous === ratio) return current
+      return new Map(current).set(source, ratio)
+    })
+  }, [])
+  const measuredRatio = singleSource ? measuredRatios.get(singleSource) : undefined
+  const ratio = previewRatio(single?.metadata?.width, single?.metadata?.height)
+    ?? measuredRatio
+    ?? (single?.metadata?.is_portrait ? 9 / 16 : undefined)
+  const galleryStyle = (single
+    ? { '--post-media-ratio': ratio }
+    : { '--post-media-rows': Math.ceil(images.length / 2) }) as CSSProperties
+
   if (post.meta?.age_locked) {
     return (
       <a className="react-profile-post__age-gate" href={post.meta.age_gate_url || '#'}>
@@ -315,11 +348,7 @@ function MediaContent({
     )
   }
 
-  const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
   if (!images.length) return null
-  const single = images.length === 1 ? images[0] : undefined
-  const ratio = previewRatio(single?.metadata?.width, single?.metadata?.height) ?? (single?.metadata?.is_portrait ? 9 / 16 : undefined)
-  const galleryStyle = (single ? { '--post-media-ratio': ratio } : { '--post-media-rows': Math.ceil(images.length / 2) }) as CSSProperties
   const galleryClass = single ? 'react-profile-post__gallery' : 'react-profile-post__gallery is-multi'
 
   const onOpenImages = () => {
@@ -336,7 +365,8 @@ function MediaContent({
           const source = mediaSource(item)
           return (
             <div className="react-profile-post__image-cell" key={item.id == null ? `index:${index}` : `id:${item.id}`}>
-              <PostImageButton key={source} source={source} labels={labels} onOpen={onOpenImages} />
+              <PostImageButton key={source} source={source} labels={labels} onOpen={onOpenImages}
+                onDimensions={reportImageDimensions} />
             </div>
           )
         })}
@@ -987,7 +1017,7 @@ export default function ProfilePostCard({
           <span className="react-profile-post__actions-spacer" />
           {post.views_count?.formatted !== undefined && (
             <span className="react-profile-post__views">
-              <Icon name="play" />
+              <OpenSourceIcon name="eye" size={16} />
               <span>{labels.views(post.views_count.formatted)}</span>
             </span>
           )}

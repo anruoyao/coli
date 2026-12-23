@@ -28,7 +28,7 @@ type FixtureOptions = {
   withThumbnail?: boolean
   sensitive?: boolean
   locked?: boolean
-  metadata?: { width: number; height: number }
+  metadata?: { width?: number; height?: number; is_portrait?: boolean }
 }
 
 const root = createRoot(document.getElementById('root')!)
@@ -38,6 +38,7 @@ Object.assign(window, {
     const { sources, id = 1, layout = 'home', offscreen, withThumbnail, sensitive, locked, metadata } = options
     const post: PostData = {
       id, hash_id: `fixture-${id}`, type: 'image', is_sensitive: sensitive,
+      views_count: { formatted: '1.2K' },
       relations: {
         user: { name: 'Fixture author', username: 'fixture' },
         media: sources.map((source_url, index) => ({
