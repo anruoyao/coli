@@ -1,7 +1,5 @@
 .desktop-composer-modal {
     --composer-paper: var(--ds-surface);
-    /* Keep the editor on one calm paper surface. The primary publish control is
-       the only intentional color block, just like the X composer. */
     --composer-silver: var(--composer-paper);
     --composer-rule: var(--ds-border);
     --composer-text: var(--ds-text-primary);
@@ -11,19 +9,6 @@
     --composer-accent-soft: var(--ds-accent-subtle);
     --composer-inset: clamp(.75rem, 4vw, 1.5rem);
     --composer-gutter: max(.75rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
-}
-
-/* Keep the light desktop composer warm and paper-like without changing the dark theme or the
-   mobile full-page editor that reuses these component selectors. */
-:root[data-theme="light"] .ds-modal.desktop-composer-modal {
-    --composer-paper: #fffaf0;
-    --composer-silver: var(--composer-paper);
-    --composer-rule: #ded2bd;
-    --composer-text: #30291f;
-    --composer-muted: #766b5b;
-    --composer-accent: #755a30;
-    --composer-accent-strong: #5c431f;
-    --composer-accent-soft: #f1e5cf;
 }
 
 .desktop-composer-modal .ds-modal-backdrop {
@@ -190,7 +175,7 @@
     border: 1px solid var(--composer-rule);
     border-radius: .75rem;
     background: var(--composer-paper);
-    box-shadow: 0 8px 24px rgb(21 46 54 / 14%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
 }
 
 .desktop-composer__picker {
@@ -419,20 +404,9 @@
     background-color: var(--ds-accent-solid);
 }
 
-:root[data-theme="light"] .ds-modal.desktop-composer-modal .desktop-composer__publish-button[data-glass-host] {
-    --glass-tint: var(--composer-accent-strong);
-    color: #fff;
-    background-color: var(--composer-accent-strong);
-}
-
 .desktop-composer__slider-fill {
     color: var(--ds-on-accent);
     background-color: var(--ds-accent-solid);
-}
-
-:root[data-theme="light"] .ds-modal.desktop-composer-modal .desktop-composer__slider-fill {
-    color: #fff;
-    background-color: var(--composer-accent-strong);
 }
 
 .desktop-composer__slide-host {
@@ -467,9 +441,7 @@ body .desktop-composer-modal [data-slot="segmented-control-item"]:focus-visible 
     outline-offset: -2px;
 }
 
-/* The composer used to alternate between paper, silver, and accent surfaces.
-   Keep every structural/editor surface on the same paper tone; leave the
-   primary publish button and its progress fill as the single accent. */
+/* Keep the editor chrome on one neutral surface (white in the desktop app). */
 .ds-modal.desktop-composer-modal :is(
     .desktop-composer,
     .desktop-composer__body,

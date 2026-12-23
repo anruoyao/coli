@@ -54,21 +54,24 @@ async function afterLeave() {
             <component :is="composerMotion ? TransitionChild : 'div'" v-bind="composerMotion ? motion : {}"
                 class="ds-modal-backdrop" aria-hidden="true" />
             <div class="ds-modal-viewport">
-                <DialogPanel :as="composerMotion ? TransitionChild : 'div'" v-bind="composerMotion ? motion : {}"
-                    tabindex="-1" class="ds-modal-panel" :aria-busy="disabled || undefined" :inert="composerMotion && !modelValue"
+                <!-- Animate the panel without replacing the DOM ref Headless UI uses to detect outside clicks. -->
+                <component :is="composerMotion ? TransitionChild : Passthrough"
+                    v-bind="composerMotion ? { as: 'template', ...motion } : {}"
                     @after-leave="afterLeave">
-                    <div class="ds-modal-header">
-                        <div>
-                            <DialogTitle as="h2" class="ds-h3">{{ title }}</DialogTitle>
-                            <DialogDescription v-if="description" class="ds-modal-description">{{ description }}</DialogDescription>
+                    <DialogPanel tabindex="-1" class="ds-modal-panel" :aria-busy="disabled || undefined" :inert="composerMotion && !modelValue">
+                        <div class="ds-modal-header">
+                            <div>
+                                <DialogTitle as="h2" class="ds-h3">{{ title }}</DialogTitle>
+                                <DialogDescription v-if="description" class="ds-modal-description">{{ description }}</DialogDescription>
+                            </div>
+                            <DsModalCloseButton v-if="!hideClose" :label="closeLabel" :disabled="disabled" :muted="mutedClose" @click="close" />
                         </div>
-                        <DsModalCloseButton v-if="!hideClose" :label="closeLabel" :disabled="disabled" :muted="mutedClose" @click="close" />
-                    </div>
-                    <slot />
-                    <div v-if="$slots.footer" v-glass="{ blur: 16, tint: 0.9, pull: false, swell: false }" class="ds-modal-footer glass-chrome">
-                        <slot name="footer" :close="close" />
-                    </div>
-                </DialogPanel>
+                        <slot />
+                        <div v-if="$slots.footer" v-glass="{ blur: 16, tint: 0.9, pull: false, swell: false }" class="ds-modal-footer glass-chrome">
+                            <slot name="footer" :close="close" />
+                        </div>
+                    </DialogPanel>
+                </component>
             </div>
         </Dialog>
     </component>

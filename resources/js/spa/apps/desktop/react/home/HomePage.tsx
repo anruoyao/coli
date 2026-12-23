@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps } from 'react'
-import { GlassTabs } from '@glass/glass-tabs'
-import { HomeFeedSkeleton, HomeLayout, HomeStorySkeletons } from './HomeLoading'
+import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
+import { HomeFeedSkeleton, HomeLayout, HomeStoriesLayout, HomeStorySkeletons } from './HomeLoading'
 import PostCard from './PostCard'
 
 type FeedState = {
@@ -28,10 +28,6 @@ type HomeLabels = {
   followedTags: string
   stories: string
   newStory: string
-  story: string
-  composerPlaceholder: string
-  uploadImages: string
-  addToCollection: string
   emptyFeed: string
   emptyFeedCaption: string
   search: string
@@ -67,16 +63,14 @@ export type HomePageProps = {
   applyUpdate: () => void
   loadMorePosts: () => void
   retryFeed: () => void
-  openEditor: (section?: string) => void
+  openEditor: () => void
   createStory: () => void
   openLightbox: PostCardProps['openLightbox']
   removePost: (post: HomePost) => void
 }
 
-function Icon({ name }: { name: 'image' | 'folder' | 'story' | 'pin' | 'refresh' | 'search' | 'explore' }) {
+function Icon({ name }: { name: 'story' | 'pin' | 'refresh' | 'search' | 'explore' }) {
   const paths = {
-    image: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
-    folder: <><path d="M3 7.5a2 2 0 0 1 2-2h4.4l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M8 13h8" /></>,
     story: <><rect x="3" y="3" width="18" height="18" rx="9" /><path d="M12 7v5l3 2" /></>,
     pin: <><path d="m16 3 5 5-4 1-4 4-1 4-2-2-5 5-1-1 5-5-2-2 4-1 4-4z" /></>,
     refresh: <><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8" /><path d="M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4" /></>,
@@ -87,41 +81,40 @@ function Icon({ name }: { name: 'image' | 'folder' | 'story' | 'pin' | 'refresh'
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-function Avatar({ src, name, size = 'normal' }: { src?: string; name?: string; size?: 'normal' | 'large' }) {
-  return <span className={`react-home-avatar react-home-avatar--${size}`}>
-    {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span>{name?.trim()?.[0] || '?'}</span>}
+function Avatar({ src, name }: { src?: string; name?: string }) {
+  return <span className="react-home-avatar" aria-hidden="true">
+    {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : (name?.trim()[0] || '?')}
   </span>
 }
 
-function Composer({ props }: { props: HomePageProps }) {
-  const { labels, user } = props
-  return <section className="react-home-composer" aria-label={labels.newPost}>
-    <Avatar src={user?.avatarUrl} name={user?.name} />
-    <button type="button" className="react-home-composer__prompt" aria-haspopup="dialog" onClick={() => props.openEditor()}>
-      {labels.composerPlaceholder}
-    </button>
-    <div className="react-home-composer__tools">
-      <button type="button" aria-haspopup="dialog" aria-label={labels.uploadImages} title={labels.uploadImages} onClick={() => props.openEditor('image')}>
-        <Icon name="image" />
-      </button>
-      <button type="button" aria-haspopup="dialog" aria-label={labels.addToCollection} title={labels.addToCollection} onClick={() => props.openEditor('collection')}>
-        <Icon name="folder" />
-      </button>
-    </div>
-  </section>
+function HomeFilter({ label, value, options, onChange, className }: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+  className: string
+}) {
+  return (
+    <SegmentedControl<string> aria-label={label} value={value}
+      onValueChange={next => { if (next !== null) onChange(next) }}
+      className={`react-home-segments ${className}`}>
+      {options.map(option => (
+        <SegmentedControlItem key={option.value} value={option.value} className="react-home-segments__item">
+          {option.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
 }
 
 function Stories({ props }: { props: HomePageProps }) {
   const { labels, stories, storiesLoading, user } = props
-  return <section className="react-home-stories" aria-label={labels.stories}>
-    <div className="react-home-section-heading">
-      <span>{labels.stories}</span>
-    </div>
-    <div className="react-home-stories__track">
+  return (
+    <HomeStoriesLayout title={labels.stories}>
       <button type="button" className="react-home-story" aria-haspopup="dialog" onClick={props.createStory}>
         <span className="react-home-story__avatar is-create">
-          <Avatar src={user?.avatarUrl} name={user?.name} size="large" />
-          <span className="react-home-story__plus">+</span>
+          <Avatar src={user?.avatarUrl} name={user?.name} />
+          <span className="react-home-story__plus" aria-hidden="true">+</span>
         </span>
         <span className="react-home-story__caption">{labels.newStory}</span>
       </button>
@@ -130,13 +123,13 @@ function Stories({ props }: { props: HomePageProps }) {
         const person = story.relations?.user || {}
         return <button key={story.story_uuid} type="button" className="react-home-story" onClick={() => props.navigate({ name: 'stories_index', params: { story_uuid: story.story_uuid } })}>
           <span className={`react-home-story__avatar${!story.is_seen && !story.is_owner ? ' is-unseen' : ''}`}>
-            <Avatar src={person.avatar_url} name={person.name} size="large" />
+            <Avatar src={person.avatar_url} name={person.name} />
           </span>
-          <span className="react-home-story__caption">{person.name || labels.story}</span>
+          <span className="react-home-story__caption">{person.name || labels.stories}</span>
         </button>
       })}
-    </div>
-  </section>
+    </HomeStoriesLayout>
+  )
 }
 
 function EmptyFeed({ props }: { props: HomePageProps }) {
@@ -197,36 +190,33 @@ export default function HomePage(props: HomePageProps) {
   return (
     <HomeLayout
       title={labels.feed}
-      tabs={!isGuest && <GlassTabs
-        aria-label={labels.feed}
+      tabs={!isGuest && <HomeFilter
+        label={labels.feed}
         value={String(activeTab)}
-        onValueChange={value => props.switchTab(Number(value))}
+        onChange={value => props.switchTab(Number(value))}
         options={[
           { value: '0', label: labels.following },
           { value: '1', label: labels.forYou },
         ]}
-        size="lg"
         className="react-home-tabs"
       />}
-      composer={!isGuest && <Composer props={props} />}
       stories={!isGuest && <Stories props={props} />}
-      sourceTabs={!isGuest && activeTab === 1 && <GlassTabs
-        aria-label={labels.recommendationSource}
+      sourceTabs={!isGuest && activeTab === 1 && <HomeFilter
+        label={labels.recommendationSource}
         value={recommendationSource}
-        onValueChange={props.switchSource}
+        onChange={props.switchSource}
         options={[
           { value: '', label: labels.allSources },
           { value: 'tags', label: labels.followedTags },
         ]}
-        size="md"
         className="react-home-source-tabs"
       />}
     >
       {current.loading ? <HomeFeedSkeleton label={labels.loading} /> : (
         <div className="react-home-feed">
-          {showPinned && props.globalPinnedPosts.map((post, index) => (
+          {showPinned && props.globalPinnedPosts.map(post => (
             <div
-              className={`react-home-pinned-post react-home-feed__post${!activePosts.length && index === props.globalPinnedPosts.length - 1 ? ' react-home-feed__post--last' : ''}`}
+              className="react-home-pinned-post react-home-feed__post"
               key={`pin_${post.hash_id}`}
             >
               <span className="react-home-pinned"><Icon name="pin" />{labels.pinned}</span>
@@ -241,11 +231,8 @@ export default function HomePage(props: HomePageProps) {
             </button>
           )}
 
-          {activePosts.map((post, index) => (
-            <div
-              className={`react-home-feed__post${index === activePosts.length - 1 ? ' react-home-feed__post--last' : ''}`}
-              key={post.hash_id}
-            >
+          {activePosts.map(post => (
+            <div className="react-home-feed__post" key={post.hash_id}>
               {renderPost(post)}
             </div>
           ))}

@@ -100,12 +100,8 @@ const labels = () => ({
     recommendationSource: t('tag.followed_source'),
     allSources: t('tag.all_source'),
     followedTags: t('tag.followed_source'),
-    stories: t('labels.stories'),
+    stories: t('story.stories_title'),
     newStory: t('labels.new_story'),
-    story: t('labels.story'),
-    composerPlaceholder: t('editor.post_text_input_placeholder'),
-    uploadImages: t('labels.upload_images'),
-    addToCollection: t('collection.add_to_collection'),
     emptyFeed: t('pages.empty_feed'),
     emptyFeedCaption: t('pages.empty_feed_caption'),
     search: t('labels.search'),
@@ -143,7 +139,7 @@ watch(() => auth.userData?.id, async (userId, previousId, onCleanup) => {
     try {
         await stories.fetchStoriesFeed();
     } catch {
-        // The composer and the Create Story action remain available.
+        // The Create Story action remains available.
     } finally {
         if (active) storiesLoading.value = false;
     }
@@ -173,7 +169,7 @@ watchEffect(() => {
         applyUpdate: feed.applyUpdate,
         loadMorePosts,
         retryFeed,
-        openEditor: section => colibriEventBus.emit('post-editor:open', { section }),
+        openEditor: () => colibriEventBus.emit('post-editor:open', {}),
         createStory: () => storiesEditor.openEditor(),
         openLightbox: data => lightbox.add(data),
         removePost,

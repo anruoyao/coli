@@ -6,6 +6,7 @@
             data-desktop-home
             data-authenticated="{{ auth_check() ? '1' : '0' }}"
             data-home-label="{{ __('api/labels.home') }}"
+            data-stories-label="{{ __('api/story.stories_title') }}"
             data-loading-label="{{ __('api/pages.loading') }}"
         @endif
     >

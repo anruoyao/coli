@@ -669,93 +669,88 @@ body .react-profile-post__menu-content[data-glass-popup] [role='menuitem'][data-
 .react-profile-post__gallery {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
     gap: 4px;
-    margin: 16px 0;
+    aspect-ratio: var(--post-media-ratio, 1.6);
+    max-height: 620px;
     overflow: hidden;
     border: 1px solid var(--ds-border);
     border-radius: 14px;
     background: var(--ds-bg-2);
 }
 
-.react-profile-post__gallery.is-multi {
+.react-profile-post__gallery:where(.is-multi) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    aspect-ratio: 3.2 / var(--post-media-rows, 1);
+    max-height: none;
+}
+
+.react-profile-post__image-cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
 }
 
 .react-profile-post__image-button {
-    position: relative;
-    min-height: 100px;
-    padding: 0;
-    overflow: hidden;
-    background: var(--ds-bg-2);
-}
-
-.react-profile-post__image-button:first-child:last-child {
-    max-height: 620px;
-}
-
-.react-profile-post__image-button img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    max-height: 620px;
-    object-fit: cover;
-}
-
-.react-profile-post__image-button {
+    padding: 0;
+    overflow: hidden;
     isolation: isolate;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
 }
 
-.react-profile-post__image-button.is-loading::after {
+.react-profile-post__gallery .react-profile-post__image-button:focus-visible {
+    outline-offset: -3px;
+}
+
+.react-profile-post__image {
     position: absolute;
-    z-index: 1;
     inset: 0;
-    background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 18%) 48%, transparent 76%) 100% 0 / 220% 100%;
-    content: '';
-    pointer-events: none;
-    animation: react-profile-media-shimmer 1.35s ease-in-out infinite;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 160ms ease-out;
 }
 
-.react-profile-post__image-preview {
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    width: 100% !important;
-    height: 100% !important;
-    max-height: none !important;
-    object-fit: cover !important;
-    filter: blur(12px);
-    transform: scale(1.04);
+.react-profile-post__image-button.is-loading > .react-profile-post__image {
+    opacity: 0;
 }
 
-.react-profile-post__image-button.is-loading > img:not(.react-profile-post__image-preview) {
-    position: relative;
-    z-index: 1;
-}
-
-.react-profile-post__image-button.is-error {
-    display: grid;
-    min-height: 100px;
-    place-items: center;
-    padding: 16px;
-    color: var(--ds-text-secondary);
-    background: var(--ds-bg-2);
-    cursor: default;
+.react-profile-post__gallery:not(.is-multi) .react-profile-post__image {
+    object-fit: contain;
 }
 
 .react-profile-post__image-button.is-error:disabled {
     opacity: 1;
+    cursor: default;
+}
+
+.react-profile-post__image-placeholder,
+.react-profile-post__media-fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--ds-text-secondary);
+    pointer-events: none;
+}
+
+.react-profile-post__image-placeholder svg {
+    width: 24px;
+    height: 24px;
+    opacity: .45;
 }
 
 .react-profile-post__media-fallback {
-    display: grid;
-    place-items: center;
-    min-height: 72px;
-    color: inherit;
+    padding: 8px;
     font-size: .8rem;
     text-align: center;
-}
-
-.react-profile-post__gallery:not(.is-multi) .react-profile-post__image-button img {
-    object-fit: contain;
 }
 
 .react-profile-post__gallery-wrap,
@@ -1759,11 +1754,6 @@ body .react-profile-post__menu-content[data-glass-popup] [role='menuitem'][data-
     to { background-position: -100% 0; }
 }
 
-@keyframes react-profile-media-shimmer {
-    from { background-position: 100% 0; }
-    to { background-position: -100% 0; }
-}
-
 @keyframes react-profile-spin {
     to { transform: rotate(360deg); }
 }
@@ -1810,10 +1800,7 @@ body .react-profile-post__menu-content[data-glass-popup] [role='menuitem'][data-
         animation: none;
     }
 
-    .react-profile-post__image-button.is-loading::after {
-        animation: none;
-    }
-
+    .react-profile-post__image,
     .react-profile-avatar button,
     .react-profile-upload-progress span {
         transition: none;

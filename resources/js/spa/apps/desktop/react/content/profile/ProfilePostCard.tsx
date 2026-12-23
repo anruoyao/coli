@@ -89,7 +89,6 @@ type MediaItem = {
   id?: number | string
   source_url?: string | null
   thumbnail_url?: string | null
-  lqip_base64?: string | null
   type?: string
   extension?: string
   metadata?: { is_portrait?: boolean; duration?: number; width?: number; height?: number }
@@ -204,7 +203,7 @@ function Icon({
 }
 
 function mediaSource(media: MediaItem) {
-  return media.source_url || media.thumbnail_url || media.lqip_base64 || ''
+  return media.source_url || media.thumbnail_url || ''
 }
 
 function previewRatio(width?: number, height?: number) {
@@ -213,6 +212,33 @@ function previewRatio(width?: number, height?: number) {
 }
 
 type ImageState = 'loading' | 'loaded' | 'error'
+
+function PostImageButton({ source, labels, onOpen }: {
+  source: string
+  labels: Pick<PostLabels, 'viewMedia' | 'mediaUnavailable'>
+  onOpen: () => void
+}) {
+  const [state, setState] = useState<ImageState>(source ? 'loading' : 'error')
+  return (
+    <button type="button" className={`react-profile-post__image-button is-${state}`}
+      aria-label={state === 'error' ? labels.mediaUnavailable : labels.viewMedia} aria-busy={state === 'loading' || undefined}
+      disabled={state === 'error'} onClick={onOpen}>
+      {state === 'loading' && <span className="react-profile-post__image-placeholder" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9" r="1" />
+          <path d="m4 16 4-4 3 3 4-5 5 6" />
+        </svg>
+      </span>}
+      {state !== 'error' && <img className="react-profile-post__image" src={source} alt="" loading="lazy" decoding="async"
+        ref={state === 'loading' ? node => {
+          // An already-complete cached image can be shown immediately without replaying the fade.
+          if (node?.complete && node.naturalWidth > 0) setState('loaded')
+        } : undefined}
+        onLoad={() => setState('loaded')} onError={() => setState('error')} />}
+      {state === 'error' && <span className="react-profile-post__media-fallback">{labels.mediaUnavailable}</span>}
+    </button>
+  )
+}
 
 function isSensitivePost(post?: PostData | null) {
   return Boolean(
@@ -236,8 +262,7 @@ function MediaContent({
   covered: boolean
   onRevealSensitive: () => void
 }) {
-  const [measuredImage, setMeasuredImage] = useState<{ source: string; ratio: number }>()
-  const [imageStates, setImageStates] = useState<Record<string, ImageState>>({})
+  const gallery = useRef<HTMLDivElement>(null)
   const media = post.relations?.media || []
   if (post.meta?.age_locked) {
     return (
@@ -250,24 +275,6 @@ function MediaContent({
   if (!media.length) return null
 
   const cover = covered && <SensitiveMediaCover labels={labels} onReveal={onRevealSensitive} />
-  const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
-  const imageKey = (item: MediaItem, index: number) => String(item.id ?? `${mediaSource(item)}-${index}`)
-  const markImageState = (key: string, state: ImageState) => {
-    setImageStates(previous => previous[key] === state ? previous : { ...previous, [key]: state })
-  }
-  const onOpenImages = () => {
-    const sources = images
-      .map((item, index) => ({ key: imageKey(item, index), source: mediaSource(item) }))
-      .filter(item => item.source && imageStates[item.key] !== 'error')
-      .map(item => item.source)
-    if (sources.length) {
-      openLightbox({
-        albumName: post.relations?.user?.name || '',
-        date: post.date?.iso,
-        images: sources,
-      })
-    }
-  }
 
   if (post.type === 'video' || media.some(item => item.type === 'video')) {
     const item = media[0]
@@ -308,40 +315,28 @@ function MediaContent({
     )
   }
 
+  const images = media.filter(item => item.type === 'image' || item.type === 'gif' || post.type === 'image' || post.type === 'gif')
   if (!images.length) return null
   const single = images.length === 1 ? images[0] : undefined
-  const knownRatio = previewRatio(single?.metadata?.width, single?.metadata?.height)
-  const measuredRatio = single && measuredImage?.source === mediaSource(single) ? measuredImage.ratio : undefined
-  const ratio = knownRatio ?? measuredRatio ?? (single?.metadata?.is_portrait ? 9 / 16 : undefined)
+  const ratio = previewRatio(single?.metadata?.width, single?.metadata?.height) ?? (single?.metadata?.is_portrait ? 9 / 16 : undefined)
+  const galleryStyle = (single ? { '--post-media-ratio': ratio } : { '--post-media-rows': Math.ceil(images.length / 2) }) as CSSProperties
   const galleryClass = single ? 'react-profile-post__gallery' : 'react-profile-post__gallery is-multi'
+
+  const onOpenImages = () => {
+    // Only the displayed image elements belong in the lightbox; failed tiles have none.
+    const nodes = gallery.current?.querySelectorAll<HTMLImageElement>('.react-profile-post__image')
+    const sources = Array.from(nodes ?? [], image => image.getAttribute('src') || '').filter(Boolean)
+    if (sources.length) openLightbox({ albumName: post.relations?.user?.name || '', date: post.date?.iso, images: sources })
+  }
+
   return (
-    <div className="react-profile-post__gallery-wrap" style={ratio ? { '--post-media-ratio': ratio } as CSSProperties : undefined}>
-      <div className={galleryClass} inert={covered} aria-hidden={covered || undefined}>
+    <div className="react-profile-post__gallery-wrap" style={galleryStyle}>
+      <div ref={gallery} className={galleryClass} inert={covered} aria-hidden={covered || undefined}>
         {images.map((item, index) => {
           const source = mediaSource(item)
-          const key = imageKey(item, index)
-          const state = source ? (imageStates[key] || 'loading') : 'error'
           return (
-            <div className="react-profile-post__image-cell" key={item.id ?? `${source}-${index}`}>
-              <button type="button" className={`react-profile-post__image-button${state === 'loading' ? ' is-loading' : ''}${state === 'error' ? ' is-error' : ''}`}
-                aria-label={state === 'error' ? labels.mediaUnavailable : labels.viewMedia} aria-busy={state === 'loading' || undefined}
-                disabled={!source || state === 'error'} onClick={onOpenImages}>
-                {item.lqip_base64 && item.lqip_base64 !== source && state !== 'error' && (
-                  <img className="react-profile-post__image-preview" src={item.lqip_base64} alt="" aria-hidden="true" />
-                )}
-                {source && state !== 'error' && <img src={source} alt="" loading="lazy" decoding="async"
-                  onLoad={single && !knownRatio ? ({ currentTarget }) => {
-                    const ratio = previewRatio(currentTarget.naturalWidth, currentTarget.naturalHeight)
-                    if (ratio) setMeasuredImage({ source, ratio })
-                    markImageState(key, 'loaded')
-                  } : () => markImageState(key, 'loaded')}
-                  onError={() => markImageState(key, 'error')} />}
-                {state === 'error' && (
-                  <span className="react-profile-post__media-fallback" role="img" aria-label={labels.mediaUnavailable}>
-                    {labels.mediaUnavailable}
-                  </span>
-                )}
-              </button>
+            <div className="react-profile-post__image-cell" key={item.id == null ? `index:${index}` : `id:${item.id}`}>
+              <PostImageButton key={source} source={source} labels={labels} onOpen={onOpenImages} />
             </div>
           )
         })}
@@ -931,7 +926,7 @@ export default function ProfilePostCard({
           {(pinned || post.meta?.profile_pinned) && <span className="react-profile-post__pin-label"><Icon name="pin" /></span>}
         </div>
 
-        <MediaContent post={post} labels={labels} openLightbox={openLightbox}
+        <MediaContent key={post.id} post={post} labels={labels} openLightbox={openLightbox}
           covered={sensitive && !sensitiveRevealed} onRevealSensitive={() => setSensitiveRevealed(true)} />
         {contentAvailable && poll && <PollContent poll={poll} isGuest={isGuest} requestGate={requestGate} onUpdate={updatePoll} labels={labels} />}
         {contentAvailable && post.relations?.quoted_post && (

@@ -19,6 +19,7 @@ function mountHomeStart(host) {
     root.render(createElement(DesktopHomeStart, {
         signedIn: appRoot.dataset.authenticated === '1',
         title: appRoot.dataset.homeLabel,
+        storiesLabel: appRoot.dataset.storiesLabel,
         loadingLabel: appRoot.dataset.loadingLabel,
         logo: embeds?.assets?.logos?.url,
         appName: embeds?.config?.app?.name,
