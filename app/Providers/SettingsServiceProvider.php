@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Settings\{AppSettings, FFMPegSettings, MailSettings, GoogleLoginSettings, BrandSettings, AuthSettings, CodeSettings, WalletSettings, UploadSettings, NsfwDetectionSettings, TranslationSettings};
+use App\Settings\{AppSettings, FFMPegSettings, MailSettings, GoogleLoginSettings, BrandSettings, AuthSettings, CodeSettings, WalletSettings, UploadSettings, NsfwDetectionSettings, ForbiddenWordSettings, TranslationSettings};
 use App\Settings\Acquiring\{PaypalSettings, StripeSettings, YooKassaSettings, RobokassaSettings};
 use App\Services\Translation\TranslationConfigRefresher;
 use Illuminate\Support\Facades\App;
@@ -35,6 +35,7 @@ class SettingsServiceProvider extends ServiceProvider
             $this->mergeBrandSettings();
             $this->mergeUploadSettings();
             $this->mergeNsfwDetectionSettings();
+            $this->mergeForbiddenWordSettings();
         } catch (\Throwable $th) {
             //
         }
@@ -119,6 +120,19 @@ class SettingsServiceProvider extends ServiceProvider
             'features.nsfw_detection.trigger_labels' => $nsfwSettings->trigger_labels,
             'features.nsfw_detection.notify_author' => $nsfwSettings->notify_author,
         ]);
+    }
+
+    private function mergeForbiddenWordSettings(): void
+    {
+        $settings = app(ForbiddenWordSettings::class);
+
+        config([
+            'moderation.forbidden_words.enabled' => $settings->enabled,
+            'moderation.forbidden_words.mode' => $settings->mode,
+        ]);
+
+        app(\App\Services\Censor\ForbiddenWordIndexStore::class)
+            ->initializeRuntimeSettings($settings->enabled, $settings->mode);
     }
 
     private function mergeTranslationSettings(): void

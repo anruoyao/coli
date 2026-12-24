@@ -29,6 +29,7 @@ return [
 		'deposit_success' => '您的充值已成功完成。',
 		'payment_received' => '收到新付款。',
 		'post_marked_nsfw' => '您的帖子已被标记为敏感内容。',
+		'post_publication_rejected' => '您的帖子未能发布。',
 	],
     'post' => [
 		'post_reacted' => '对您的帖子进行了互动',
@@ -65,6 +66,7 @@ return [
 		'account_linked' => '已将您的账号关联到他们的账号',
 		'post_marked_nsfw' => '您的帖子「:content」因包含敏感内容已被系统自动标记。如认为此为误判，请联系管理员申诉。',
 		'post_marked_nsfw_no_content' => '您发布的帖子（图片/视频）因包含敏感内容已被系统自动标记。如认为此为误判，请联系管理员申诉。',
+		'post_publication_rejected' => '您的帖子因不符合内容发布规则而未能发布，已保存为草稿。请修改后再发布。',
 	],
 	'wallet' => [
 		'deposit_success' => '您的充值已成功完成',

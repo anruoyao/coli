@@ -6,6 +6,8 @@ return [
 	'post_text_input_placeholder' => 'こんにちは、何か新しいことはありますか？',
     'post_poll_input_placeholder' => 'ここに質問を入力してください...',
     'publish' => '公開',
+    'forbidden_word_blocked' => 'この内容は公開できません。内容を修正して、もう一度お試しください。',
+    'forbidden_word_index_unavailable' => 'コンテンツ検査サービスは一時的に利用できません。しばらくしてからもう一度お試しください。',
     'schedule_post' => '予約投稿',
     'post_scheduled' => '投稿の公開を予約しました',
     'slide_to_publish' => 'スライドして公開',

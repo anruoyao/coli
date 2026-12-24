@@ -84,6 +84,12 @@ class ContentToolsController extends Controller
                     ->orWhere(function ($query) use ($month) {
                         $query->where('status', PostStatus::DRAFT)
                             ->whereBetween('created_at', [$month, $month->copy()->endOfMonth()]);
+                    })
+                    ->orWhereExists(function ($query) use ($month): void {
+                        $query->selectRaw('1')
+                            ->from('post_moderation_decisions as moderation_decisions')
+                            ->whereColumn('moderation_decisions.post_id', 'posts.id')
+                            ->whereBetween('moderation_decisions.created_at', [$month, $month->copy()->endOfMonth()]);
                     });
             })
             ->with(['media', 'user'])
@@ -96,9 +102,22 @@ class ContentToolsController extends Controller
             ->latest('updated_at')
             ->get();
 
+        $postIds = $posts->pluck('id')->all();
+        $moderationDecisions = $postIds === []
+            ? collect()
+            : DB::table('post_moderation_decisions')
+                ->whereIn('post_id', $postIds)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get(['post_id', 'created_at'])
+                ->unique('post_id')
+                ->keyBy('post_id');
+
         $items = collect();
         foreach ($posts as $post) {
-            $date = $post->scheduled_at ?? $post->published_at ?? $post->created_at;
+            $moderationDecision = $post->status === PostStatus::DRAFT ? $moderationDecisions->get($post->id) : null;
+            $date = $post->scheduled_at ?? $post->published_at
+                ?? ($moderationDecision ? Carbon::parse($moderationDecision->created_at) : $post->created_at);
             $items->push([
                 'id' => $post->id,
                 'date' => $this->calendarDate($date),
@@ -113,10 +132,12 @@ class ContentToolsController extends Controller
                 'draft_key' => null,
                 'can_cancel' => $post->status === PostStatus::SCHEDULED,
                 'can_publish' => $post->status === PostStatus::SCHEDULED,
+                'publication_rejection' => $moderationDecision ? [
+                    'message' => __('api/editor.forbidden_word_blocked'),
+                    'created_at' => Carbon::parse($moderationDecision->created_at)->toIso8601String(),
+                ] : null,
             ]);
         }
-
-        $postIds = $posts->pluck('id')->all();
 
         foreach ($serverDrafts as $draft) {
             if ($draft->post_id && in_array($draft->post_id, $postIds, true)) {

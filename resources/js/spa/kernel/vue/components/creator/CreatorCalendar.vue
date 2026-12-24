@@ -45,6 +45,12 @@ const CalendarItem = defineComponent({
                 h('time', { class: 'text-cap-s text-lab-sc' }, props.item.scheduled_at || props.item.published_at || '')
             ]),
             h('p', { class: 'mt-1 line-clamp-3 text-par-s text-lab-pr2' }, props.item.content || 'Untitled draft'),
+            props.item.publication_rejection?.message
+                ? h('p', {
+                    class: 'mt-2 rounded-md border border-red-300 bg-red-50 px-2 py-1 text-cap-s text-red-900',
+                    role: 'alert'
+                }, props.item.publication_rejection.message)
+                : null,
             h('div', { class: 'mt-2 flex flex-wrap gap-2' }, [
                 props.item.can_edit ? h('button', { class: 'text-cap-s text-brand-900', onClick: () => emit('edit', props.item) }, 'Edit') : null,
                 props.item.can_cancel ? h('button', { class: 'text-cap-s text-red-900', onClick: () => emit('cancel', props.item) }, 'Cancel') : null,

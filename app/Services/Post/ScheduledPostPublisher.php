@@ -5,14 +5,21 @@ namespace App\Services\Post;
 use App\Enums\Post\PostStatus;
 use App\Events\User\Timeline\PostCreatedEvent;
 use App\Models\Post;
+use App\Services\Censor\PostPublicationGuard;
+use App\Services\Censor\PostPublicationRejectionService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ScheduledPostPublisher
 {
     public function publish(Post|int $post, bool $dueOnly = false): ?Post
     {
-        $published = DB::transaction(function () use ($post, $dueOnly) {
+        $postId = $post instanceof Post ? $post->id : $post;
+        $blockedDuePost = false;
+        $blockedDueNotification = null;
+
+        $published = DB::transaction(function () use ($post, $dueOnly, &$blockedDuePost, &$blockedDueNotification) {
             // Internal/CLI scheduling also must not generate a view on retrieval.
             $scheduled = Post::withoutEvents(fn () => Post::query()
                 ->whereKey($post instanceof Post ? $post->id : $post)
@@ -26,17 +33,47 @@ class ScheduledPostPublisher
                 return null;
             }
 
-            $scheduled->status = $scheduled->type->isVideo()
+            $decision = app(PostPublicationGuard::class)->inspectPost($scheduled, 'scheduled_publish');
+            if ($decision->blocked) {
+                if (! $dueOnly) {
+                    throw ValidationException::withMessages([
+                        'content' => [__('api/editor.forbidden_word_blocked')],
+                    ]);
+                }
+
+                app(PostPublicationRejectionService::class)->rejectLockedPost($scheduled, $decision, 'scheduled');
+
+                $blockedDuePost = true;
+                $blockedDueNotification = [
+                    (int) $scheduled->id,
+                    (int) $scheduled->user_id,
+                    (string) $scheduled->hash_id,
+                ];
+
+                return null;
+            }
+
+            $scheduled->status = ($scheduled->type->isVideo() || $scheduled->type->isAudio())
                 ? PostStatus::PROCESSING_VIDEO
                 : PostStatus::ACTIVE;
             $scheduled->published_at = now();
             $scheduled->scheduled_at = null;
             $scheduled->save();
 
-            $scheduled->user()->increment('publications_count');
+            if ($scheduled->status === PostStatus::ACTIVE) {
+                $scheduled->user()->increment('publications_count');
+            }
 
             return Post::withoutEvents(fn () => $scheduled->refresh());
         }, 3);
+
+        if ($blockedDuePost) {
+            Cache::forget('post:'.$postId);
+            if ($blockedDueNotification) {
+                Cache::forget('post:hash:'.$blockedDueNotification[2]);
+                app(PostPublicationRejectionService::class)->notifyAuthor(...$blockedDueNotification);
+            }
+        }
 
         if (! $published) {
             return null;

@@ -105,6 +105,11 @@
                 <x-navbar.item href="{{ route('admin.config.nsfw-detection') }}" icon="shield-02">
                     {{ __('admin/sidebar.nsfw_detection') }}
                 </x-navbar.item>
+                @can('admin.moderation.rules.view')
+                    <x-navbar.item href="{{ route('admin.config.forbidden-words') }}" icon="shield-tick">
+                        {{ __('admin/sidebar.forbidden_words') }}
+                    </x-navbar.item>
+                @endcan
                 <x-navbar.item href="{{ route('admin.config.translation') }}" icon="globe-01">
                     {{ __('admin/sidebar.translation_settings') }}
                 </x-navbar.item>

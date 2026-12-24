@@ -6,6 +6,8 @@ return [
 	'post_text_input_placeholder' => 'Hello, what\'s new?',
     'post_poll_input_placeholder' => 'Type your question here...',
     'publish' => 'Publish',
+    'forbidden_word_blocked' => 'This content cannot be published. Please edit it and try again.',
+    'forbidden_word_index_unavailable' => 'Content moderation is temporarily unavailable. Please try again later.',
     'schedule_post' => 'Schedule post',
     'post_scheduled' => 'Post scheduled',
     'slide_to_publish' => 'Slide to publish',

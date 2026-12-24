@@ -9,6 +9,7 @@ use App\Models\PostDraft;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -88,6 +89,34 @@ class ContentToolsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.month', $month->format('Y-m'))
             ->assertJsonCount(4, 'data');
+    }
+
+    public function test_calendar_shows_async_publication_rejection_for_an_older_draft(): void
+    {
+        $author = $this->makeUser('rejected-calendar');
+        $post = Post::create([
+            'user_id' => $author->id,
+            'type' => 'text',
+            'status' => 'draft',
+            'content' => 'Draft returned by moderation',
+            'created_at' => now()->subMonths(2),
+        ]);
+        $rejectedAt = now()->startOfMinute();
+        DB::table('post_moderation_decisions')->insert([
+            'post_id' => $post->id,
+            'entrypoint' => 'scheduled',
+            'decision' => 'blocked',
+            'rule_ids' => json_encode([7], JSON_THROW_ON_ERROR),
+            'rule_version' => '42',
+            'created_at' => $rejectedAt,
+        ]);
+
+        $this->actingAs($author, 'sanctum')
+            ->getJson('/api/v1/creator/calendar?month='.now()->format('Y-m'))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $post->id)
+            ->assertJsonPath('data.0.publication_rejection.message', __('api/editor.forbidden_word_blocked'))
+            ->assertJsonPath('data.0.publication_rejection.created_at', $rejectedAt->toIso8601String());
     }
 
     public function test_license_validation_and_shot_metadata_are_returned(): void

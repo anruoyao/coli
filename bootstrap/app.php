@@ -16,6 +16,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use App\Exceptions\ForbiddenWordIndexUnavailableException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -100,6 +101,18 @@ return Application::configure(basePath: dirname(__DIR__))->withRouting(
             $middleware->group('admin-area', ['web', 'admin']);
 
         })->withExceptions(function (Exceptions $exceptions) {
+
+            $exceptions->render(function (ForbiddenWordIndexUnavailableException $exception, \Illuminate\Http\Request $request) {
+                if (! $request->is('api/*')) {
+                    return null;
+                }
+
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 503,
+                    'message' => __('api/editor.forbidden_word_index_unavailable'),
+                ], 503);
+            });
 
             // API 限流 429 统一渲染：与 AbuseGuard / GlobalIpGate 的响应结构对齐
             // {status:'error', code:429, message} + 透传 Retry-After / X-RateLimit-* 头。

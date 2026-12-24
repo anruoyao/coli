@@ -6,7 +6,9 @@ use App\Models\Censor;
 use Tests\TestCase;
 use App\Enums\CensorLevel;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use App\Services\Feedback\ReportContentSanitizer;
+use App\Services\Censor\ForbiddenWordIndexStore;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 /**
@@ -24,7 +26,8 @@ class ReportContentSanitizerTest extends TestCase
 
         $this->sanitizer = new ReportContentSanitizer();
 
-        Cache::forget('censor_banned_words');
+        $version = (int) DB::table('moderation_rule_versions')->where('id', 1)->value('version');
+        Cache::forget('censor_report_banned_words_v2_'.$version);
     }
 
     public function test_strips_html_tags_for_xss_protection(): void
@@ -83,5 +86,32 @@ class ReportContentSanitizerTest extends TestCase
         Censor::create(['word' => 'softword', 'level' => CensorLevel::WARNING]);
 
         $this->assertFalse($this->sanitizer->containsBannedWords('包含 softword'));
+    }
+
+    public function test_post_only_rules_do_not_apply_to_report_comments(): void
+    {
+        Censor::create([
+            'word' => 'postonlyword',
+            'level' => CensorLevel::BANNED,
+            'scope' => Censor::SCOPE_POSTS,
+        ]);
+
+        $this->assertFalse($this->sanitizer->containsBannedWords('contains postonlyword'));
+    }
+
+    public function test_report_cache_switches_to_new_rule_version_after_a_change(): void
+    {
+        config(['moderation.forbidden_words.cache_store' => 'array']);
+        Cache::store('array')->flush();
+
+        $this->assertFalse($this->sanitizer->containsBannedWords('contains newlyblockedword'));
+        Censor::create([
+            'word' => 'newlyblockedword',
+            'level' => CensorLevel::BANNED,
+            'scope' => Censor::SCOPE_REPORTS,
+        ]);
+        app(ForbiddenWordIndexStore::class)->markPending();
+
+        $this->assertTrue($this->sanitizer->containsBannedWords('contains newlyblockedword'));
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Services\Feedback;
 
 use App\Models\Censor;
+use App\Enums\CensorLevel;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * 举报补充说明内容净化。
@@ -60,16 +62,19 @@ class ReportContentSanitizer
     }
 
     /**
-     * 复用 CensorService 的敏感词缓存键；缓存缺失时直接查库。
+     * 举报 scope 与帖子发布 scope 分离；缓存由规则管理器在变更时失效。
      */
     private function bannedWords(): array
     {
-        $words = Cache::get('censor_banned_words');
+        $version = (int) DB::table('moderation_rule_versions')->where('id', 1)->value('version');
 
-        if(is_array($words) && $words !== []) {
-            return $words;
-        }
-
-        return Censor::banned()->get()->pluck('word')->toArray();
+        return Cache::remember('censor_report_banned_words_v2_'.$version, now()->addDays(30), static fn (): array => Censor::query()
+            ->where('level', CensorLevel::BANNED->value)
+            ->whereIn('scope', ['reports', 'all'])
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->pluck('word')
+            ->map(static fn (mixed $word): string => (string) $word)
+            ->all());
     }
 }

@@ -41,7 +41,8 @@ class Notifications
 	public const WALLET_DEPOSIT = 'important.wallet-deposit';
 	public const PAYMENT_RECEIVED = 'important.payment-received';
 	public const DMCA = 'important.dmca';
-	public const POST_MARKED_NSFW = 'important.post-marked-nsfw';
+ public const POST_MARKED_NSFW = 'important.post-marked-nsfw';
+ public const POST_PUBLICATION_REJECTED = 'important.post-publication-rejected';
 
 	// Marketing / platform notifications
 	public const MARKETING_PLATFORM = 'marketing.platform';
@@ -52,7 +53,8 @@ class Notifications
 			self::ACCOUNT_LINKED,
 			self::WALLET_DEPOSIT,
 			self::PAYMENT_RECEIVED,
-			self::POST_MARKED_NSFW,
+  self::POST_MARKED_NSFW,
+  self::POST_PUBLICATION_REJECTED,
 			self::DMCA
 		];
 	}

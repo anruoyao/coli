@@ -67,6 +67,11 @@ class ConfigController extends Controller
         return view('admin::config.nsfw-detection.index');
     }
 
+    public function forbiddenWords()
+    {
+        return view('apps.mpa.admin.config.forbidden-words.index');
+    }
+
     public function translation()
     {
         return view('admin::config.translation.index');

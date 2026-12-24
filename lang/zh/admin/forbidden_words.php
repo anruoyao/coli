@@ -1,0 +1,88 @@
+<?php
+
+return [
+    'title' => '违禁词规则',
+    'settings' => [
+        'title' => '拦截设置',
+        'description' => '功能默认关闭。观察模式只记录检测结果，不阻断发布；拦截模式会拒绝命中规则的内容。',
+        'enabled' => '启用违禁词检测',
+        'mode' => '执行模式',
+    ],
+    'rules' => [
+        'title' => '规则列表',
+        'description' => '规则按字面文本匹配。每次修改都会留审计记录并在保存后重建共享匹配索引。',
+        'counts' => '共 :total 条规则 · 已启用 :active 条',
+        'empty' => '没有符合筛选条件的规则。',
+    ],
+    'index' => [
+        'ready' => '索引可用',
+        'ready_version' => '索引可用 · 版本 :version',
+        'pending' => '索引不可用或正在重建',
+    ],
+    'fields' => [
+        'word' => '规则文本',
+        'scope' => '作用范围',
+        'level' => '级别',
+        'active' => '启用',
+        'actions' => '操作',
+    ],
+    'scope' => ['posts' => '帖子', 'reports' => '举报', 'all' => '全部内容'],
+    'level' => ['banned' => '禁止', 'warning' => '警告', 'replaced' => '替换'],
+    'mode' => ['observe' => '观察（不拦截）', 'block' => '阻止发布'],
+    'filters' => [
+        'search' => '搜索规则文本',
+        'all_scopes' => '全部范围',
+        'all_levels' => '全部级别',
+        'active_only' => '仅启用规则',
+    ],
+    'actions' => [
+        'save_settings' => '保存设置',
+        'rebuild_index' => '重建匹配索引',
+        'add_rule' => '添加规则',
+        'edit_rule' => '编辑规则',
+        'edit' => '编辑',
+        'delete' => '删除',
+        'cancel' => '取消',
+        'confirm_delete' => '确定删除此规则？此操作无法撤销。',
+    ],
+    'common' => ['yes' => '是', 'no' => '否'],
+    'validation' => [
+        'invalid_utf8' => '请输入有效的 UTF-8 文本。',
+        'control_only' => '规则文本不能只包含空白字符或控制字符。',
+    ],
+    'flash' => [
+        'rule_saved' => '规则已保存，匹配索引已更新。',
+        'rule_deleted' => '规则已删除，匹配索引已更新。',
+        'settings_saved' => '设置已保存。',
+        'save_failed' => '无法保存此更改，请重试。',
+        'settings_failed' => '无法保存设置，请重试。',
+        'rebuild_complete' => '匹配索引已重建。',
+        'rebuild_pending' => '此请求被另一项更新覆盖。索引尚未就绪，发布仍保持失败关闭。',
+        'rebuild_failed' => '规则已保存，但匹配索引重建失败。发布仍保持失败关闭；请重试重建。',
+    ],
+    'audit' => [
+        'title' => '最近审计记录',
+        'description' => '受限的管理员审计记录会保留规则文本，用于说明规则变更。',
+        'empty' => '暂无修改记录。',
+        'system' => '系统',
+        'rule_id' => '规则 ID：:id',
+        'actions' => [
+            'rule_created' => '创建规则',
+            'rule_updated' => '更新规则',
+            'rule_deleted' => '删除规则',
+            'settings_updated' => '更新拦截设置',
+        ],
+    ],
+    'telemetry' => [
+        'title' => '观察模式 · 今日',
+        'summary' => '检测 :scans 次 · 命中 :matched 次 · 平均耗时 :average 毫秒（当前索引版本）',
+        'entrypoint_summary' => '检测 :scans 次 · 命中 :matched 次',
+        'entrypoints' => [
+            'api_create' => '新建帖子',
+            'api_update' => '编辑帖子',
+            'scheduled_publish' => '定时发布',
+            'video_processing' => '视频激活',
+            'audio_processing' => '音频激活',
+        ],
+    ],
+];

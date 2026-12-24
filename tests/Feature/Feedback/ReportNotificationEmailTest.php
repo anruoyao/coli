@@ -46,7 +46,7 @@ class ReportNotificationEmailTest extends TestCase
         Mail::fake();
         Queue::fake();
 
-        Cache::forget('censor_banned_words');
+        Cache::forget('censor_report_banned_words_v1');
     }
 
     // ===================== API 提交 =====================

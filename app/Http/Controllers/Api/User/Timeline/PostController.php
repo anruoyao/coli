@@ -31,7 +31,7 @@ use App\Http\Resources\User\Timeline\TimelineResource;
 use App\Jobs\User\Translation\PreparePostTranslations;
 use App\Models\Post;
 use App\Notifications\User\Post\PostReactedNotification;
-use App\Services\Censor\CensorService;
+use App\Services\Censor\PostPublicationGuard;
 use App\Services\Notification\NotificationBatcher;
 use App\Services\Reaction\ReactionService;
 use App\Services\Analytics\CreatorAnalyticsRecorder;
@@ -56,10 +56,16 @@ class PostController extends Controller
         ValidatesPollData,
         ValidatesPostData;
     
-    public function createPost(PublishPostRequest $request, SyncPostCollections $collections)
+    public function createPost(PublishPostRequest $request, SyncPostCollections $collections, PostPublicationGuard $publicationGuard)
     {
-        $finalPost = $this->savePostTransaction(function () use ($request, $collections) {
+        $finalPost = $this->savePostTransaction(function () use ($request, $collections, $publicationGuard) {
             $this->initializePostAndValidateData($request);
+
+            $decision = $publicationGuard->inspect($this->publicationTexts($request), 'api_create');
+            if ($decision->blocked) {
+                $this->throwContentPublicationBlocked();
+            }
+
             $this->defineAndSetPostStatus();
 
             if ($this->draftPost->content) {
@@ -107,7 +113,7 @@ class PostController extends Controller
                 $collections->execute($request->user(), $post, $request->validated('collections'));
             }
 
-            if ($post->status !== PostStatus::SCHEDULED) {
+            if ($post->status === PostStatus::ACTIVE) {
                 $post->user->increment('publications_count');
             }
 
@@ -125,10 +131,10 @@ class PostController extends Controller
         ]);
     }
 
-    public function updatePost(UpdatePostRequest $request, Post $post, SyncPostCollections $collections)
+    public function updatePost(UpdatePostRequest $request, Post $post, SyncPostCollections $collections, PostPublicationGuard $publicationGuard)
     {
         $data = $request->validated();
-        $post = $this->savePostTransaction(function () use ($request, $data, $post, $collections) {
+        $post = $this->savePostTransaction(function () use ($request, $data, $post, $collections, $publicationGuard) {
             $post = Post::whereIn('status', [PostStatus::DRAFT, PostStatus::ACTIVE, PostStatus::PROCESSING_VIDEO, PostStatus::SCHEDULED])
                 ->lockForUpdate()->findOrFail($post->id);
             $this->authorize('update', $post);
@@ -172,6 +178,13 @@ class PostController extends Controller
                 }
             }
 
+            if (in_array($post->status, [PostStatus::ACTIVE, PostStatus::SCHEDULED], true)) {
+                $decision = $publicationGuard->inspectPost($post, 'api_update');
+                if ($decision->blocked) {
+                    $this->throwContentPublicationBlocked();
+                }
+            }
+
             if ($post->isDirty()) {
                 $post->save();
             }
@@ -184,7 +197,6 @@ class PostController extends Controller
         });
 
         if ($post->wasChanged('content')) {
-            app(CensorService::class)->setUser($post->user)->censor($post->content);
             if ($post->status === PostStatus::ACTIVE) {
                 PreparePostTranslations::dispatch($post->id)->afterCommit();
             }
@@ -211,6 +223,35 @@ class PostController extends Controller
 
             throw $exception;
         }
+    }
+
+    /** @return array<int, string> */
+    private function publicationTexts(Request $request): array
+    {
+        $texts = [(string) ($this->draftPost->content ?? '')];
+
+        $pollOptions = $request->input('poll_options', []);
+        if (is_array($pollOptions)) {
+            foreach ($pollOptions as $choice) {
+                if (is_array($choice) && is_string($choice['choice_text'] ?? null)) {
+                    $texts[] = $choice['choice_text'];
+                }
+            }
+        }
+
+        return $texts;
+    }
+
+    private function throwContentPublicationBlocked(): never
+    {
+        $message = __('api/editor.forbidden_word_blocked');
+        $exception = ValidationException::withMessages(['content' => [$message]]);
+        $exception->response = $this->responseValidationError([
+            'message' => $message,
+            'errors' => ['content' => [$message]],
+        ]);
+
+        throw $exception;
     }
 
     public function bookmarkPost(Request $request)
@@ -279,7 +320,7 @@ class PostController extends Controller
             return;
         }
 
-        $this->draftPost->status = $this->draftPost->type->isVideo()
+        $this->draftPost->status = ($this->draftPost->type->isVideo() || $this->draftPost->type->isAudio())
             ? PostStatus::PROCESSING_VIDEO
             : PostStatus::ACTIVE;
         $this->draftPost->scheduled_at = null;

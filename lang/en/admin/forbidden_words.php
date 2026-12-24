@@ -1,0 +1,88 @@
+<?php
+
+return [
+    'title' => 'Forbidden-word rules',
+    'settings' => [
+        'title' => 'Enforcement settings',
+        'description' => 'The feature is disabled by default. Observe mode records checks without blocking; block mode rejects matching publications.',
+        'enabled' => 'Enable forbidden-word checking',
+        'mode' => 'Enforcement mode',
+    ],
+    'rules' => [
+        'title' => 'Rules',
+        'description' => 'Rules are literal text. Changes are audited and the shared matching index is rebuilt after saving.',
+        'counts' => ':total rules total · :active active',
+        'empty' => 'No rules match these filters.',
+    ],
+    'index' => [
+        'ready' => 'Index ready',
+        'ready_version' => 'Index ready · v:version',
+        'pending' => 'Index unavailable or rebuilding',
+    ],
+    'fields' => [
+        'word' => 'Rule text',
+        'scope' => 'Scope',
+        'level' => 'Level',
+        'active' => 'Active',
+        'actions' => 'Actions',
+    ],
+    'scope' => ['posts' => 'Posts', 'reports' => 'Reports', 'all' => 'All content'],
+    'level' => ['banned' => 'Block', 'warning' => 'Warning', 'replaced' => 'Replace'],
+    'mode' => ['observe' => 'Observe (do not block)', 'block' => 'Block publication'],
+    'filters' => [
+        'search' => 'Search rule text',
+        'all_scopes' => 'All scopes',
+        'all_levels' => 'All levels',
+        'active_only' => 'Active only',
+    ],
+    'actions' => [
+        'save_settings' => 'Save settings',
+        'rebuild_index' => 'Rebuild matching index',
+        'add_rule' => 'Add rule',
+        'edit_rule' => 'Edit rule',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'cancel' => 'Cancel',
+        'confirm_delete' => 'Delete this rule? This cannot be undone.',
+    ],
+    'common' => ['yes' => 'Yes', 'no' => 'No'],
+    'validation' => [
+        'invalid_utf8' => 'Enter valid UTF-8 text.',
+        'control_only' => 'Rule text cannot contain only whitespace or control characters.',
+    ],
+    'flash' => [
+        'rule_saved' => 'Rule saved and matching index updated.',
+        'rule_deleted' => 'Rule deleted and matching index updated.',
+        'settings_saved' => 'Settings saved.',
+        'save_failed' => 'The change could not be saved. Please retry.',
+        'settings_failed' => 'Settings could not be saved. Please retry.',
+        'rebuild_complete' => 'The matching index was rebuilt.',
+        'rebuild_pending' => 'The request was superseded by another update. The index is not ready yet; publication remains fail-closed.',
+        'rebuild_failed' => 'The rule change was saved, but the matching index could not be rebuilt. Publication remains fail-closed; retry the rebuild.',
+    ],
+    'audit' => [
+        'title' => 'Recent audit history',
+        'description' => 'Rule text is retained in restricted admin audit history to explain changes.',
+        'empty' => 'No changes have been recorded.',
+        'system' => 'System',
+        'rule_id' => 'Rule ID: :id',
+        'actions' => [
+            'rule_created' => 'Rule created',
+            'rule_updated' => 'Rule updated',
+            'rule_deleted' => 'Rule deleted',
+            'settings_updated' => 'Enforcement settings updated',
+        ],
+    ],
+    'telemetry' => [
+        'title' => 'Observe mode · today',
+        'summary' => ':scans scans · :matched matched scans · :average ms average scan time (current index version)',
+        'entrypoint_summary' => ':scans scans · :matched matched',
+        'entrypoints' => [
+            'api_create' => 'Post creation',
+            'api_update' => 'Post edit',
+            'scheduled_publish' => 'Scheduled publish',
+            'video_processing' => 'Video activation',
+            'audio_processing' => 'Audio activation',
+        ],
+    ],
+];

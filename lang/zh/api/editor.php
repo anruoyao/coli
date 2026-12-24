@@ -6,6 +6,8 @@ return [
 	'post_text_input_placeholder' => '你好，有什么新鲜事？',
     'post_poll_input_placeholder' => '在此输入您的问题...',
     'publish' => '发布',
+    'forbidden_word_blocked' => '内容包含平台禁止发布的信息，请修改后重试。',
+    'forbidden_word_index_unavailable' => '内容检测服务暂时不可用，请稍后重试。',
     'schedule_post' => '定时发布',
     'post_scheduled' => '已安排发布',
     'slide_to_publish' => '滑动发布',

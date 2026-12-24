@@ -4,17 +4,22 @@ namespace App\Jobs\User\Timeline;
 
 use Exception;
 use App\Models\Post;
+use App\Exceptions\ForbiddenWordIndexUnavailableException;
 use App\Constants\Filesystem;
 use FFMpeg\Format\Video\X264;
 use App\Enums\Post\PostStatus;
 use App\Enums\Media\MediaStatus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use App\Events\User\Timeline\MediaProcessedEvent;
 use App\Services\Filesystem\Delete\FileDeleteService;
 use App\Services\Filesystem\Upload\VideoUploadService;
+use App\Services\Censor\PostPublicationGuard;
+use App\Services\Censor\PostPublicationRejectionService;
+use Throwable;
 
 class ConvertAndCompressPostVideo implements ShouldQueue
 {
@@ -34,6 +39,10 @@ class ConvertAndCompressPostVideo implements ShouldQueue
 
     public function handle(): void
     {
+        $uploadedPublicPath = null;
+        $uploadDisk = null;
+        $activated = false;
+
         try {
             $videoUploadService = app(VideoUploadService::class);
             $fileDeleteService = app(FileDeleteService::class);
@@ -78,6 +87,40 @@ class ConvertAndCompressPostVideo implements ShouldQueue
             $video->save($format, $videoNewAbsLocalPath);
 
             if(file_exists($videoNewAbsLocalPath)) {
+                // Check the latest post text before uploading a public media file.
+                $gateState = DB::transaction(function (): string {
+                    $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
+                        ->lockForUpdate()->find($this->postData->id);
+
+                    if (! $post) {
+                        return 'stale';
+                    }
+
+                    $decision = app(PostPublicationGuard::class)->inspectPost($post, 'video_processing');
+                    if ($decision->blocked) {
+                        app(PostPublicationRejectionService::class)
+                            ->rejectLockedPost($post, $decision, 'video_processing');
+
+                        return 'blocked';
+                    }
+
+                    return 'allowed';
+                });
+
+                if ($gateState !== 'allowed') {
+                    if ($gateState === 'blocked') {
+                        app(PostPublicationRejectionService::class)->notifyAuthor(
+                            (int) $this->postData->id,
+                            (int) $this->postData->user_id,
+                            (string) $this->postData->hash_id,
+                        );
+                    }
+
+                    $this->cleanupCompressedTempFile();
+
+                    return;
+                }
+
                 // Upload compressed video to public disk and update post media
                 // Public disk is determined by post media with round robin algorithm
                 // and it is not local public folder of the application.
@@ -86,16 +129,54 @@ class ConvertAndCompressPostVideo implements ShouldQueue
                     ->setStorageDisk($postMedia->disk)
                     ->setNamespace(Filesystem::mediaNamespace('posts/videos'))
                     ->upload($videoNewAbsLocalPath);
+                $uploadDisk = $postMedia->disk;
+                $uploadedPublicPath = $videoData['video_path'];
 
-                $postMedia->source_path = $videoData['video_path'];
-                $postMedia->status = MediaStatus::PROCESSED;
-                $postMedia->save();
-
-                DB::transaction(function () {
+                $activationState = DB::transaction(function () use ($postMedia, $videoData): string {
                     $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
                         ->lockForUpdate()->find($this->postData->id);
-                    $post?->update(['status' => PostStatus::ACTIVE]);
+
+                    if (! $post) {
+                        return 'stale';
+                    }
+
+                    // Re-check while holding the row lock to cover rule/content changes during upload.
+                    $decision = app(PostPublicationGuard::class)->inspectPost($post, 'video_processing');
+                    if ($decision->blocked) {
+                        app(PostPublicationRejectionService::class)
+                            ->rejectLockedPost($post, $decision, 'video_processing');
+
+                        return 'blocked';
+                    }
+
+                    $postMedia->source_path = $videoData['video_path'];
+                    $postMedia->status = MediaStatus::PROCESSED;
+                    $postMedia->save();
+
+                    $post->update(['status' => PostStatus::ACTIVE]);
+                    $post->user()->increment('publications_count');
+
+                    return 'activated';
                 });
+
+                if ($activationState !== 'activated') {
+                    $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+                    $uploadedPublicPath = null;
+
+                    if ($activationState === 'blocked') {
+                        app(PostPublicationRejectionService::class)->notifyAuthor(
+                            (int) $this->postData->id,
+                            (int) $this->postData->user_id,
+                            (string) $this->postData->hash_id,
+                        );
+                    }
+
+                    $this->cleanupCompressedTempFile();
+
+                    return;
+                }
+                $activated = true;
+                $uploadedPublicPath = null;
 
                 if(config('logging.debugging.video_process_logging')) {
                     $fileNewExists = file_exists($videoNewAbsLocalPath) ? 'Yes' : 'No';
@@ -117,8 +198,27 @@ class ConvertAndCompressPostVideo implements ShouldQueue
             }
         }
 
+        catch (ForbiddenWordIndexUnavailableException $e) {
+            Log::warning('Post video publication gate unavailable; post remains non-active.', [
+                'post_id' => $this->postData->id,
+                'media_type' => 'video',
+            ]);
+
+            if (! $activated) {
+                $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+            }
+
+            $this->cleanupCompressedTempFile();
+
+            throw $e;
+        }
+
         catch (Exception $e) {
             Log::error('Post video processing failed after 5 attempts. Error: ' . $e->getMessage());
+
+            if (! $activated) {
+                $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+            }
 
             // 清理本次已生成的压缩临时文件（重试会生成新文件，删除无副作用）。
             // 注意：经队列序列化重试的实例会丢失运行时属性，failed() 钩子覆盖不了
@@ -147,6 +247,23 @@ class ConvertAndCompressPostVideo implements ShouldQueue
             if (file_exists($absPath)) {
                 @unlink($absPath);
             }
+        }
+    }
+
+    private function cleanupUploadedPublicFile(?string $disk, ?string $path): void
+    {
+        if (! $disk || ! $path) {
+            return;
+        }
+
+        try {
+            Storage::disk($disk)->delete($path);
+        } catch (Throwable $exception) {
+            Log::warning('Failed to clean up rejected public video upload.', [
+                'post_id' => $this->postData->id,
+                'media_type' => 'video',
+                'exception' => $exception::class,
+            ]);
         }
     }
 }

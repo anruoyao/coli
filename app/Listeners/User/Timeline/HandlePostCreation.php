@@ -5,7 +5,6 @@ namespace App\Listeners\User\Timeline;
 use App\Models\Post;
 
 use App\Models\User;
-use App\Services\Censor\CensorService;
 use App\Events\User\Timeline\PostCreatedEvent;
 use App\Jobs\User\Timeline\ConvertAndCompressPostAudio;
 use App\Jobs\User\Timeline\ConvertAndCompressPostVideo;
@@ -37,16 +36,6 @@ class HandlePostCreation
         }
 
         $this->notifyMentionedUsers($event->postData);
-
-        $this->censorPost($event->postData);
-    }
-
-
-    private function censorPost(Post $postData)
-    {
-        $censorService = app(CensorService::class);
-
-        $censorService->setUser($postData->user)->censor($postData->content);
     }
 
     private function notifyMentionedUsers(Post $postData)

@@ -4,6 +4,7 @@ namespace App\Jobs\User\Timeline;
 
 use Exception;
 use App\Models\Post;
+use App\Exceptions\ForbiddenWordIndexUnavailableException;
 use Illuminate\Support\Str;
 use FFMpeg\Format\Audio\Mp3;
 use App\Constants\Filesystem;
@@ -16,6 +17,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use App\Events\User\Timeline\MediaProcessedEvent;
 use App\Services\Filesystem\Upload\AudioUploadService;
+use App\Services\Censor\PostPublicationGuard;
+use App\Services\Censor\PostPublicationRejectionService;
+use Throwable;
 
 class ConvertAndCompressPostAudio implements ShouldQueue
 {
@@ -33,6 +37,10 @@ class ConvertAndCompressPostAudio implements ShouldQueue
     public function handle(): void
     {
         $postMedia = $this->postData->media()->first();
+        $audioTempNewPath = null;
+        $uploadedPublicPath = null;
+        $uploadDisk = null;
+        $activated = false;
 
         try {
             $audioUploadService = app(AudioUploadService::class);
@@ -66,6 +74,39 @@ class ConvertAndCompressPostAudio implements ShouldQueue
             $audio->save($format, $audioNewAbsLocalPath);
 
             if(file_exists($audioNewAbsLocalPath)) {
+                // Do not upload publicly if the latest author-submitted text is blocked.
+                $gateState = DB::transaction(function (): string {
+                    $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
+                        ->lockForUpdate()->find($this->postData->id);
+
+                    if (! $post) {
+                        return 'stale';
+                    }
+
+                    $decision = app(PostPublicationGuard::class)->inspectPost($post, 'audio_processing');
+                    if ($decision->blocked) {
+                        app(PostPublicationRejectionService::class)
+                            ->rejectLockedPost($post, $decision, 'audio_processing');
+
+                        return 'blocked';
+                    }
+
+                    return 'allowed';
+                });
+
+                if ($gateState !== 'allowed') {
+                    if ($gateState === 'blocked') {
+                        app(PostPublicationRejectionService::class)->notifyAuthor(
+                            (int) $this->postData->id,
+                            (int) $this->postData->user_id,
+                            (string) $this->postData->hash_id,
+                        );
+                    }
+
+                    Storage::disk('local')->delete($audioTempNewPath);
+
+                    return;
+                }
 
                 // Upload compressed audio to public disk and update post media
                 // Public disk is determined by post media with round robin algorithm
@@ -78,6 +119,8 @@ class ConvertAndCompressPostAudio implements ShouldQueue
                     ->setNamespace(Filesystem::mediaNamespace('posts/audios'))
                     ->setStorageDisk($postMedia->disk)
                     ->upload($audioNewAbsLocalPath);
+                $uploadDisk = $postMedia->disk;
+                $uploadedPublicPath = $audioFilePath['audio_path'];
 
 
                 $mediaMetadata = $postMedia->metadata;
@@ -85,18 +128,60 @@ class ConvertAndCompressPostAudio implements ShouldQueue
 
                 $mediaMetadata['duration'] = $audioFileDuration;
                 $mediaMetadata['file_name'] = "{$newFilename}.{$audioUploadService->audioDefaultExtension}";
-                $postMedia->source_path = $audioFilePath['audio_path'];
-                $postMedia->extension = $audioUploadService->audioDefaultExtension;
-                $postMedia->status = MediaStatus::PROCESSED;
-                $postMedia->metadata = $mediaMetadata;
-                $postMedia->size = $audioFileSize;
-                $postMedia->save();
-
-                DB::transaction(function () {
+                $activationState = DB::transaction(function () use (
+                    $postMedia,
+                    $audioFilePath,
+                    $audioUploadService,
+                    $mediaMetadata,
+                    $audioFileSize
+                ): string {
                     $post = Post::where('status', PostStatus::PROCESSING_VIDEO)
                         ->lockForUpdate()->find($this->postData->id);
-                    $post?->update(['status' => PostStatus::ACTIVE]);
+
+                    if (! $post) {
+                        return 'stale';
+                    }
+
+                    // Re-check under the final row lock before media and post become visible.
+                    $decision = app(PostPublicationGuard::class)->inspectPost($post, 'audio_processing');
+                    if ($decision->blocked) {
+                        app(PostPublicationRejectionService::class)
+                            ->rejectLockedPost($post, $decision, 'audio_processing');
+
+                        return 'blocked';
+                    }
+
+                    $postMedia->source_path = $audioFilePath['audio_path'];
+                    $postMedia->extension = $audioUploadService->audioDefaultExtension;
+                    $postMedia->status = MediaStatus::PROCESSED;
+                    $postMedia->metadata = $mediaMetadata;
+                    $postMedia->size = $audioFileSize;
+                    $postMedia->save();
+
+                    $post->update(['status' => PostStatus::ACTIVE]);
+                    $post->user()->increment('publications_count');
+
+                    return 'activated';
                 });
+
+                if ($activationState !== 'activated') {
+                    $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+                    $uploadedPublicPath = null;
+
+                    if ($activationState === 'blocked') {
+                        app(PostPublicationRejectionService::class)->notifyAuthor(
+                            (int) $this->postData->id,
+                            (int) $this->postData->user_id,
+                            (string) $this->postData->hash_id,
+                        );
+                    }
+
+                    Storage::disk('local')->delete($audioTempNewPath);
+
+                    return;
+                }
+                $activated = true;
+                $uploadedPublicPath = null;
 
                 if(config('logging.debugging.audio_process_logging')) {
                     $fileNewExists = file_exists($audioNewAbsLocalPath) ? 'Yes' : 'No';
@@ -118,8 +203,29 @@ class ConvertAndCompressPostAudio implements ShouldQueue
             }
         }
 
+        catch (ForbiddenWordIndexUnavailableException $exception) {
+            Log::warning('Post audio publication gate unavailable; post remains non-active.', [
+                'post_id' => $this->postData->id,
+                'media_type' => 'audio',
+            ]);
+
+            if (! $activated) {
+                $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+            }
+
+            if ($audioTempNewPath) {
+                Storage::disk('local')->delete($audioTempNewPath);
+            }
+
+            throw $exception;
+        }
+
         catch (Exception $e) {
             Log::error('Post audio processing failed after 5 attempts. Error: ' . $e->getMessage());
+
+            if (! $activated) {
+                $this->cleanupUploadedPublicFile($uploadDisk, $uploadedPublicPath);
+            }
 
             $this->fail();
         }
@@ -128,5 +234,22 @@ class ConvertAndCompressPostAudio implements ShouldQueue
     public function tries(): int
     {
         return 5;
+    }
+
+    private function cleanupUploadedPublicFile(?string $disk, ?string $path): void
+    {
+        if (! $disk || ! $path) {
+            return;
+        }
+
+        try {
+            Storage::disk($disk)->delete($path);
+        } catch (Throwable $exception) {
+            Log::warning('Failed to clean up rejected public audio upload.', [
+                'post_id' => $this->postData->id,
+                'media_type' => 'audio',
+                'exception' => $exception::class,
+            ]);
+        }
     }
 }
