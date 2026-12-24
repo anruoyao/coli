@@ -209,6 +209,7 @@ a.cs-item-title:hover { text-decoration: underline; text-underline-offset: 3px; 
 .cs-agenda article { padding-block: 14px; border-top: 1px solid var(--cs-border); }
 .cs-agenda-time { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--cs-muted); }
 .cs-agenda article h3 { font-size: 14px; font-weight: 610; margin-block: 8px; overflow-wrap: anywhere; }
+.cs-publication-rejection { margin-block: 8px 10px; padding: 8px 10px; border-inline-start: 3px solid var(--cs-danger); border-radius: 4px; background: color-mix(in srgb, var(--cs-danger) 8%, var(--cs-panel)); color: var(--cs-danger); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Existing glass dialog remains a real glass control; only its child form
    gets workbench typography, opaque fields and an independent scroll area. */

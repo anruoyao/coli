@@ -25,6 +25,7 @@ export type Item = {
   can_publish: boolean
   can_cancel: boolean
   can_reschedule: boolean
+  publication_rejection?: { message: string; created_at?: string } | null
 }
 
 export type Summary = {

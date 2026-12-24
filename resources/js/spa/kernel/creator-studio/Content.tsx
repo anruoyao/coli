@@ -248,6 +248,7 @@ export function Calendar(props: Props) {
         {data.length ? <div className="cs-agenda-rows">{data.map(item => <article key={postKey(item)}>
           <div className="cs-agenda-time"><Badge item={item} t={t} />{item.timestamp && <time dateTime={item.timestamp}>{zonedTime(item.timestamp, locale, meta?.timezone || zone)}</time>}</div>
           <h3>{item.title || item.excerpt || t('untitled')}</h3>
+          {item.publication_rejection?.message && <p className="cs-publication-rejection" role="alert">{item.publication_rejection.message}</p>}
           <ItemActions item={item} {...props} open={actions.open} />
         </article>)}</div> : <Empty icon="calendar" title={t('emptyDay')} />}
         {meta && <Pager meta={meta} page={page} setPage={setPage} t={t} pending={resource.pending} />}
