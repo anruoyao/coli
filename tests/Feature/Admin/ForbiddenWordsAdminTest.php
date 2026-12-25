@@ -14,15 +14,17 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Support\UsesForbiddenWordArtifacts;
 use Tests\TestCase;
 
 class ForbiddenWordsAdminTest extends TestCase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions, UsesForbiddenWordArtifacts;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->isolateForbiddenWordArtifacts();
         config(['moderation.forbidden_words.cache_store' => 'array']);
         Cache::store('array')->flush();
         ForbiddenWordIndexStore::clearLocalCache();

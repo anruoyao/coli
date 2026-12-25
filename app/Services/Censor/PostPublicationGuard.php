@@ -62,7 +62,7 @@ final class PostPublicationGuard
 
         try {
             $startedAt = hrtime(true);
-            $active = $this->indexStore->activeMatcher();
+            $active = $this->indexStore->activeMatcher($runtimeSettings);
             $ruleIds = [];
             $seen = [];
 

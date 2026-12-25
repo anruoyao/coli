@@ -130,18 +130,18 @@ sequenceDiagram
 
 - `censors` 是源数据；数据库只在预热/规则变更/冷缓存时读取，不在每个发帖请求中查询规则行。
 - 使用 Laravel Cache 的明确 Redis store；当前 `config/cache.php` 在未配置时默认 `database`，因此不能假定热路径天然就是 Redis。Redis 不可用时不得默默放行。
-- Redis 存 `moderation:forbidden:state`（状态、规则版本、enabled/mode）和不可变的 `moderation:forbidden:snapshot:{version}`。规则/设置事务提交前将共享状态置为 pending；重建器与写操作按 DB 版本行锁序列化，提交后构建新 snapshot，再切 ready。当前 active snapshot 永不过期；被替代版本保留 30 天，避免长期不改规则时出现 ready 指针指向过期快照。
-- 进程内/主机内 L1（APCu 或长驻 worker 的版本化 matcher）作为可选优化：每次请求读取轻量 version，版本相同就直接扫描已编译对象；版本变化才拉取并编译一次新快照。不可在 Octane/常驻 worker 中无版本校验地永久持有旧 matcher。
-- 没有 L1 时，从 Redis 取已编译结构或紧凑规则快照后复用统一 matcher；需测量反序列化/编译成本和内存。禁止用 Laravel `array` cache 当跨请求共享缓存。
-- 热路径只做共享状态/快照缓存读取 + 进程内 matcher 扫描；正常请求不重建索引。应用启动发现 pending/缺失/版本不一致时由单 worker 在分布式锁下恢复，后台规则变更则在数据库提交后编译并切换；旧快照可短暂保留用于回滚。
-- 若状态处于 `rebuilding`、快照损坏或 Redis/规则源不可用，阻断模式下返回可重试的 503/服务不可用错误，绝不 fail-open 发布；后台显示版本/更新时间/重建状态并告警。
+- Redis 存 `moderation:forbidden:state`（状态、规则版本、enabled/mode，ready 时包含索引长度与 SHA-256）及向旧程序兼容的 `moderation:forbidden:snapshot:{version}`。规则或设置事务提交前置 pending；重建器在版本行锁与 Redis 锁内写完索引后才切 ready。设置回滚恢复原索引引用，只有新版本实际就绪才给被替代的兼容快照设定 30 天保留期。
+- 新热路径只读一次共享状态，从 `storage/framework/cache/forbidden-word-matchers/{environment}` 加载紧凑二进制索引。自动机按 BFS 打包状态和边，保留旧匹配器的规则 ID、命中顺序和 Unicode 行为；文件按内容摘要命名，以同目录原子重命名发布，**不执行存储目录内的文件**。
+- PHP-FPM 每次加载只读取有长度上限的文件，用标准 OpenSSL SHA-256 与 Redis 中的摘要比对后解析；常驻 worker 可以复用已经校验的内存对象，但仍按每次读取的版本与索引描述判断是否更新。Redis 连接和发布指针属于系统信任边界。文件确认退役后至少保留一小时，随后由后续重建清理。
+- 旧 ready 版本在尚未生成新描述时仍可读取原 Redis 快照。一旦 ready 指针包含二进制索引描述，缺失、摘要错误或格式异常不会回退到兼容快照：block 返回可重试的 503，observe 记录异常并放行。普通请求不会因为 ready 索引受损而同步全量重建。
 - Observe 模式按日期/入口/版本/规则 ID 聚合扫描数、命中数和耗时（每请求规则指标最多记录 25 个 ID），不记录正文或命中词；后台显示当前版本的当日扫描/命中/平均耗时及入口拆分。后续仍应监控 422/503、重建耗时和 p95/p99。
 
 ### 5.4 性能验收目标与本地基准
 
-- Warm cache 下单次 matcher + cache version lookup 端到端增量延迟建议目标：`p95 ≤ 10 ms`；生产 Redis/API 端到端尚未实测。
+- Warm cache 下单次 matcher + cache version lookup 端到端增量延迟建议目标：`p95 ≤ 10 ms`。全量 64,014 条词库的 PHP-FPM 路径目前**未达到**该目标；不为追求延迟而减少规则或跳过完整性校验。
 - 本地 PHP CLI（PHP 8.3.37、ext-intl）对 8,200-byte 无命中文本各扫描 500 次：100 规则构建 1.88 ms、matcher p95 2.561 ms；1,000 规则构建 9.49 ms、p95 5.340 ms；10,000 规则构建 128.05 ms、额外峰值内存约 6 MiB、p95 2.960 ms/p99 5.016 ms。该结果只测 matcher，不含 Redis/API/DB/生产硬件，也未覆盖命中场景。
-- 上线前用真实词库档位，分别以空命中/首字符命中/末尾命中及最大长度 8,200 字符做端到端基准；记录吞吐、p50/p95/p99、峰值内存、冷启动编译耗时。
+- 64,014 条导入词形成 489,700 个状态，二进制文件为 7,454,390 字节（7.11 MiB）。对每条源词进行差分验证，命中 ID 列表和顺序均与旧匹配器一致。服务器私有 PHP-FPM 预检覆盖短文、命中样本、8,200 字符 ASCII/中文及尾部命中，每类 10 次；文件读取、完整性校验和扫描合计 p95 为约 103–151 ms，基准脚本峰值约 9–11 MiB（不含 Laravel/Redis）。全量重建使用独立 CLI，128 MiB 内存预算不足以覆盖框架开销。
+- 生产切换前，同一条短文的旧版实际门禁（含 Redis）一次实测约 3,114 ms，PHP 峰值 165.5 MiB。小样本不是整站 API 压测，也不代表高峰并发下的 p95/p99。继续观察真实发布流量的 422、503 和尾延迟。
 - Redis 断连、缓存失效和大量规则同时更新要做压测；冷启动应只有一个 worker 重建，其他请求等待/安全失败而不是全量并发扫数据库。
 - 若 10,000 规则时 PHP 内存或 p95 超标，先优化紧凑索引/共享内存；再评估原生扩展或独立服务，不要未经测量直接引入新的基础设施依赖。
 
@@ -156,7 +156,7 @@ sequenceDiagram
 - 第一版子串匹配不要求额外 match-mode 列。若要支持 whole-word 或不同语言边界，再做独立字段和测试，不要将边界猜测写成全局隐式行为。
 - 全局运行设置使用项目现有 typed settings 模式，例如 `enabled`、`mode=observe|block`；设置与每条词规则分开，便于灰度与回滚。
 - 词表版本由独立 singleton 记录维护单调递增版本。规则 CRUD、AdminAudit、数据库版本递增和 Redis pending 标记在同一事务/锁序列中完成；编译和切换 ready 在事务提交后完成，缓存写失败则数据库修改回滚或状态保持 pending，避免旧快照继续放行。
-- 共享状态包含 `status/version/enabled/mode/settings_pending`；长驻 worker 每次门禁读取共享状态。规则变更锁序为 version row → Redis lock；设置恢复先锁 settings rows，再锁 version row，最后取 Redis lock，避免反向等待。Active snapshot 永不过期，被替代 snapshot 保留 30 天。
+- 共享状态包含 `status/version/enabled/mode/settings_pending`，ready 状态带索引描述；长驻 worker 每次门禁读取。规则写入锁序为 version row → Redis lock；设置恢复和重建按 settings rows → version row → Redis lock，避免反向等待，并且不发布尚未提交的设置。
 
 ### 6.2 管理界面
 
@@ -232,9 +232,9 @@ sequenceDiagram
 - 一次命中只拒绝该次发布，不自动封 IP/邮箱；已移除发帖创建和编辑路径对旧 `CensorService` 处罚的调用，但保留类文件。
 - 全局设置默认 disabled、block；上线后由授权管理员盘点词库、观察误报并显式启用，部署不得隐式打开。
 - 手动发布命中返回通用 422；cron 到期命中退回草稿、清空排期、写最小 moderation decision 并通知；索引不可用时 block 返回 503，observe 不阻断。
-- Unicode 使用 NFC + case folding，Composer 显式要求 `ext-intl`；当前本机与 `my-server` 均已确认安装。规范化版本变更会使旧 snapshot 不匹配，部署时需在开放 block 发布流量前执行 `php artisan moderation:rebuild-forbidden-index`。
-- 本地 matcher 已做 100/1,000/10,000 规则档位基准；生产 Redis/API 端到端 p95/p99、Redis 断连、冷启动重建和真实词库命中压力仍待部署后验收。
-- 本地聚焦回归共 64 tests / 376 assertions 通过；覆盖 matcher/Unicode、缓存版本与共享设置、管理端权限/CRUD/审计、帖子与 poll、排期和媒体转码拦截/清理/重试、Creator 日历提示及举报回归。
+- Unicode 使用 NFC + case folding，Composer 显式要求 `ext-intl`。只升级存储格式时，以实际 PHP-FPM/队列用户运行 `php artisan moderation:rebuild-forbidden-index --refresh-ready`，直接由当前兼容快照生成二进制索引，不改规则版本、阻断模式或数据库词库。旧程序仍可读取同版本兼容快照；回滚代码不需要关闭拦截或回滚规则。
+- 该命令可修复缺失或损坏的 ready 文件；如果同版本兼容快照不可用，或规范化版本发生变化，改用不带 `--refresh-ready` 的重建命令，从已提交规则生成新版本，重建期间 block 请求安全返回 503。PHP-FPM、排期与队列必须能读取同一路径；多节点部署前需要共享索引目录，或先在所有节点验证索引可读再切指针。
+- 本地聚焦回归共 97 tests / 1,446 assertions 通过；覆盖 packed/legacy 差分、Unicode、摘要及格式校验、设置回滚、兼容切换、后台、帖子和 poll、排期及媒体、Creator 日历和举报回归。
 
 ## 附：主要代码锚点
 

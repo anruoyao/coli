@@ -20,15 +20,17 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\UsesForbiddenWordArtifacts;
 use Tests\TestCase;
 
 class PostPublicationTest extends TestCase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions, UsesForbiddenWordArtifacts;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->isolateForbiddenWordArtifacts();
         config(['security.app_key.enabled' => false, 'logging.log_requests' => false]);
         $this->withoutMiddleware(UserOnlineMiddleware::class);
         Event::fake([PostCreatedEvent::class]);
@@ -183,35 +185,42 @@ class PostPublicationTest extends TestCase
         $this->assertSame(1, Post::where('user_id', $author->id)->count());
     }
 
-    public function test_missing_and_corrupt_snapshots_fail_closed_in_block_and_fail_open_in_observe(): void
+    public function test_missing_and_corrupt_artifacts_fail_closed_in_block_and_fail_open_in_observe(): void
     {
         $cases = [
             ['block', null, 503],
             ['observe', null, 200],
-            ['block', ['format_version' => 999], 503],
-            ['observe', ['format_version' => 999], 200],
+            ['block', 'corrupt', 503],
+            ['observe', 'corrupt', 200],
         ];
 
-        foreach ($cases as [$mode, $snapshot, $expectedStatus]) {
+        foreach ($cases as [$mode, $damage, $expectedStatus]) {
             $author = $this->makeUser();
             config(['moderation.forbidden_words.cache_store' => 'array']);
             $cache = Cache::store('array');
             $cache->flush();
             $version = 9100;
+            $snapshot = ForbiddenWordMatcher::fromRules([['id' => 1, 'word' => 'blockedphrase']])->toSnapshot();
+            $artifact = $this->packForbiddenWordSnapshot($snapshot, $version);
+            $path = $this->forbiddenWordArtifactPath($artifact);
+            if ($damage === 'corrupt') {
+                $this->assertSame($artifact['bytes'], file_put_contents($path, str_repeat('x', $artifact['bytes'])));
+            } else {
+                $this->assertTrue(unlink($path));
+            }
             $cache->forever('moderation:forbidden:state', [
                 'status' => 'ready',
                 'version' => $version,
                 'enabled' => true,
                 'mode' => $mode,
                 'settings_pending' => false,
+                'artifact' => $artifact,
             ]);
-            if (is_array($snapshot)) {
-                $cache->forever('moderation:forbidden:snapshot:'.$version, $snapshot);
-            }
+            $cache->forever('moderation:forbidden:snapshot:'.$version, $snapshot);
             ForbiddenWordIndexStore::clearLocalCache();
 
             $this->actingAs($author, 'sanctum')
-                ->postJson('/api/post/editor/create', ['content' => 'A safe message'])
+                ->postJson('/api/post/editor/create', ['content' => 'A benign message'])
                 ->assertStatus($expectedStatus);
 
             $this->assertSame(
@@ -348,11 +357,11 @@ class PostPublicationTest extends TestCase
         foreach ($words as $index => $word) {
             $rules[] = ['id' => $index + 1, 'word' => $word];
         }
-        $matcher = ForbiddenWordMatcher::fromRules($rules);
+        $snapshot = ForbiddenWordMatcher::fromRules($rules)->toSnapshot();
         $cache->forever('moderation:forbidden:state', [
             'status' => 'ready', 'version' => $version, 'enabled' => true, 'mode' => 'block',
+            'artifact' => $this->packForbiddenWordSnapshot($snapshot, $version),
         ]);
-        $cache->forever('moderation:forbidden:snapshot:'.$version, $matcher->toSnapshot());
 
         // Simulate a long-lived worker that booted before settings were enabled.
         config(['moderation.forbidden_words.enabled' => false, 'moderation.forbidden_words.mode' => 'observe']);

@@ -27,12 +27,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\UsesForbiddenWordArtifacts;
 use Tests\TestCase;
 use Throwable;
 
 class MediaPublicationGateTest extends TestCase
 {
-    use DatabaseTransactions;
+    use DatabaseTransactions, UsesForbiddenWordArtifacts;
 
     private const BLOCKED_WORD = 'blockedphrase';
     private const PUBLIC_PATH = 'publication-gate/processed-media';
@@ -40,6 +41,7 @@ class MediaPublicationGateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->isolateForbiddenWordArtifacts();
 
         Storage::fake('local');
         Storage::fake('public');
@@ -271,17 +273,17 @@ class MediaPublicationGateTest extends TestCase
         $cache = Cache::store('array');
         $cache->flush();
         $version = 9001;
-        $matcher = ForbiddenWordMatcher::fromRules([
+        $snapshot = ForbiddenWordMatcher::fromRules([
             ['id' => 1, 'word' => self::BLOCKED_WORD],
-        ]);
+        ])->toSnapshot();
         $cache->forever('moderation:forbidden:state', [
             'status' => 'ready',
             'version' => $version,
             'enabled' => true,
             'mode' => 'block',
             'settings_pending' => false,
+            'artifact' => $this->packForbiddenWordSnapshot($snapshot, $version),
         ]);
-        $cache->forever('moderation:forbidden:snapshot:'.$version, $matcher->toSnapshot());
         config(['moderation.forbidden_words.enabled' => false, 'moderation.forbidden_words.mode' => 'observe']);
         ForbiddenWordIndexStore::clearLocalCache();
     }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Censor;
 
-use App\Enums\CensorLevel;
 use App\Exceptions\ForbiddenWordIndexUnavailableException;
 use App\Models\Censor;
+use Illuminate\Cache\RedisStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Publishes immutable matcher snapshots and a small active-version pointer.
+ * Publishes immutable matcher artifacts and a small active-version pointer.
  * The pointer is read on every decision so long-running workers see rule edits.
  */
 final class ForbiddenWordIndexStore
@@ -22,9 +22,13 @@ final class ForbiddenWordIndexStore
     private const STATE_KEY = 'moderation:forbidden:state';
     private const SNAPSHOT_KEY_PREFIX = 'moderation:forbidden:snapshot:';
     private const LOCK_KEY = 'moderation:forbidden:rebuild-lock';
+    private const SUPERSEDED_SNAPSHOT_TTL = 30 * 86400;
 
     private static ?int $localVersion = null;
-    private static ?ForbiddenWordMatcher $localMatcher = null;
+    private static ?array $localArtifact = null;
+    private static ForbiddenWordMatcher|PackedForbiddenWordMatcher|null $localMatcher = null;
+
+    public function __construct(private readonly ForbiddenWordArtifactStore $artifacts) {}
 
     public function markPending(?bool $enabled = null, ?string $mode = null): int
     {
@@ -51,22 +55,23 @@ final class ForbiddenWordIndexStore
                     $settingsPending = $enabled !== null || $mode !== null
                         ? true
                         : (bool) (is_array($previous) ? ($previous['settings_pending'] ?? false) : false);
+                    $previousReady = is_array($previous) ? ($previous['previous_ready'] ?? null) : null;
                     if (is_array($previous) && ($previous['status'] ?? null) === 'ready'
                         && is_numeric($previous['version'] ?? null)) {
-                        $previousSnapshotKey = self::SNAPSHOT_KEY_PREFIX.(int) $previous['version'];
-                        $previousSnapshot = $store->get($previousSnapshotKey);
-                        if (is_array($previousSnapshot)) {
-                            $store->put($previousSnapshotKey, $previousSnapshot, now()->addDays(30));
-                        }
+                        $previousReady = ['version' => (int) $previous['version']]
+                            + array_intersect_key($previous, ['artifact' => true]);
                     }
 
-                    $store->forever(self::STATE_KEY, [
+                    if (! $store->forever(self::STATE_KEY, [
                         'status' => 'pending',
                         'version' => $version,
                         'enabled' => $resolvedEnabled,
                         'mode' => $resolvedMode,
                         'settings_pending' => $settingsPending,
-                    ]);
+                        'previous_ready' => $previousReady,
+                    ])) {
+                        throw new ForbiddenWordIndexUnavailableException('The moderation state could not be marked pending.');
+                    }
                     self::clearLocalCache();
                 });
 
@@ -91,6 +96,9 @@ final class ForbiddenWordIndexStore
             $store = $this->cache();
 
             return DB::transaction(function () use ($store, $expectedVersion): int {
+                // Always lock settings first: the pending pointer may contain
+                // values from a settings transaction that subsequently rolled back.
+                [$persistedEnabled, $persistedMode] = $this->readPersistedSettings();
                 $versionRow = DB::table('moderation_rule_versions')->where('id', 1)->lockForUpdate()->first();
                 if (! $versionRow) {
                     throw new ForbiddenWordIndexUnavailableException('The moderation rule version row is missing.');
@@ -101,63 +109,65 @@ final class ForbiddenWordIndexStore
                     return $databaseVersion;
                 }
 
-                return $store->lock(self::LOCK_KEY, 30)->block(10, function () use ($store, $expectedVersion): int {
+                return $store->lock(self::LOCK_KEY, 30)->block(10, function () use ($store, $expectedVersion, $persistedEnabled, $persistedMode): int {
                     $state = $store->get(self::STATE_KEY);
                     if (! is_array($state) || (int) ($state['version'] ?? 0) !== $expectedVersion) {
                         return is_array($state) ? (int) ($state['version'] ?? 0) : 0;
                     }
 
-                    if (($state['status'] ?? null) === 'ready') {
-                        $activeSnapshot = $store->get(self::SNAPSHOT_KEY_PREFIX.$expectedVersion);
-                        if (is_array($activeSnapshot)) {
-                            try {
-                                $matcher = ForbiddenWordMatcher::fromSnapshot($activeSnapshot);
-                                self::$localVersion = $expectedVersion;
-                                self::$localMatcher = $matcher;
+                    $wasReady = ($state['status'] ?? null) === 'ready';
+                    $snapshotKey = self::SNAPSHOT_KEY_PREFIX.$expectedVersion;
+                    if ($wasReady && array_key_exists('artifact', $state)) {
+                        if (! $this->preserveCompatibilitySnapshot($store, $snapshotKey)) {
+                            throw new ForbiddenWordIndexUnavailableException('The compatibility moderation snapshot is unavailable; rebuild a new version.');
+                        }
+                        try {
+                            $this->loadReadyMatcher($state, reuseLocal: false);
 
-                                return $expectedVersion;
-                            } catch (Throwable) {
-                                // A corrupt active snapshot is rebuilt below from the source rules.
-                            }
+                            return $expectedVersion;
+                        } catch (Throwable) {
+                            // Explicit repair: regenerate a missing or invalid artifact below.
+                            $this->artifacts->retainRetired($state['artifact']);
                         }
                     }
 
-                    $rules = Censor::query()
-                        ->where('level', CensorLevel::BANNED->value)
-                        ->whereIn('scope', ['posts', 'all'])
-                        ->where('is_active', true)
-                        ->orderBy('id')
-                        ->get(['id', 'word'])
-                        ->map(static fn (Censor $rule): array => [
-                            'id' => (int) $rule->id,
-                            'word' => (string) $rule->word,
-                        ])
-                        ->all();
+                    // Upgrading a ready version preserves the exact rules that were
+                    // already enforced. Old workers and rollbacks still read this key.
+                    $snapshot = $wasReady ? $store->get($snapshotKey) : null;
+                    if ($wasReady && ! is_array($snapshot)) {
+                        throw new ForbiddenWordIndexUnavailableException('The ready moderation snapshot is unavailable; rebuild a new version.');
+                    }
+                    $snapshot ??= $this->compileSnapshot();
 
-                    $matcher = ForbiddenWordMatcher::fromRules($rules);
-                    $snapshot = $matcher->toSnapshot();
-                    // Validate the serialized shape before it can become the active snapshot.
-                    ForbiddenWordMatcher::fromSnapshot($snapshot);
+                    $data = PackedForbiddenWordMatcher::compile($snapshot, $expectedVersion);
+                    $matcher = PackedForbiddenWordMatcher::fromArtifact($data, $expectedVersion);
+                    $artifact = $this->artifacts->write($data);
 
-                    $enabled = is_array($state) && is_bool($state['enabled'] ?? null)
-                        ? $state['enabled']
-                        : (bool) config('moderation.forbidden_words.enabled', false);
-                    $mode = is_array($state) && in_array($state['mode'] ?? null, ['observe', 'block'], true)
-                        ? $state['mode']
-                        : (config('moderation.forbidden_words.mode') === 'observe' ? 'observe' : 'block');
+                    $usePersistedSettings = (bool) ($state['settings_pending'] ?? false);
+                    $enabled = ! $usePersistedSettings && is_bool($state['enabled'] ?? null) ? $state['enabled'] : $persistedEnabled;
+                    $mode = ! $usePersistedSettings && in_array($state['mode'] ?? null, ['observe', 'block'], true) ? $state['mode'] : $persistedMode;
 
-                    // The active snapshot never expires; only snapshots superseded by a
-                    // later pending version receive a 30-day retention window.
-                    $store->forever(self::SNAPSHOT_KEY_PREFIX.$expectedVersion, $snapshot);
-                    $store->forever(self::STATE_KEY, [
+                    $compatibilityReady = $wasReady
+                        ? $this->preserveCompatibilitySnapshot($store, $snapshotKey)
+                        : $store->forever($snapshotKey, $snapshot);
+                    if (! $compatibilityReady) {
+                        throw new ForbiddenWordIndexUnavailableException('The compatibility moderation snapshot could not be published.');
+                    }
+                    if (! $store->forever(self::STATE_KEY, [
                         'status' => 'ready',
                         'version' => $expectedVersion,
                         'enabled' => $enabled,
                         'mode' => $mode,
                         'settings_pending' => false,
-                    ]);
+                        'artifact' => $artifact,
+                    ])) {
+                        throw new ForbiddenWordIndexUnavailableException('The moderation artifact pointer could not be published.');
+                    }
                     self::$localVersion = $expectedVersion;
+                    self::$localArtifact = $artifact;
                     self::$localMatcher = $matcher;
+                    $this->retirePreviousReady($store, $state['previous_ready'] ?? null, $expectedVersion);
+                    $this->artifacts->prune($artifact['sha256']);
 
                     return $expectedVersion;
                 });
@@ -169,6 +179,59 @@ final class ForbiddenWordIndexStore
 
             throw new ForbiddenWordIndexUnavailableException(previous: $exception);
         }
+    }
+
+    private function preserveCompatibilitySnapshot(Repository $store, string $key): bool
+    {
+        $backend = $store->getStore();
+        if ($backend instanceof RedisStore) {
+            $connection = $backend->connection();
+            $key = $backend->getPrefix().$key;
+            $connection->persist($key);
+
+            return (bool) $connection->exists($key);
+        }
+
+        $snapshot = $store->get($key);
+
+        return is_array($snapshot) && $store->forever($key, $snapshot);
+    }
+
+    private function retirePreviousReady(Repository $store, mixed $previous, int $activeVersion): void
+    {
+        if (! is_array($previous) || ! is_int($previous['version'] ?? null) || $previous['version'] === $activeVersion) {
+            return;
+        }
+
+        if (array_key_exists('artifact', $previous)) {
+            $this->artifacts->retainRetired($previous['artifact']);
+        }
+
+        try {
+            $key = self::SNAPSHOT_KEY_PREFIX.$previous['version'];
+            $backend = $store->getStore();
+            if ($backend instanceof RedisStore) {
+                $backend->connection()->expire($backend->getPrefix().$key, self::SUPERSEDED_SNAPSHOT_TTL);
+            } else {
+                $snapshot = $store->get($key);
+                if (is_array($snapshot)) {
+                    $store->put($key, $snapshot, self::SUPERSEDED_SNAPSHOT_TTL);
+                }
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Could not expire a superseded moderation snapshot.', ['exception' => $exception::class]);
+        }
+    }
+
+    private function compileSnapshot(): array
+    {
+        $rules = Censor::query()->banned()->active()->forPosts()->select('id', 'word')->orderBy('id')->toBase()->cursor()
+            ->map(static fn (object $rule): array => [
+                'id' => (int) $rule->id,
+                'word' => (string) $rule->word,
+            ]);
+
+        return ForbiddenWordMatcher::fromRules($rules)->toSnapshot();
     }
 
     public function isReady(): bool
@@ -183,12 +246,7 @@ final class ForbiddenWordIndexStore
                 return false;
             }
 
-            $snapshot = $store->get(self::SNAPSHOT_KEY_PREFIX.(int) $state['version']);
-            if (! is_array($snapshot)) {
-                return false;
-            }
-
-            ForbiddenWordMatcher::fromSnapshot($snapshot);
+            $this->loadReadyMatcher($state, reuseLocal: false);
 
             return true;
         } catch (Throwable) {
@@ -211,7 +269,7 @@ final class ForbiddenWordIndexStore
         }
     }
 
-    /** @return array{status: string, enabled: bool, mode: string, version: int, settings_pending: bool} */
+    /** @return array{status: string, enabled: bool, mode: string, version: int, settings_pending: bool, artifact?: mixed} */
     public function runtimeSettings(): array
     {
         try {
@@ -238,7 +296,7 @@ final class ForbiddenWordIndexStore
                 'mode' => $state['mode'],
                 'version' => (int) $state['version'],
                 'settings_pending' => (bool) ($state['settings_pending'] ?? false),
-            ];
+            ] + array_intersect_key($state, ['artifact' => true]);
         } catch (Throwable $exception) {
             if ($exception instanceof ForbiddenWordIndexUnavailableException) {
                 throw $exception;
@@ -340,27 +398,29 @@ final class ForbiddenWordIndexStore
                 }
 
                 $status = 'disabled';
+                $previous = $current['previous_ready'] ?? null;
+                $metadata = is_array($previous) ? ['previous_ready' => $previous] : [];
                 if ($enabled) {
-                    $snapshot = $store->get(self::SNAPSHOT_KEY_PREFIX.$version);
-                    if (is_array($snapshot)) {
-                        try {
-                            ForbiddenWordMatcher::fromSnapshot($snapshot);
-                            $status = 'ready';
-                        } catch (Throwable) {
-                            $status = 'pending';
-                        }
+                    if (is_array($previous) && ($previous['version'] ?? null) === $version) {
+                        // The settings edit rolled back. Restore the exact ready
+                        // pointer, never substitute its compatibility snapshot.
+                        $status = 'ready';
+                        $metadata = array_intersect_key($previous, ['artifact' => true]);
                     } else {
                         $status = 'pending';
+                        $metadata = ['previous_ready' => $previous];
                     }
                 }
 
-                $store->forever(self::STATE_KEY, [
+                if (! $store->forever(self::STATE_KEY, [
                     'status' => $status,
                     'version' => $version,
                     'enabled' => $enabled,
                     'mode' => $mode,
                     'settings_pending' => false,
-                ]);
+                ] + $metadata)) {
+                    throw new ForbiddenWordIndexUnavailableException('The prior moderation state could not be reconciled.');
+                }
                 self::clearLocalCache();
             });
         });
@@ -383,32 +443,22 @@ final class ForbiddenWordIndexStore
         ];
     }
 
-    /** @return array{version: int, matcher: ForbiddenWordMatcher} */
-    public function activeMatcher(): array
+    /**
+     * Pass the ready state already read by the guard to avoid a second Redis
+     * round trip and keep the settings and matcher on the same version.
+     *
+     * @return array{version: int, matcher: ForbiddenWordMatcher|PackedForbiddenWordMatcher}
+     */
+    public function activeMatcher(?array $readyState = null): array
     {
         try {
-            $store = $this->cache();
-            $state = $store->get(self::STATE_KEY);
+            $state = $readyState ?? $this->cache()->get(self::STATE_KEY);
 
             if (! is_array($state) || ($state['status'] ?? null) !== 'ready' || ! is_numeric($state['version'] ?? null)) {
                 throw new ForbiddenWordIndexUnavailableException();
             }
 
-            $version = (int) $state['version'];
-            if (self::$localVersion === $version && self::$localMatcher instanceof ForbiddenWordMatcher) {
-                return ['version' => $version, 'matcher' => self::$localMatcher];
-            }
-
-            $snapshot = $store->get(self::SNAPSHOT_KEY_PREFIX.$version);
-            if (! is_array($snapshot)) {
-                throw new ForbiddenWordIndexUnavailableException();
-            }
-
-            $matcher = ForbiddenWordMatcher::fromSnapshot($snapshot);
-            self::$localVersion = $version;
-            self::$localMatcher = $matcher;
-
-            return ['version' => $version, 'matcher' => $matcher];
+            return ['version' => (int) $state['version'], 'matcher' => $this->loadReadyMatcher($state)];
         } catch (Throwable $exception) {
             if ($exception instanceof ForbiddenWordIndexUnavailableException) {
                 throw $exception;
@@ -418,9 +468,38 @@ final class ForbiddenWordIndexStore
         }
     }
 
+    private function loadReadyMatcher(array $state, bool $reuseLocal = true): ForbiddenWordMatcher|PackedForbiddenWordMatcher
+    {
+        $version = (int) $state['version'];
+        $artifact = array_key_exists('artifact', $state) ? $this->artifacts->descriptor($state['artifact']) : null;
+        if ($reuseLocal && self::$localVersion === $version && self::$localArtifact === $artifact
+            && self::$localMatcher !== null) {
+            return self::$localMatcher;
+        }
+
+        if ($artifact !== null) {
+            // A version that points to a packed artifact never falls back to a
+            // Redis snapshot if the artifact itself is missing or corrupt.
+            $matcher = $this->artifacts->load($version, $artifact);
+        } else {
+            $snapshot = $this->cache()->get(self::SNAPSHOT_KEY_PREFIX.$version);
+            if (! is_array($snapshot)) {
+                throw new ForbiddenWordIndexUnavailableException();
+            }
+
+            $matcher = ForbiddenWordMatcher::fromSnapshot($snapshot);
+        }
+
+        self::$localVersion = $version;
+        self::$localArtifact = $artifact;
+
+        return self::$localMatcher = $matcher;
+    }
+
     public static function clearLocalCache(): void
     {
         self::$localVersion = null;
+        self::$localArtifact = null;
         self::$localMatcher = null;
     }
 

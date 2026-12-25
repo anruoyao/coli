@@ -16,9 +16,9 @@ use Normalizer;
  */
 final class ForbiddenWordMatcher
 {
-    private const SNAPSHOT_FORMAT_VERSION = 1;
+    public const SNAPSHOT_FORMAT_VERSION = 1;
 
-    private const NORMALIZATION_VERSION = 'nfc-mb-case-fold-utf8-v3';
+    public const NORMALIZATION_VERSION = 'nfc-mb-case-fold-utf8-v3';
 
     /** @var array<int, int> Transition map keyed by (state << 8) | byte. */
     private readonly array $transitions;
@@ -32,9 +32,6 @@ final class ForbiddenWordMatcher
     /** @var array<int, list<int|string>> Rule IDs ending at each terminal state. */
     private readonly array $outputs;
 
-    /**
-     * @param list<array{id: int|string, word: string}> $rules
-     */
     private function __construct(array $transitions, array $failures, array $outputLinks, array $outputs)
     {
         $this->transitions = $transitions;
@@ -46,9 +43,9 @@ final class ForbiddenWordMatcher
     /**
      * Compile a reusable matcher from an immutable rule snapshot.
      *
-     * @param list<array{id: int|string, word: string}> $rules
+     * @param iterable<array{id: int|string, word: string}> $rules
      */
-    public static function fromRules(array $rules): self
+    public static function fromRules(iterable $rules): self
     {
         $transitions = [];
         $failures = [0];
@@ -334,7 +331,7 @@ final class ForbiddenWordMatcher
         return new self($transitions, $failures, $outputLinks, $outputs);
     }
 
-    private static function normalize(string $value): string
+    public static function normalize(string $value): string
     {
         if (! mb_check_encoding($value, 'UTF-8')) {
             throw new InvalidArgumentException('Forbidden-word matching requires valid UTF-8 input.');
