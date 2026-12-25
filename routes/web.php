@@ -77,6 +77,9 @@ Route::prefix('switcher')->get('/device/{type}', function ($type) {
 Route::middleware(['user.status'])->group(function() {
     Route::get('/', [App\Http\Controllers\SeoController::class, '__invoke'])->name('user.desktop.index');
 
+    Route::get('/support/checkout', App\Http\Controllers\SeoController::class)
+        ->middleware('auth')->name('user.support.checkout');
+
     Route::get('/events', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.index');
     Route::get('/events/{eventSlug}', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.show');
     Route::get('/contests/{contestSlug}', [App\Http\Controllers\SeoController::class, 'publicEvents'])->name('user.events.contest');

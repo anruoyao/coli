@@ -4,7 +4,6 @@ namespace App\Livewire\Business\Wallet;
 
 use App\Rules\X\XRule;
 use App\Services\Wallet\CashoutService;
-use App\Services\Wallet\WalletService;
 use App\Support\Views\Flash;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -38,6 +37,10 @@ class Request extends Component
 
     public function submitForm()
     {
+        if (me()->isAuthor()) {
+            return redirect('/creator/wallet');
+        }
+
         $this->validate([
             'formData.amount' => [
                 'required',

@@ -65,7 +65,6 @@ class SettingsServiceProvider extends ServiceProvider
             'app.salt' => $appSettings->salt,
             'app.api_key' => $appSettings->api_key,
             'app.version' => $appSettings->version,
-            'app.default_currency' => $appSettings->default_currency,
             'app.mobile_app_android_link' => $appSettings->mobile_app_android_link,
             'app.mobile_app_ios_link' => $appSettings->mobile_app_ios_link,
             'app.pwa_enabled' => $appSettings->pwa_enabled,

@@ -21,7 +21,7 @@ class CashoutAtomicityTest extends TestCase
         $wallet = $user->wallet()->create([
             'wallet_number' => 'SEC-' . uniqid(),
             'balance' => 50,
-            'currency' => 'USD',
+            'currency' => 'CNY',
         ]);
         $service = new CashoutService($user);
         $request = [

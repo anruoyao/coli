@@ -32,6 +32,10 @@ if (! $payment || ! $payment->status->isPending()) {
 return;
 }
 
+if ($payment->user->wallet()->lockForUpdate()->firstOrFail()->currency !== $payment->currency) {
+    throw new \DomainException('Deposit currency does not match the wallet.');
+}
+
 $walletService = app(WalletService::class);
 $walletService
 ->setUserData($payment->user)
@@ -86,6 +90,10 @@ if (! $payment || ! $payment->status->isCompleted()) {
 return;
 }
 
+if ($payment->user->wallet()->lockForUpdate()->firstOrFail()->currency !== $payment->currency) {
+    throw new \DomainException('Refund currency does not match the wallet.');
+}
+
 $walletService = app(WalletService::class);
 $walletService->setUserData($payment->user)
 ->subtractWalletBalance($payment->amount)
@@ -110,9 +118,8 @@ payment_log($th->getMessage());
 
 public function handleExpiration(): void
 {
-$this->paymentData->status = PaymentStatus::EXPIRED;
-$this->paymentData->save();
-
-payment_log('Payment with id ' . $this->paymentData->id . ' expired');
+    if (Payment::whereKey($this->paymentData->id)->where('status', PaymentStatus::PENDING)->update(['status' => PaymentStatus::EXPIRED])) {
+        payment_log('Payment with id ' . $this->paymentData->id . ' expired');
+    }
 }
 }

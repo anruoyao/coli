@@ -11,14 +11,6 @@
 			</div>
 		</FilterBlock>
 		<Border></Border>
-		<FilterBlock v-bind:title="$t('market.filter.currency')" v-bind:isExpanded="true">
-			<div class="block max-h-72 overflow-y-auto">
-				<div v-for="(item, idx) in metadata.filter.currencies" v-bind:key="idx" class="block hover:bg-fill-qt p-1">
-					<Checkbox v-model="filter.currencies[item.key]" v-bind:name="item.key" v-bind:label="item.value"></Checkbox>
-				</div>
-			</div>
-		</FilterBlock>
-		<Border></Border>
 		<FilterBlock v-bind:title="$t('market.filter.condition')" v-bind:isExpanded="true">
 			<div class="block max-h-72 overflow-y-auto">
 				<div v-for="(item, idx) in metadata.filter.conditions" v-bind:key="idx" class="block hover:bg-fill-qt p-1">

@@ -67,7 +67,7 @@ const exporting = ref(false);
 const exportMessage = ref('');
 const exportError = ref('');
 const error = ref('');
-const currency = ref('USD');
+const currency = ref('CNY');
 
 function money(cents, code = currency.value) {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency: code }).format((cents || 0) / 100);
@@ -83,7 +83,7 @@ async function load() {
     try {
         const response = await colibriAPI().creatorEconomy().getFrom('creator/earnings');
         data.value = response.data.data;
-        currency.value = data.value.currency || 'USD';
+        currency.value = data.value.currency || 'CNY';
     } catch (requestError) {
         error.value = requestError.response?.data?.message || 'Earnings could not be loaded.';
     } finally {

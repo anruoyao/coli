@@ -9,6 +9,7 @@ const pages: { key: Section; icon: Glyph; path: string }[] = [
   { key: 'calendar', icon: 'calendar', path: '/creator/calendar' },
   { key: 'analytics', icon: 'analytics', path: '/creator/analytics' },
   { key: 'earnings', icon: 'earnings', path: '/creator/earnings' },
+  { key: 'wallet', icon: 'wallet', path: '/creator/wallet' },
   { key: 'business', icon: 'business', path: '/creator/business' },
 ]
 

@@ -4,7 +4,6 @@ namespace Tests\Feature\Commissions;
 
 use App\Enums\User\UserStatus;
 use App\Http\Middleware\UserOnlineMiddleware;
-use App\Models\Currency;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,9 +19,19 @@ class CommissionPublishingOptionsTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        $connection = DB::connection();
-        $this->assertSame('testing', $connection->getDatabaseName());
-        $this->assertContains($connection->getConfig('host'), ['127.0.0.1', 'localhost', '::1']);
+        $this->assertTrue(app()->environment('testing'));
+        $connectionName = DB::getDefaultConnection();
+        $connectionConfig = config('database.connections.'.$connectionName);
+        $this->assertIsArray($connectionConfig);
+        $this->assertSame('testing', $connectionConfig['database'] ?? null);
+        $host = (string) ($connectionConfig['host'] ?? '');
+        $resolvedHost = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        $this->assertTrue(filter_var($resolvedHost, FILTER_VALIDATE_IP) !== false);
+        $isLoopback = strtolower($resolvedHost) === '::1'
+            || (filter_var($resolvedHost, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+                && str_starts_with($resolvedHost, '127.'));
+        $this->assertTrue($isLoopback, 'Commission tests may only use a resolved local loopback database host.');
+        $this->assertSame('testing', DB::connection($connectionName)->getDatabaseName());
         $this->startTestTransaction();
     }
 
@@ -38,42 +47,19 @@ class CommissionPublishingOptionsTest extends TestCase
         $this->getJson('/api/commissions/publishing-options')->assertUnauthorized();
     }
 
-    public function test_publishing_options_follow_active_currency_records_and_the_users_wallet(): void
+    public function test_publishing_options_keep_new_requests_cny_only_for_legacy_foreign_currency_wallets(): void
     {
         $this->freezeTime();
         $user = $this->makeUser(['status' => UserStatus::ACTIVE]);
         $user->wallet()->create([
             'wallet_number' => 'CM-'.Str::uuid(),
             'balance' => '0.00',
-            'currency' => 'XTS',
+            'currency' => 'USD',
         ]);
-        $walletCurrency = $this->currency('XTS', true);
-        $otherCurrency = $this->currency('XUA', true);
-        $inactiveCurrency = $this->currency('XSU', false);
 
         $this->actingAs($user, 'sanctum')->getJson('/api/commissions/publishing-options')->assertOk()
-            ->assertJsonPath('data.wallet_currency', 'XTS')
+            ->assertJsonPath('data.wallet_currency', 'USD')
             ->assertJsonPath('data.earliest_deadline', today()->toDateString())
-            ->assertJsonFragment(['alpha_3_code' => 'XTS', 'name' => $walletCurrency->name])
-            ->assertJsonFragment(['alpha_3_code' => 'XUA', 'name' => $otherCurrency->name])
-            ->assertJsonMissing(['alpha_3_code' => 'XSU']);
-
-        $walletCurrency->update(['status' => false]);
-        $inactiveCurrency->update(['status' => true]);
-
-        $this->getJson('/api/commissions/publishing-options')->assertOk()
-            ->assertJsonPath('data.wallet_currency', 'XTS')
-            ->assertJsonMissing(['alpha_3_code' => 'XTS'])
-            ->assertJsonFragment(['alpha_3_code' => 'XSU', 'name' => $inactiveCurrency->name]);
-    }
-
-    private function currency(string $code, bool $active): Currency
-    {
-        return Currency::updateOrCreate(['alpha_3_code' => $code], [
-            'name' => 'Commission currency '.$code,
-            'symbol' => $code,
-            'symbol_native' => $code,
-            'status' => $active,
-        ]);
+            ->assertJsonPath('data.currencies', [['alpha_3_code' => 'CNY', 'name' => '人民币']]);
     }
 }

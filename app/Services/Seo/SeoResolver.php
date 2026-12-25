@@ -203,7 +203,7 @@ class SeoResolver
 
     protected function commissions(): SeoMeta
     {
-        $requests = CommissionRequest::query()->where('status', 'open')->latest('id')->limit(12)->get();
+        $requests = CommissionRequest::query()->where('status', 'open')->where('currency', 'CNY')->latest('id')->limit(12)->get();
         $description = '浏览创作需求，或发布委托寻找合适的创作者。委托款由平台托管，交付验收后结算。';
 
         return new SeoMeta(
@@ -225,7 +225,7 @@ class SeoResolver
     protected function commission(string $uuid): ?SeoMeta
     {
         $commission = CommissionRequest::query()->with('user')->where('uuid', $uuid)
-            ->where('status', 'open')->first();
+            ->where('status', 'open')->where('currency', 'CNY')->first();
         if (! $commission) {
             return null;
         }

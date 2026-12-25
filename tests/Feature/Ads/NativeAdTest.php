@@ -14,11 +14,16 @@ use App\Enums\Media\MediaType;
 use App\Enums\Media\MediaStatus;
 use App\Enums\Post\PostStatus;
 use App\Enums\User\UserStatus;
+use App\Enums\Wallet\TransactionType;
+use App\Livewire\Business\Ads\Upsert;
 use App\Settings\GuestSettings;
 use App\Actions\Ad\DeleteAdAction;
 use App\Services\Ad\AdPostSyncService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
 use Tests\Feature\Marketing\Concerns\CreatesUsers;
 
 /**
@@ -33,10 +38,20 @@ use Tests\Feature\Marketing\Concerns\CreatesUsers;
 class NativeAdTest extends TestCase
 {
     use DatabaseTransactions, CreatesUsers {
+        DatabaseTransactions::beginDatabaseTransaction as private beginIsolatedTransaction;
         CreatesUsers::makeUser as baseMakeUser;
     }
 
     private const APP_KEY = 'clbPK-8f3k2m9xq4w7v1t6a5s0d2n8h4j6y1c';
+
+    public function beginDatabaseTransaction(): void
+    {
+        $connection = DB::connection();
+        $this->assertTrue(app()->environment('testing'));
+        $this->assertSame('testing', $connection->getDatabaseName());
+        $this->assertContains($connection->getConfig('host'), ['localhost', '127.0.0.1', '::1']);
+        $this->beginIsolatedTransaction();
+    }
 
     protected function setUp(): void
     {
@@ -47,13 +62,10 @@ class NativeAdTest extends TestCase
         // 槽位固定为 [3, 9]，与 config/ads.php 默认一致，保证断言可预测
         config(['ads.feed.enabled' => true, 'ads.feed.slots' => [3, 9]]);
 
-        // SPA shell / SEO 视图的 default_currency() 依赖 world_currencies 基础数据，
-        // 全新迁移的测试库默认没有任何币种（与 GuestTestCase 一致）
-        Currency::query()->create([
-            'alpha_3_code' => (string) config('app.default_currency', 'USD'),
-            'name'         => 'US Dollar',
-            'symbol'       => '$',
-            'symbol_native' => '$',
+        Currency::query()->firstOrCreate(['alpha_3_code' => 'CNY'], [
+            'name'         => '人民币',
+            'symbol'       => '¥',
+            'symbol_native' => '¥',
             'status'       => true,
         ]);
         Cache::forget('world_currencies');
@@ -110,6 +122,59 @@ class NativeAdTest extends TestCase
     }
 
     // ===================== 生命周期同步 =====================
+
+    public function test_new_ad_does_not_debit_a_historical_foreign_wallet(): void
+    {
+        [$ad, $wallet] = $this->submitAdBudget('USD');
+
+        $this->assertSame(AdStatus::DRAFT, $ad->fresh()->status);
+        $this->assertSame('30.00', $wallet->fresh()->getRawOriginal('balance'));
+        $this->assertSame('USD', $wallet->fresh()->currency);
+        $this->assertSame(0, $wallet->transactions()->count());
+    }
+
+    public function test_new_ad_records_the_exact_debit_in_cny(): void
+    {
+        [$ad, $wallet] = $this->submitAdBudget('CNY');
+
+        $this->assertSame(AdStatus::PUBLISHED, $ad->fresh()->status);
+        $this->assertSame('19.87', $wallet->fresh()->getRawOriginal('balance'));
+        $this->assertDatabaseHas('wallet_transactions', [
+            'wallet_id' => $wallet->id,
+            'transaction_type' => TransactionType::ADVERTISING->value,
+            'amount' => '10.13',
+            'currency' => 'CNY',
+        ]);
+    }
+
+    private function submitAdBudget(string $currency): array
+    {
+        $advertiser = $this->makeUser();
+        $wallet = $advertiser->wallet()->create([
+            'wallet_number' => (string) Str::uuid(),
+            'balance' => '30.00',
+            'currency' => $currency,
+        ]);
+        $ad = $this->makeAd($advertiser, [
+            'title' => 'Advertising budget test',
+            'content' => 'This advertisement has enough text to validate the budget submitted during this test.',
+            'cta_text' => 'Learn more',
+            'status' => AdStatus::DRAFT,
+            'total_budget' => 0,
+        ]);
+
+        $component = Livewire::actingAs($advertiser)->test(Upsert::class, ['adData' => $ad, 'upsertType' => 'create'])
+            ->set('formData.total_budget', '10.13')
+            ->call('submitForm');
+
+        if ($currency === 'CNY') {
+            $component->assertHasNoErrors()->assertRedirect(route('business.ads.index'));
+        } else {
+            $component->assertHasErrors(['formData.total_budget'])->assertNoRedirect();
+        }
+
+        return [$ad, $wallet];
+    }
 
     public function test_sync_creates_active_shadow_post_when_published_and_approved(): void
     {

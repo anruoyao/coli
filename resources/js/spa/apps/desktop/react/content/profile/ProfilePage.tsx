@@ -11,6 +11,7 @@ import { mdInlineRenderer } from '@/kernel/helpers/md/index.js'
 import { confirmAction, type ConfirmationOptions } from '@D/react/confirmation/confirm-action'
 import { confirmUserBlock, type BlockConfirmationCopy } from '@D/react/confirmation/user-block'
 import ProfilePostCard, { type PostData, type PostLabels } from './ProfilePostCard'
+import CreatorMembershipPlans from './CreatorMembershipPlans'
 
 type RouteLocation = {
   name: string
@@ -517,6 +518,7 @@ function ProfileHeader({
           ) : null}
         </div>
       </section>
+      <CreatorMembershipPlans key={profile.username} username={profile.username} isOwner={Boolean(profile.meta?.is_owner)} isGuest={isGuest} locale={locale} requestGate={() => requestGate({ returnTo: window.location.pathname })} />
       {connectionType && <ConnectionsModal type={connectionType} profile={profile} locale={locale} labels={labels} close={() => setConnectionType(null)} navigate={navigate} />}
     </>
   )

@@ -192,6 +192,52 @@
 				</x-slot:labelValue>
 			</x-striped-table.row>
 		</x-striped-table.table>
+
+		@canany(['admin.finance.view', 'admin.finance.manage'])
+			<section class="mt-8 rounded-lg border p-5">
+				<h3 class="mb-4 text-lg font-semibold">作品奖励（CNY）</h3>
+				@if(session('status')) <p class="mb-3 text-green-700">{{ session('status') }}</p> @endif
+				@forelse($postRewards as $reward)
+					<div class="mb-4 rounded border p-4">
+						<p><strong>{{ number_format($reward->amount_minor / 100, 2) }} CNY</strong> · {{ $reward->status }} · {{ $reward->reason }}</p>
+						<p class="text-sm opacity-70">创建：{{ $reward->created_at }} · 管理员：{{ $reward->admin?->name }}
+							@if($reward->paid_at) · 发放：{{ $reward->paid_at }}（{{ $reward->paidBy?->name }}） @endif
+							@if($reward->status === 'paid') · 通知：{{ $reward->notification_status }}（尝试 {{ $reward->notification_attempts }} 次） @endif
+						</p>
+						@if($reward->notification_error)<p class="text-sm text-red-600">{{ $reward->notification_error }}</p>@endif
+						@can('admin.finance.manage')
+							@if($reward->status === 'pending')
+								<form class="mt-3 grid gap-2" method="POST" action="{{ route('admin.posts.rewards.update', [$postData->id, $reward->id]) }}">
+									@csrf @method('PUT')
+									<label>金额（人民币元） <input class="rounded border p-1" type="text" inputmode="decimal" name="amount_yuan" pattern="\d{1,8}(\.\d{1,2})?" value="{{ number_format($reward->amount_minor / 100, 2, '.', '') }}" required></label>
+									@error('amount_yuan') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+									<label>奖励说明 <input class="w-full rounded border p-1" type="text" name="reason" maxlength="500" value="{{ $reward->reason }}" required></label>
+									<label><input type="checkbox" name="notify_in_app" value="1" @checked($reward->notify_in_app)> 站内通知</label>
+									<label><input type="checkbox" name="notify_email" value="1" @checked($reward->notify_email)> 邮件通知</label>
+									<button class="rounded border px-3 py-1" type="submit">保存草稿</button>
+								</form>
+								<form class="mt-2" method="POST" action="{{ route('admin.posts.rewards.pay', [$postData->id, $reward->id]) }}" onsubmit="return confirm('确认将此奖励发放至作者 CNY 钱包？')">@csrf<button class="rounded border px-3 py-1" type="submit">发放奖励</button></form>
+							@elseif($reward->status === 'paid' && in_array($reward->notification_status, ['failed', 'queued'], true))
+								<form class="mt-2" method="POST" action="{{ route('admin.posts.rewards.retry_notification', [$postData->id, $reward->id]) }}">@csrf<button class="rounded border px-3 py-1" type="submit">重试通知</button></form>
+							@endif
+						@endcan
+					</div>
+				@empty <p class="mb-4 opacity-70">暂无奖励。</p> @endforelse
+				@can('admin.finance.manage')
+					@if(!$postData->ad_id)
+						<form class="grid gap-2 border-t pt-4" method="POST" action="{{ route('admin.posts.rewards.store', $postData->id) }}">
+							@csrf <strong>新建奖励草稿</strong>
+							<label>金额（人民币元） <input class="rounded border p-1" type="text" inputmode="decimal" name="amount_yuan" pattern="\d{1,8}(\.\d{1,2})?" required></label>
+							@error('amount_yuan') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+							<label>奖励说明 <input class="w-full rounded border p-1" type="text" name="reason" maxlength="500" required></label>
+							<label><input type="checkbox" name="notify_in_app" value="1" checked> 站内通知</label>
+							<label><input type="checkbox" name="notify_email" value="1"> 邮件通知</label>
+							<button class="rounded border px-3 py-1" type="submit">保存草稿</button>
+						</form>
+					@endif
+				@endcan
+			</section>
+		@endcan
 	</x-sided-content>
 </div>
 

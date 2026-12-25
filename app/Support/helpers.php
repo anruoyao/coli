@@ -301,7 +301,7 @@ if (! function_exists('default_currency')) {
 
         $fiatCurrencyService = app(FiatCurrencyService::class);
 
-        return $fiatCurrencyService->getCurrencyData(config('app.default_currency'))->toArray();
+        return $fiatCurrencyService->getCurrencyData(FiatCurrencyService::CODE);
     }
 }
 

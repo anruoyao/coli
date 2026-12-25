@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Enums\User\UserRole;
+use App\Models\CreatorWithdrawal;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -19,6 +20,7 @@ class AdminReviews
         'appeal' => 'admin.users.manage',
         'permissions' => 'admin.permissions.manage',
         'withdrawal' => 'admin.finance.manage',
+        'creator_withdrawal' => 'admin.finance.manage',
     ];
 
     public function __construct(
@@ -38,6 +40,11 @@ class AdminReviews
 
                 return true;
             }
+            if ($action === 'creator_withdrawal') {
+                $withdrawal = CreatorWithdrawal::query()->lockForUpdate()->findOrFail($data['id']);
+                abort_unless($withdrawal->status === 'pending' && $this->pendingCreatorWithdrawalReview($withdrawal->id) === null,
+                    409, 'This withdrawal was processed or is already under review.');
+            }
             $id = DB::table('admin_reviews')->insertGetId([
                 'action' => $action, 'payload' => json_encode($data, JSON_THROW_ON_ERROR),
                 'requester_id' => me()->id, 'created_at' => now(), 'updated_at' => now(),
@@ -46,6 +53,12 @@ class AdminReviews
 
             return false;
         }, 3);
+    }
+
+    public function pendingCreatorWithdrawalReview(int $id): ?int
+    {
+        return DB::table('admin_reviews')->where('action', 'creator_withdrawal')->where('state', 'pending')
+            ->where('payload->id', $id)->value('id');
     }
 
     public function pending(User $actor, string $filter): LengthAwarePaginator
@@ -98,6 +111,7 @@ class AdminReviews
             'appeal' => $this->accounts->resolveAppeal($data['user'], $data['id'], $data['decision'], $data['reason']),
             'permissions' => $this->permissions->replace(UserRole::from($data['role']), $data['permissions'], $data['expected']),
             'withdrawal' => $this->withdrawals->decide($data['id'], $data['decision']),
+            'creator_withdrawal' => $this->withdrawals->decideCreator($data['id'], $data['decision'], me(), $data['reason'] ?? null, $data['reference'] ?? null),
         };
     }
 }

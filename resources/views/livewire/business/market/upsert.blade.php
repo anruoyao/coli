@@ -82,19 +82,16 @@
         <x-accordion.form title="{{ __('business/market.form.price_info') }}">
             <div class="mb-6">
                 <x-form.text-input
-                    labelText="{{ __('business/market.form.price') }} *"
+                    labelText="{{ __('business/market.form.price') }}（元） *"
                     wire:model="formData.price"
                     name="formData.price"
                     placeholder="{{ __('business/market.form.price_placeholder') }}">
                 </x-form.text-input>
             </div>
             <div class="mb-6">
-                <x-form.select
-                        :options="$currencies"
-                        wire:model="formData.currency"
-                        name="formData.currency"
-                    labelText="{{ __('business/market.form.currency') }} *">
-                </x-form.select>
+                @if($productData->currency !== 'CNY')
+                    <p class="text-cap-l text-lab-sc">原商品使用历史外币。请重新填写人民币价格，平台不会自动换算。</p>
+                @endif
             </div>
             <div class="mb-6">
                 <x-form.radio-group labelText="{{ __('business/market.form.discount') }}">

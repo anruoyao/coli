@@ -103,7 +103,7 @@ class AdminOperationsTest extends TestCase
         $root = $this->user('root');
         $author = $this->user();
         $collection = $author->collections()->create(['title' => 'Existing collection', 'status' => 'published']);
-        $wallet = $author->wallet()->create(['wallet_number' => 'OPS-'.Str::random(12), 'balance' => 50, 'currency' => 'USD']);
+        $wallet = $author->wallet()->create(['wallet_number' => 'OPS-'.Str::random(12), 'balance' => 50, 'currency' => 'CNY']);
         $cashout = (new CashoutService($author))->requestCashout(['amount' => 20, 'payment_method' => 'bank', 'credentials' => 'fixture']);
 
         $this->actingAs($admin)->post(route('admin.collections.reject', $collection->id), ['reason' => 'Needs revision'])->assertRedirect();

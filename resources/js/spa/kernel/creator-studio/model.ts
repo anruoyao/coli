@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AxiosAuth } from '@/kernel/services/axios/index.js'
 
 export const studioApi = '/v1/creator/studio'
-export type Section = 'overview' | 'content' | 'calendar' | 'analytics' | 'earnings' | 'business'
+export type Section = 'overview' | 'content' | 'calendar' | 'analytics' | 'earnings' | 'wallet' | 'business'
 export type Stage = 'all' | 'published' | 'scheduled' | 'drafts'
 
 export type Item = {

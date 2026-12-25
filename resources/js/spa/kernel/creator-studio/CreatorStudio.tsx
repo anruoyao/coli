@@ -8,6 +8,7 @@ import { StudioNavigation } from './navigation'
 import { Calendar, ContentLibrary } from './Content'
 import Insights, { OverviewAnalytics } from './Insights'
 import Earnings from './Earnings'
+import Wallet from './Wallet'
 import './studio.css'
 
 type Props = {
@@ -24,7 +25,7 @@ type Props = {
 }
 type Inner = Props & { t: StudioText }
 
-const descriptions: Record<Exclude<Section, 'overview'>, Word> = { content: 'contentIntro', calendar: 'calendarIntro', analytics: 'analyticsIntro', earnings: 'earningsIntro', business: 'businessIntro' }
+const descriptions: Record<Exclude<Section, 'overview'>, Word> = { content: 'contentIntro', calendar: 'calendarIntro', analytics: 'analyticsIntro', earnings: 'earningsIntro', wallet: 'walletIntro', business: 'businessIntro' }
 
 function Avatar({ url, name }: { url?: string | null; name: string }) {
   const [failed, setFailed] = useState(false)
@@ -148,6 +149,7 @@ export default function CreatorStudio(props: Props) {
       {section === 'calendar' && <Calendar {...inner} />}
       {section === 'analytics' && <Insights locale={locale} />}
       {section === 'earnings' && <Earnings locale={locale} />}
+      {section === 'wallet' && <Wallet locale={locale} revision={props.revision} refresh={props.refresh} />}
       {section === 'business' && <BusinessWorkspace {...inner} />}
     </div>
   </div>

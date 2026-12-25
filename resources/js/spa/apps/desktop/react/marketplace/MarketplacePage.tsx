@@ -609,14 +609,6 @@ export default function MarketplacePage({ navigate, labels }: Props) {
                 </div>
               </FilterSection>
 
-              <FilterSection title={labels.currency}>
-                <MetadataChecks
-                  items={filterOptions.currencies || []}
-                  values={draftFilter.currencies}
-                  onChange={(key, checked) => updateDraftMap('currencies', key, checked)}
-                />
-              </FilterSection>
-
               <FilterSection title={labels.condition}>
                 <MetadataChecks
                   items={filterOptions.conditions || []}

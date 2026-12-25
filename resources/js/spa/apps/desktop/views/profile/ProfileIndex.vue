@@ -24,6 +24,7 @@
                             <div class="my-3 empty:hidden">
                                 <ProfileOverview></ProfileOverview>
                             </div>
+                            <CreatorMembershipPlans :username="profileData.username" :is-owner="profileData.meta?.is_owner" :guest="authStore.isGuest" />
                             <div class="block">
                                 <ProfileMetrics></ProfileMetrics>
                             </div>
@@ -89,6 +90,7 @@
     import ProfileCover from '@D/views/profile/parts/ProfileCover.vue';
     import ProfileMetrics from '@D/views/profile/parts/ProfileMetrics.vue';
     import ProfileOverview from '@D/views/profile/parts/ProfileOverview.vue';
+    import CreatorMembershipPlans from '@/kernel/vue/components/creator/CreatorMembershipPlans.vue';
     import ScrollTopButton from '@D/components/inter-ui/buttons/ScrollTopButton.vue';
     import SidedContentLayout from '@D/components/layout/SidedContentLayout.vue';
     import FollowRecommendationList from '@D/components/recommend/follow/list/FollowRecommendationList.vue';
@@ -184,6 +186,7 @@
             ProfileCover: ProfileCover,
             ProfileMetrics: ProfileMetrics,
             ProfileOverview: ProfileOverview,
+            CreatorMembershipPlans,
             TimelinePublicationSkeleton: TimelinePublicationSkeleton,
             ScrollTopButton: ScrollTopButton,
             SidedContentLayout: SidedContentLayout,

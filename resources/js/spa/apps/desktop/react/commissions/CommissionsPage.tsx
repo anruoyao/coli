@@ -6,6 +6,7 @@ import { GlassPopover, GlassPopoverClose, GlassPopoverContent, GlassPopoverDescr
 import { GlassSelect } from '@glass/glass-select'
 import { GlassTabs } from '@glass/glass-tabs'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
+import { beginIntentCheckout, intentState } from '@/kernel/payments/fan-checkout.js'
 
 type User = { id: number | string; username: string; name: string; avatar_url?: string }
 type Offer = {
@@ -99,14 +100,6 @@ const budgets = [
   { value: 'from1500', label: '1500–3000', min: 150000, max: 300000 },
   { value: 'from3000', label: '3000 以上', min: 300000, max: null },
 ]
-const currencyOptions = [
-  { value: '', label: '全部币种' },
-  { value: 'CNY', label: '人民币' },
-  { value: 'USD', label: '美元' },
-  { value: 'EUR', label: '欧元' },
-  { value: 'GBP', label: '英镑' },
-  { value: 'JPY', label: '日元' },
-]
 const statusNames: Record<string, string> = {
   open: '征集中', matched: '已接单', completed: '已完成', cancelled: '已取消',
   pending: '待确认', accepted: '已接受', withdrawn: '已撤回', rejected: '未选中',
@@ -122,6 +115,7 @@ const budgetRanges: Record<string, { budget_min?: number; budget_max?: number }>
 
 function formatMoney(cents: number | null, currency = 'CNY') {
   if (cents === null) return null
+  if (currency !== 'CNY') return `${(cents / 100).toFixed(2)} ${currency}（历史币种）`
   return new Intl.NumberFormat('zh-CN', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(cents / 100)
 }
 
@@ -156,8 +150,7 @@ function queryFor(filters: Filters) {
   if (filters.min !== '') params.budget_min = Math.round(Number(filters.min) * 100)
   if (filters.max !== '') params.budget_max = Math.round(Number(filters.max) * 100)
   if (params.budget_min !== undefined || params.budget_max !== undefined) params.listed_budget = 1
-  const currency = filters.currency || (params.listed_budget || filters.sort === 'budget_high' ? 'CNY' : '')
-  if (currency) params.currency = currency
+  params.currency = 'CNY'
   return params
 }
 
@@ -246,13 +239,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   const requestTitle = useRef<HTMLInputElement | null>(null)
 
   const showRequestForm = requestFormOpen && !dashboardRoute && !detailRoute && authCheck
-  const walletCurrency = publishingOptions?.wallet_currency
-  const currency = publishingOptions?.currencies.find(item => item.alpha_3_code === walletCurrency)?.alpha_3_code ?? null
-  const publishingCurrencies = (publishingOptions?.currencies ?? []).map(item => ({
-    value: item.alpha_3_code,
-    label: `${item.alpha_3_code} · ${item.name}`,
-    disabled: item.alpha_3_code !== currency,
-  }))
+  const currency = 'CNY'
   const query = useMemo(() => queryFor(filters), [filters])
   const narrowedRequests = useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase()
@@ -384,7 +371,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
 
   const createRequest = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!currency || !publishingOptions) return
+    if (!publishingOptions) return
     if (requestForm.deadline && requestForm.deadline < publishingOptions.earliest_deadline) {
       setError('交付期限不能早于今天。')
       return
@@ -396,7 +383,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
       title: requestForm.title.trim(),
       brief: requestForm.brief.trim(),
       category: requestForm.category ? category : null,
-      currency,
+      currency: 'CNY',
       deadline: requestForm.deadline || null,
       budget_min: requestForm.budget_min === '' ? null : Math.round(Number(requestForm.budget_min) * 100),
       budget_max: requestForm.budget_max === '' ? null : Math.round(Number(requestForm.budget_max) * 100),
@@ -413,7 +400,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
     if (!commission) return
     await mutate(`${commission.uuid}/offers`, {
       price_cents: Math.round(Number(offerForm.price) * 100),
-      currency: commission.currency,
+      currency: 'CNY',
       message: offerForm.message.trim(),
       delivery_days: Number(offerForm.delivery_days),
     }, '报价已发送。')
@@ -423,9 +410,8 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
     const result = await mutate(`offers/${offer.uuid}/accept`, undefined, '', true)
     if (!result) return
     const intent = result.payment_intent
-    if (intent?.checkout_url) window.location.assign(intent.checkout_url)
-    else {
-      await load(false, true)
+    if (!(intentState(intent?.status) === 'pending' && beginIntentCheckout(intent))) {
+        await load(false, true)
       setMessage(result.order ? '托管款已到账，创作者可以开始工作。' : '等待确认付款，稍后可刷新查看进度。')
     }
   }
@@ -450,7 +436,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
   }
 
   const currentFiltersCount = Number(Boolean(query.listed_budget)) + Number(Boolean(filters.deadline))
-    + Number(filters.sort !== 'latest') + Number(Boolean(filters.currency))
+    + Number(filters.sort !== 'latest')
   return (
     <main className="react-commissions-page">
       <header className="react-commissions-header">
@@ -490,20 +476,7 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
             <CommissionDeadlineField value={requestForm.deadline} min={publishingOptions?.earliest_deadline}
               onChange={value => setRequestForm(current => ({ ...current, deadline: value }))} />
             <div className="react-commission-field">
-              <GlassSelect
-                label="币种"
-                value={currency}
-                options={publishingCurrencies}
-                disabled={publishingCurrencies.length === 0}
-                placeholder={publishingOptionsError ? '币种加载失败' : publishingOptions ? '暂无可选币种' : '正在加载币种…'}
-                className="react-commission-glass-select w-full"
-              />
-              {publishingOptionsError && <p className="react-commission-form-error" role="alert">
-                无法加载发布设置。 <button type="button" className="react-commission-link" onClick={() => setPublishingOptionsAttempt(attempt => attempt + 1)}>重试</button>
-              </p>}
-              {publishingOptions && <p className="react-commission-currency-hint">
-                {currency ? '仅可使用与钱包相同的币种结算。' : '你的钱包没有可用于委托结算的币种。'}
-              </p>}
+              <p className="react-commission-currency-hint">预算与报价均以人民币（CNY）结算。</p>
             </div>
             <label>最低预算<input type="number" min="0" step=".01" value={requestForm.budget_min} onChange={event => setRequestForm({ ...requestForm, budget_min: event.target.value })} /></label>
             <label>最高预算<input type="number" min=".01" step=".01" value={requestForm.budget_max} onChange={event => setRequestForm({ ...requestForm, budget_max: event.target.value })} /></label>
@@ -539,12 +512,11 @@ export default function CommissionsPage({ routeName, uuid, publish, search: init
               </GlassPopoverTrigger>
               <GlassPopoverContent over="edge" side="bottom" align="end" className="react-commission-filter-popover">
                 <GlassPopoverTitle>高级筛选</GlassPopoverTitle>
-                <GlassPopoverDescription>按预算、期限、币种和排序收窄需求。</GlassPopoverDescription>
+                <GlassPopoverDescription>按人民币预算、期限和排序收窄需求。</GlassPopoverDescription>
                 <div className="react-commission-filter-grid">
                   <label>交付期限<GlassSelect label="交付期限" value={draftFilters.deadline || null} placeholder="不限" options={[{ value: '', label: '不限' }, { value: 'week', label: '7 天内' }, { value: 'month', label: '30 天内' }, { value: 'negotiable', label: '可协商' }]} onValueChange={value => setDraftFilters(current => ({ ...current, deadline: value || '' }))} className="react-commission-glass-select w-full" /></label>
                   <label>排序<GlassSelect label="排序" value={draftFilters.sort} options={[{ value: 'latest', label: '最新' }, { value: 'budget_high', label: '预算最高' }, { value: 'deadline', label: '即将截止' }]} onValueChange={value => setDraftFilters(current => ({ ...current, sort: value || 'latest' }))} className="react-commission-glass-select w-full" /></label>
                   <label>预算范围<GlassSelect label="预算范围" value={draftFilters.budget || null} placeholder="不限" options={budgets} onValueChange={value => setDraftFilters(current => ({ ...current, budget: value || '', min: '', max: '' }))} className="react-commission-glass-select w-full" /></label>
-                  <label>币种<GlassSelect label="币种" value={draftFilters.currency || null} placeholder="全部币种" options={currencyOptions} onValueChange={value => setDraftFilters(current => ({ ...current, currency: value || '' }))} className="react-commission-glass-select w-full" /></label>
                   <label>最低预算<input type="number" min="0" step=".01" value={draftFilters.min} onChange={event => setDraftFilters({ ...draftFilters, min: event.target.value, budget: '' })} /></label>
                   <label>最高预算<input type="number" min="0" step=".01" value={draftFilters.max} onChange={event => setDraftFilters({ ...draftFilters, max: event.target.value, budget: '' })} /></label>
                 </div>
@@ -601,8 +573,8 @@ function DashboardView({ dashboard, dashboardTab, setDashboardTab, dashboardTabC
     <GlassTabs aria-label="工作台分段" value={dashboardTab} onValueChange={setDashboardTab} options={tabOptions} size="md" className="react-commission-dashboard-tabs" />
     {dashboardTab === 'requests' && dashboard.requests.map((item: Request) => <article key={item.uuid} className="react-commission-card">
       <div className="react-commission-card-head"><div><button className="react-commission-title" onClick={() => navigate(`/commissions/${item.uuid}`)}>{item.title}</button><p className="react-commission-caption">{budgetLabel(item)} · {item.offers_count} 份报价</p></div><Status status={item.status} /></div>
-      {item.offers?.map(offer => <OfferRow key={offer.uuid} offer={offer} showAccept={item.status === 'open'} busy={saving} navigate={navigate} onAccept={() => acceptOffer(offer)} />)}
-      {item.status === 'open' && <GlassButton size="sm" material="tinted" disabled={saving} onClick={() => mutate(`${item.uuid}/cancel`, null, '需求已取消。')}>取消需求</GlassButton>}
+      {item.offers?.map(offer => <OfferRow key={offer.uuid} offer={offer} showAccept={item.status === 'open' && item.currency === 'CNY'} busy={saving} navigate={navigate} onAccept={() => acceptOffer(offer)} />)}
+      {item.status === 'open' && item.currency === 'CNY' && <GlassButton size="sm" material="tinted" disabled={saving} onClick={() => mutate(`${item.uuid}/cancel`, null, '需求已取消。')}>取消需求</GlassButton>}
     </article>)}
     {dashboardTab === 'offers' && dashboard.offers.map((offer: Offer) => <article key={offer.uuid} className="react-commission-card react-commission-card-head">
       <div><button className="react-commission-title" onClick={() => navigate(`/commissions/${offer.request?.uuid}`)}>{offer.request?.title}</button><p className="react-commission-caption">{formatMoney(offer.price_cents, offer.currency)} · 预计 {offer.delivery_days} 天交付</p></div>
@@ -615,20 +587,21 @@ function DashboardView({ dashboard, dashboardTab, setDashboardTab, dashboardTabC
 }
 
 function CommissionDetailView({ commission, offerForm, setOfferForm, saving, authCheck, userId, requireAuth, submitOffer, acceptOffer, mutate, withdrawOffer, action, navigate }: any) {
+  const isCny = commission.currency === 'CNY'
   const myOffer = commission.offers?.find((offer: Offer) => String(offer.creator?.id) === String(userId))
   return <div className="react-commission-stack">
     <article className="react-commission-card react-commission-stack-tight">
-      <div className="react-commission-card-head"><div><p className="react-commission-budget">{budgetLabel(commission)}</p><p className="react-commission-caption">{deadlineLabel(commission.deadline)}</p><p className="react-commission-caption">{categories.find(category => category.value === commission.category_group)?.label || '其他'} · {commission.offers_count} 份报价 · {commission.client?.name}</p></div><Status status={commission.status} /></div>
+      <div className="react-commission-card-head"><div><p className="react-commission-budget">{budgetLabel(commission)}</p>{!isCny && <p className="react-commission-caption">历史委托金额按原币保留；不再接受新报价，已有托管订单可继续按原币履约。</p>}<p className="react-commission-caption">{deadlineLabel(commission.deadline)}</p><p className="react-commission-caption">{categories.find(category => category.value === commission.category_group)?.label || '其他'} · {commission.offers_count} 份报价 · {commission.client?.name}</p></div><Status status={commission.status} /></div>
       <p className="react-commission-brief is-detail">{commission.brief}</p>
       {!!commission.reference_media?.length && <div className="react-commission-reference">{commission.reference_media.map((url: string, index: number) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">参考链接 {index + 1}</a>)}</div>}
     </article>
     <section className="react-commission-card react-commission-stack">
       <h2>{commission.is_owner ? '收到的报价' : '委托报价'}</h2>
       <p className="react-commission-caption">接受报价后，委托方需先支付托管款。创作者交付后，委托方有 7 天验收，确认验收后结算。到期未验收且无争议时，系统自动结算。</p>
-      {commission.is_owner && commission.offers?.map((offer: Offer) => <OfferRow key={offer.uuid} offer={offer} showAccept={commission.status === 'open'} busy={saving} navigate={navigate} onAccept={() => acceptOffer(offer)} />)}
-      {commission.is_owner && !commission.offers?.length && <p className="react-commission-caption">还没有收到报价。</p>}
+      {commission.is_owner && commission.offers?.map((offer: Offer) => <OfferRow key={offer.uuid} offer={offer} showAccept={isCny && commission.status === 'open'} busy={saving} navigate={navigate} onAccept={() => acceptOffer(offer)} />)}
+      {commission.is_owner && isCny && !commission.offers?.length && <p className="react-commission-caption">还没有收到报价。</p>}
       {myOffer && <><div className="react-commission-card-head"><span>我的报价 · {formatMoney(myOffer.price_cents, myOffer.currency)} · {myOffer.delivery_days} 天交付</span><Status status={myOffer.status} /></div>{myOffer.status === 'pending' && commission.status === 'open' && <GlassButton size="md" material="tinted" disabled={saving} onClick={() => withdrawOffer(myOffer)}>撤回报价</GlassButton>}</>}
-      {!myOffer && commission.status === 'open' && !commission.is_owner && authCheck && <form className="react-commission-form" onSubmit={submitOffer}>
+      {isCny && !myOffer && commission.status === 'open' && !commission.is_owner && authCheck && <form className="react-commission-form" onSubmit={submitOffer}>
         <div className="react-commission-fields">
           <label>报价金额（{commission.currency}）<input type="number" min=".01" step=".01" required value={offerForm.price} onChange={event => setOfferForm({ ...offerForm, price: event.target.value })} /></label>
           <label>预计交付天数<input type="number" min="1" max="365" required value={offerForm.delivery_days} onChange={event => setOfferForm({ ...offerForm, delivery_days: event.target.value })} /></label>
@@ -636,7 +609,7 @@ function CommissionDetailView({ commission, offerForm, setOfferForm, saving, aut
         <label>方案说明<textarea required minLength={10} maxLength={5000} rows={3} value={offerForm.message} onChange={event => setOfferForm({ ...offerForm, message: event.target.value })} /></label>
         <GlassButton type="submit" size="md" material="tinted" disabled={saving} className="react-commissions-primary">发送报价</GlassButton>
       </form>}
-      {commission.status === 'open' && !authCheck && <GlassButton size="md" material="tinted" onClick={requireAuth}>登录后报价</GlassButton>}
+      {isCny && commission.status === 'open' && !authCheck && <GlassButton size="md" material="tinted" onClick={requireAuth}>登录后报价</GlassButton>}
     </section>
     {commission.order && <OrderCard order={commission.order} busy={saving} onAction={action} navigate={navigate} />}
   </div>
@@ -666,14 +639,14 @@ function OrderCard({ order, busy, onAction, navigate }: { order: Order; busy: bo
     if (await onAction(`orders/${order.uuid}/deliveries`, body, '已提交交付，委托方有 7 天时间验收。')) { setMessage(''); setFiles(''); setUploads([]) }
   }
   return <article className="react-commission-card react-commission-order">
-    <div className="react-commission-card-head"><div><button className="react-commission-title" onClick={() => navigate(`/commissions/${order.request.uuid}`)}>{order.request.title}</button><p className="react-commission-caption">{order.is_client ? '我是委托方' : '我是接单方'} · {formatMoney(order.amount_cents, order.request.currency)}</p></div><Status status={order.status} /></div>
+      <div className="react-commission-card-head"><div><button className="react-commission-title" onClick={() => navigate(`/commissions/${order.request.uuid}`)}>{order.request.title}</button><p className="react-commission-caption">{order.is_client ? '我是委托方' : '我是接单方'} · {formatMoney(order.amount_cents, order.request.currency)}</p>{order.request.currency !== 'CNY' && <p className="react-commission-caption">历史外币订单：金额按原币保留；已有托管订单可继续按原币交付、验收与处理争议。</p>}</div><Status status={order.status} /></div>
     <ol className="react-commission-timeline"><li className="is-complete"><strong>托管到账</strong><time>{dateLabel(order.created_at)}</time></li><li className={order.delivered_at ? 'is-complete' : ''}><strong>提交交付</strong><time>{dateLabel(order.delivered_at)}</time></li><li className={order.accepted_at ? 'is-complete' : ''}><strong>{order.status === 'refunded' ? '退款完成' : '验收结算'}</strong><time>{dateLabel(order.accepted_at)}</time></li></ol>
     {order.auto_release_at && order.status === 'delivered' && <p className="react-commission-caption">未发起争议时，托管款将于 {dateLabel(order.auto_release_at)} 自动结算。</p>}
     {order.deliveries?.map((delivery, index) => <div className="react-commission-delivery" key={`${delivery.created_at}-${index}`}><time>{dateLabel(delivery.created_at)}</time><p>{delivery.message}</p>{delivery.files.map((url, fileIndex) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">查看交付文件 {fileIndex + 1}</a>)}</div>)}
     {!order.is_client && canDispute && <form className="react-commission-form" onSubmit={submitDelivery}><label>交付说明<textarea required minLength={5} maxLength={5000} rows={2} value={message} onChange={event => setMessage(event.target.value)} /></label><label>交付链接（每行一个，最多 12 个）<textarea rows={2} value={files} onChange={event => setFiles(event.target.value.split('\n').slice(0, 12).join('\n'))} /></label><label>上传交付文件（最多 8 个）<input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.zip" onChange={event => setUploads(Array.from(event.target.files || []).slice(0, 8))} /></label><GlassButton type="submit" size="md" material="tinted" disabled={busy}>提交交付</GlassButton></form>}
     {order.is_client && order.status === 'delivered' && <GlassButton size="md" material="tinted" disabled={busy} className="react-commissions-primary" onClick={() => onAction(`orders/${order.uuid}/accept`, null, '已验收，托管款已结算。')}>确认验收并结算</GlassButton>}
     {canDispute && <details className="react-commission-dispute"><summary>申请争议处理</summary><form className="react-commission-form" onSubmit={event => { event.preventDefault(); void onAction(`orders/${order.uuid}/disputes`, { reason: reason.trim() }, '争议已提交，处理期间托管款将暂停结算。') }}><label>说明原因（至少 10 个字）<textarea required minLength={10} maxLength={5000} rows={2} value={reason} onChange={event => setReason(event.target.value)} /></label><GlassButton type="submit" size="md" material="tinted" disabled={busy}>提交争议</GlassButton></form></details>}
-    {order.is_client && order.status === 'released' && !order.review && <form className="react-commission-form" onSubmit={event => { event.preventDefault(); void onAction(`orders/${order.uuid}/reviews`, { rating: Number(rating), comment: review.trim() }, '评价已发布。') }}><label>评分<GlassSelect label="评分" value={rating} options={[5, 4, 3, 2, 1].map(item => ({ value: String(item), label: `${item} 星` }))} onValueChange={value => setRating(value || '5')} className="react-commission-glass-select w-full" /></label><label>评价<textarea required minLength={3} maxLength={3000} rows={2} value={review} onChange={event => setReview(event.target.value)} /></label><GlassButton type="submit" size="md" material="tinted" disabled={busy}>发表评价</GlassButton></form>}
+     {order.is_client && order.status === 'released' && !order.review && <form className="react-commission-form" onSubmit={event => { event.preventDefault(); void onAction(`orders/${order.uuid}/reviews`, { rating: Number(rating), comment: review.trim() }, '评价已发布。') }}><label>评分<GlassSelect label="评分" value={rating} options={[5, 4, 3, 2, 1].map(item => ({ value: String(item), label: `${item} 星` }))} onValueChange={value => setRating(value || '5')} className="react-commission-glass-select w-full" /></label><label>评价<textarea required minLength={3} maxLength={3000} rows={2} value={review} onChange={event => setReview(event.target.value)} /></label><GlassButton type="submit" size="md" material="tinted" disabled={busy}>发表评价</GlassButton></form>}
     {order.review && <div className="react-commission-delivery"><strong>评价 · {order.review.rating} 星</strong><p>{order.review.comment}</p></div>}
   </article>
 }

@@ -18,6 +18,9 @@
                     <summary class="admin-caption">{{ __('admin/ops_ui.reviews.details') }}</summary>
                     <pre class="admin-ops-copy text-par-s">{{ json_encode(json_decode($review->payload, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
                 </details>
+                @if($review->action === 'creator_withdrawal' && ($withdrawalId = data_get(json_decode($review->payload, true), 'id')) && me()->can('admin.finance.view'))
+                    <a class="underline" href="{{ route('admin.cashouts.creators.show', $withdrawalId) }}">{{ __('admin/ops_ui.reviews.actions.creator_withdrawal') }} #{{ $withdrawalId }}</a>
+                @endif
                 @if($review->requester_id === me()->id)
                     <p class="mt-3 text-lab-sc">{{ __('admin/ops_ui.reviews.waiting') }}</p>
                 @else

@@ -56,7 +56,7 @@ class Balance implements ValueObjectInterface
 
 	public function add(float $amount): Balance
 	{
-		$amount = bcadd($this->amount, $amount);
+		$amount = bcadd(number_format($this->amount, 2, '.', ''), number_format($amount, 2, '.', ''), 2);
 		return new self($amount, $this->currency);
 	}
 
@@ -67,7 +67,7 @@ class Balance implements ValueObjectInterface
 
 	public function subtract(float $amount): Balance
 	{
-		$newAmount = bcsub($this->amount, $amount);
+		$newAmount = bcsub(number_format($this->amount, 2, '.', ''), number_format($amount, 2, '.', ''), 2);
 
 		if ($newAmount < 0) {
 			$newAmount = 0;
@@ -78,7 +78,7 @@ class Balance implements ValueObjectInterface
 
 	public function canAfford(float $amount): bool
 	{
-		$comparison = bccomp($this->amount, $amount);
+		$comparison = bccomp(number_format($this->amount, 2, '.', ''), number_format($amount, 2, '.', ''), 2);
 		return $comparison === 1 || $comparison === 0;
 	}
 }

@@ -22,3 +22,10 @@ Route::middleware('sided.layout')->post('/pin/{postId}', [App\Http\Controllers\A
 Route::middleware('sided.layout')->post('/unpin/{postId}', [App\Http\Controllers\Admin\Post\PostController::class, 'unpin'])->name('admin.posts.unpin');
 
 Route::middleware('sided.layout')->post('/delete/{postId}', [App\Http\Controllers\Admin\Post\PostController::class, 'destroy'])->name('admin.posts.destroy');
+
+Route::middleware(['sided.layout', 'can:admin.finance.manage'])->group(function () {
+    Route::post('/{postId}/rewards', [App\Http\Controllers\Admin\Post\PostRewardController::class, 'store'])->whereNumber('postId')->name('admin.posts.rewards.store');
+    Route::put('/{postId}/rewards/{reward}', [App\Http\Controllers\Admin\Post\PostRewardController::class, 'update'])->whereNumber('postId')->whereNumber('reward')->name('admin.posts.rewards.update');
+    Route::post('/{postId}/rewards/{reward}/pay', [App\Http\Controllers\Admin\Post\PostRewardController::class, 'pay'])->whereNumber('postId')->whereNumber('reward')->name('admin.posts.rewards.pay');
+    Route::post('/{postId}/rewards/{reward}/retry-notification', [App\Http\Controllers\Admin\Post\PostRewardController::class, 'retryNotification'])->whereNumber('postId')->whereNumber('reward')->name('admin.posts.rewards.retry_notification');
+});

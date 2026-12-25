@@ -65,9 +65,9 @@ const copy = {
     activity: 'Recent activity', activityIntro: 'Latest gift and membership entries posted to your wallet.', activityEmpty: 'No posted transactions yet.',
     plans: 'Membership plans', plansIntro: 'Set the price and perks supporters get when they join.', newPlan: 'New plan',
     noPlans: 'No membership plans yet', noPlansDetail: 'Create a plan to offer supporters member benefits.',
-    planLimit: 'You can have up to 3 plans, including inactive plans.', planCurrencyMissing: 'You need a wallet currency to set a plan price.',
+    planLimit: 'You can have up to 3 CNY plans, including inactive plans. Historical plans in other currencies are kept separate.', planCurrencyMissing: 'A CNY wallet is required to create or activate a plan.', legacyPlan: 'Historical plan · shown in its original currency. It cannot be edited or activated.',
     plansError: 'Could not load your membership plans.', active: 'Active', inactive: 'Inactive', featured: 'Featured', monthly: 'Monthly', yearly: 'Yearly',
-    perMonth: '/ month', perYear: '/ year', edit: 'Edit', activate: 'Activate', remove: 'Remove',
+    perMonth: '/ month', perYear: '/ year', edit: 'Edit', activate: 'Activate', deactivate: 'Deactivate', remove: 'Remove',
     editPlan: 'Edit plan', createPlan: 'Create a membership plan', save: 'Save changes', create: 'Create plan', saving: 'Saving…', cancel: 'Cancel', close: 'Close',
     name: 'Plan name', price: 'Price', interval: 'Membership period', description: 'Description', perks: 'Member perks', slug: 'Plan URL label',
     slugHelp: 'Use lowercase letters, numbers, or hyphens. Leave blank to generate it from the name.', editSlugHelp: 'Use lowercase letters, numbers, or hyphens.',
@@ -79,7 +79,7 @@ const copy = {
     invalidForm: 'Check the highlighted fields.', planSaveError: 'Could not save the plan. Try again.', planSaved: 'Plan saved.', planCreated: 'Plan created.',
     removePlan: 'Remove membership plan?', removeHelp: 'This stops new sign-ups. A plan with membership history is made inactive to retain its records and existing access. Otherwise, it is permanently deleted.',
     removing: 'Removing…', removeError: 'Could not remove the plan. Try again.', planRemoved: 'The plan is no longer offered.',
-    activateHelp: 'Activate this plan to offer it to new subscribers again.', activateCurrency: 'This plan needs a matching wallet currency before it can be activated.', activateError: 'Could not activate the plan. Try again.', planActivated: 'Plan activated.',
+    activateHelp: 'Activate this plan to offer it to new subscribers again.', activateCurrency: 'This plan needs a CNY wallet before it can be activated.', activateError: 'Could not activate the plan. Try again.', planActivated: 'Plan activated.', deactivateHelp: 'Stop offering this plan to new subscribers. Existing membership access is unchanged.', deactivateError: 'Could not deactivate the plan. Try again.', planDeactivated: 'Plan deactivated.',
     subscribers: 'Subscribers', subscribersIntro: 'See membership status and when access ends.', subscribersError: 'Could not load subscribers.',
     noSubscribers: 'No subscribers yet', noSubscribersDetail: 'Memberships will appear here after someone joins a plan.', subscriber: 'Member',
     currentAccess: 'With access now', currentAccessHelp: 'Counts each member once, including members who canceled but still have access.',
@@ -100,9 +100,9 @@ const copy = {
     activity: '近期交易', activityIntro: '最近已记入钱包的礼物和会员交易。', activityEmpty: '暂无已入账交易。',
     plans: '会员方案', plansIntro: '设置订阅价格和会员可享权益。', newPlan: '新建方案',
     noPlans: '暂无会员方案', noPlansDetail: '创建方案，为支持者提供会员权益。',
-    planLimit: '最多可创建 3 个方案，已停用的方案也计入上限。', planCurrencyMissing: '需要先获取钱包币种才能设置方案价格。',
+    planLimit: '最多可创建 3 个人民币方案，已停用方案也计入上限。历史外币方案单独保留。', planCurrencyMissing: '只有人民币（CNY）钱包可以创建或启用会员方案。', legacyPlan: '历史外币方案 · 按原币种显示，不可编辑或启用。',
     plansError: '无法加载会员方案。', active: '启用中', inactive: '已停用', featured: '推荐', monthly: '按月', yearly: '按年',
-    perMonth: '/ 月', perYear: '/ 年', edit: '编辑', activate: '启用', remove: '移除',
+    perMonth: '/ 月', perYear: '/ 年', edit: '编辑', activate: '启用', deactivate: '停用', remove: '移除',
     editPlan: '编辑会员方案', createPlan: '创建会员方案', save: '保存修改', create: '创建方案', saving: '正在保存…', cancel: '取消', close: '关闭',
     name: '方案名称', price: '价格', interval: '会员周期', description: '说明', perks: '会员权益', slug: '方案网址标识',
     slugHelp: '可使用小写字母、数字和连字符。留空则根据方案名称生成。', editSlugHelp: '可使用小写字母、数字和连字符。',
@@ -114,7 +114,7 @@ const copy = {
     invalidForm: '请检查标记的字段。', planSaveError: '未能保存方案，请重试。', planSaved: '方案已保存。', planCreated: '方案已创建。',
     removePlan: '移除会员方案？', removeHelp: '移除后将停止新订阅。若该方案有订阅记录，则会被停用并保留记录和现有会员权益；否则将被永久删除。',
     removing: '正在移除…', removeError: '未能移除方案，请重试。', planRemoved: '方案已停止接受新订阅。',
-    activateHelp: '启用后，新的订阅者即可加入此方案。', activateCurrency: '只有钱包币种与方案币种一致时才能启用此方案。', activateError: '未能启用方案，请重试。', planActivated: '方案已启用。',
+    activateHelp: '启用后，新的订阅者即可加入此方案。', activateCurrency: '只有人民币（CNY）钱包才能启用方案。', activateError: '未能启用方案，请重试。', planActivated: '方案已启用。', deactivateHelp: '停用后将停止接受新订阅，不影响现有会员权益。', deactivateError: '未能停用方案，请重试。', planDeactivated: '方案已停用。',
     subscribers: '订阅者', subscribersIntro: '查看会员状态和权益到期时间。', subscribersError: '无法加载订阅者。',
     noSubscribers: '暂无订阅者', noSubscribersDetail: '有用户加入方案后，订阅记录将显示在这里。', subscriber: '会员',
     currentAccess: '当前有权益的会员', currentAccessHelp: '同一会员只计一次，已取消但权益尚未到期的会员也计入。',
@@ -135,9 +135,9 @@ const copy = {
     activity: '最近の取引', activityIntro: 'ウォレットに反映されたギフトとメンバーシップの取引です。', activityEmpty: 'ウォレットに反映された取引はまだありません。',
     plans: 'メンバーシッププラン', plansIntro: 'メンバーが加入時に支払う料金と、受けられる特典を設定できます。', newPlan: '新規プラン',
     noPlans: 'メンバーシッププランはまだありません', noPlansDetail: 'プランを作成して、支援者にメンバー特典を提供しましょう。',
-    planLimit: '停止中のプランを含め、最大3件まで作成できます。', planCurrencyMissing: '料金を設定するにはウォレットの通貨が必要です。',
+    planLimit: '停止中を含め、CNYのプランは最大3件までです。過去の他通貨のプランは別に保持されます。', planCurrencyMissing: 'プランの作成・再開にはCNYウォレットが必要です。', legacyPlan: '過去の他通貨のプラン · 元の通貨で表示され、編集・再開はできません。',
     plansError: 'メンバーシッププランを読み込めませんでした。', active: '有効', inactive: '停止中', featured: 'おすすめ', monthly: '月単位', yearly: '年単位',
-    perMonth: '/ 月', perYear: '/ 年', edit: '編集', activate: '再開', remove: '削除',
+    perMonth: '/ 月', perYear: '/ 年', edit: '編集', activate: '再開', deactivate: '停止', remove: '削除',
     editPlan: 'プランを編集', createPlan: 'メンバーシッププランを作成', save: '変更を保存', create: 'プランを作成', saving: '保存中…', cancel: 'キャンセル', close: '閉じる',
     name: 'プラン名', price: '料金', interval: 'メンバーシップの期間', description: '説明', perks: 'メンバー特典', slug: 'プランURLの識別子',
     slugHelp: '半角の英小文字、数字、ハイフンを使えます。空欄の場合はプラン名から自動生成されます。', editSlugHelp: '半角の英小文字、数字、ハイフンを使えます。',
@@ -149,7 +149,7 @@ const copy = {
     invalidForm: '強調表示された項目を確認してください。', planSaveError: 'プランを保存できませんでした。もう一度お試しください。', planSaved: 'プランを保存しました。', planCreated: 'プランを作成しました。',
     removePlan: 'メンバーシッププランを削除しますか？', removeHelp: '新規登録の受付を停止します。登録履歴があるプランは停止扱いとなり、履歴と既存メンバーのアクセス権は保持されます。登録履歴がないプランは完全に削除されます。',
     removing: '処理中…', removeError: 'プランを削除できませんでした。もう一度お試しください。', planRemoved: 'このプランの新規登録の受付を停止しました。',
-    activateHelp: 'このプランを再開すると、新規登録を再び受け付けます。', activateCurrency: 'ウォレットとプランの通貨が一致しないと、このプランを再開できません。', activateError: 'プランを再開できませんでした。もう一度お試しください。', planActivated: 'プランを再開しました。',
+    activateHelp: 'このプランを再開すると、新規登録を再び受け付けます。', activateCurrency: 'プランの再開にはCNYウォレットが必要です。', activateError: 'プランを再開できませんでした。もう一度お試しください。', planActivated: 'プランを再開しました。', deactivateHelp: '新規登録の受付を停止します。既存メンバーのアクセス権には影響しません。', deactivateError: 'プランを停止できませんでした。もう一度お試しください。', planDeactivated: 'プランを停止しました。',
     subscribers: 'メンバー登録者', subscribersIntro: 'メンバーシップの状態とアクセス権の有効期限を確認できます。', subscribersError: '登録者を読み込めませんでした。',
     noSubscribers: '登録者はまだいません', noSubscribersDetail: 'プランへの登録があると、ここに表示されます。', subscriber: 'メンバー',
     currentAccess: 'アクセス権が有効なメンバー', currentAccessHelp: 'メンバーごとに1人として集計します。解約済みでも、アクセス権が有効なメンバーは集計に含まれます。',
@@ -167,6 +167,10 @@ function useStrings(locale: string) {
     const calendarDay = new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric', timeZone: 'UTC' })
     const moneyFormats = new Map<string, Intl.NumberFormat>()
     function money(amount: number, currency: string, signed = false) {
+      if (currency.toUpperCase() === 'CNY') {
+        const value = new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: signed ? 'exceptZero' : 'auto' }).format(amount / 100)
+        return `¥${value}`
+      }
       const key = `${currency}:${signed}`
       if (!moneyFormats.has(key)) {
         moneyFormats.set(key, new Intl.NumberFormat(language, {
@@ -490,7 +494,8 @@ function PlanEditor({ plan, walletCurrency, ctx, onClose, onSaved }: { plan: Pla
   const { t } = ctx
   const id = useId()
   const currency = plan?.currency || walletCurrency
-  const priceEditable = Boolean(walletCurrency && currency === walletCurrency)
+  const isCnyPlan = currency?.toUpperCase() === 'CNY'
+  const priceEditable = walletCurrency?.toUpperCase() === 'CNY' && isCnyPlan
   const initialPerks = Object.values(plan?.perks || {}).filter((perk): perk is string => typeof perk === 'string').join('\n')
   const [draft, setDraft] = useState(() => ({
     name: plan?.name || '', price: plan ? decimalUnits(plan.price_cents) : '', interval: plan?.interval || 'month',
@@ -533,7 +538,7 @@ function PlanEditor({ plan, walletCurrency, ctx, onClose, onSaved }: { plan: Pla
       name, description: description || null, interval: draft.interval, is_featured: draft.is_featured,
       ...(slug ? { slug } : {}),
       ...(!plan || draft.perks !== initialPerks ? { perks } : {}),
-      ...(priceEditable ? { price_cents: price, currency } : {}),
+      ...(priceEditable ? { price_cents: price, currency: 'CNY' } : {}),
     }
     const abort = new AbortController()
     request.current = abort
@@ -564,7 +569,7 @@ function PlanEditor({ plan, walletCurrency, ctx, onClose, onSaved }: { plan: Pla
           <input {...fieldProps('name')} autoFocus required maxLength={120} disabled={busy} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} />
           {fieldError('name')}
         </label>
-        <label className="cse-field"><span>{t.price}{currency ? ` (${currency})` : ''}</span>
+       <label className="cse-field"><span>{t.price}{currency && !isCnyPlan ? ` (${currency})` : currency ? ' (CNY · ¥)' : ''}</span>
           <input {...fieldProps('price_cents', true)} inputMode="decimal" maxLength={11} placeholder="0.00" required={priceEditable} disabled={busy || !priceEditable} value={draft.price} onChange={event => setDraft({ ...draft, price: event.target.value })} />
           <small id={`${id}-price_cents-hint`}>{priceEditable ? t.priceHelp : t.priceLocked}</small>{fieldError('price_cents')}
         </label>
@@ -596,12 +601,13 @@ function PlanEditor({ plan, walletCurrency, ctx, onClose, onSaved }: { plan: Pla
   </Dialog>
 }
 
-function ConfirmPlan({ plan, action, ctx, onClose, onSaved }: { plan: Plan; action: 'remove' | 'activate'; ctx: Context; onClose: () => void; onSaved: (text: string) => void }) {
+function ConfirmPlan({ plan, action, ctx, onClose, onSaved }: { plan: Plan; action: 'remove' | 'activate' | 'deactivate'; ctx: Context; onClose: () => void; onSaved: (text: string) => void }) {
   const { t } = ctx
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const request = useRef<AbortController | null>(null)
   const remove = action === 'remove'
+  const activate = action === 'activate'
   useEffect(() => () => request.current?.abort(), [])
 
   async function confirm() {
@@ -614,23 +620,23 @@ function ConfirmPlan({ plan, action, ctx, onClose, onSaved }: { plan: Plan; acti
       const path = `v1/creator/plans/${plan.id}`
       const options = { signal: abort.signal, timeout: REQUEST_TIMEOUT }
       if (remove) await AxiosAuth.delete(path, options)
-      else await AxiosAuth.patch(path, { status: 'active', currency: plan.currency }, options)
-      if (!abort.signal.aborted) onSaved(remove ? t.planRemoved : t.planActivated)
+      else await AxiosAuth.patch(path, { status: activate ? 'active' : 'inactive', currency: activate ? 'CNY' : plan.currency }, options)
+      if (!abort.signal.aborted) onSaved(remove ? t.planRemoved : activate ? t.planActivated : t.planDeactivated)
     } catch (error) {
-      if (!abort.signal.aborted) setProblem(feedback(statusOf(error), remove ? t.removeError : t.activateError, ctx))
+      if (!abort.signal.aborted) setProblem(feedback(statusOf(error), remove ? t.removeError : activate ? t.activateError : t.deactivateError, ctx))
     } finally {
       request.current = null
       if (!abort.signal.aborted) setBusy(false)
     }
   }
 
-  return <Dialog title={remove ? t.removePlan : t.activate} busy={busy} onClose={onClose} ctx={ctx}>
+  return <Dialog title={remove ? t.removePlan : activate ? t.activate : t.deactivate} busy={busy} onClose={onClose} ctx={ctx}>
     <div className="cse-confirm">
-      <strong dir="auto">{plan.name}</strong><p>{remove ? t.removeHelp : t.activateHelp}</p>
+      <strong dir="auto">{plan.name}</strong><p>{remove ? t.removeHelp : activate ? t.activateHelp : t.deactivateHelp}</p>
       {problem && <p className="cse-feedback" data-error="true" role="alert">{problem}</p>}
       <footer className="cse-dialog-actions">
         <button className="cs-button cs-secondary" type="button" autoFocus disabled={busy} onClick={onClose}>{t.cancel}</button>
-        <button className={`cs-button ${remove ? 'cse-danger' : ''}`} type="button" disabled={busy} onClick={() => void confirm()}>{busy ? remove ? t.removing : t.saving : remove ? t.remove : t.activate}</button>
+        <button className={`cs-button ${remove ? 'cse-danger' : ''}`} type="button" disabled={busy} onClick={() => void confirm()}>{busy ? remove ? t.removing : t.saving : remove ? t.remove : activate ? t.activate : t.deactivate}</button>
       </footer>
     </div>
   </Dialog>
@@ -643,7 +649,8 @@ function Plans({ walletCurrency, walletLoading, ctx }: { walletCurrency: string 
   const plans = resource.result?.data
   const [dialog, setDialog] = useState<{ action: 'edit'; plan: Plan | null } | { action: 'remove' | 'activate'; plan: Plan } | null>(null)
   const [message, setMessage] = useState('')
-  const canCreate = Boolean(walletCurrency && plans && plans.length < 3 && !resource.loading && resource.error === undefined)
+  const cnyPlans = plans?.filter(plan => plan.currency?.toUpperCase() === 'CNY') || []
+  const canCreate = Boolean(walletCurrency?.toUpperCase() === 'CNY' && plans && cnyPlans.length < 3 && !resource.loading && resource.error === undefined)
 
   function open(value: NonNullable<typeof dialog>) { setMessage(''); setDialog(value) }
   function saved(value: string) { setDialog(null); setMessage(value); resource.refresh() }
@@ -657,22 +664,25 @@ function Plans({ walletCurrency, walletLoading, ctx }: { walletCurrency: string 
     {resource.error !== undefined ? <State alert title={feedback(resource.error, t.plansError, ctx)} retry={<Retry ctx={ctx} onClick={resource.refresh} />} />
       : !plans ? resource.loading ? <Loading ctx={ctx} /> : <State alert title={t.plansError} retry={<Retry ctx={ctx} onClick={resource.refresh} />} />
       : <>
-        <p className="cse-plan-limit"><Icon name="info" />{plans.length >= 3 || walletLoading || walletCurrency ? t.planLimit : t.planCurrencyMissing}</p>
+        <p className="cse-plan-limit"><Icon name="info" />{walletLoading || walletCurrency?.toUpperCase() === 'CNY' ? t.planLimit : t.planCurrencyMissing}</p>
         {plans.length === 0 ? <State icon="members" title={t.noPlans} detail={t.noPlansDetail} /> : <ul className="cse-plan-list">
           {plans.map(plan => {
             const perks = Object.values(plan.perks || {}).filter((perk): perk is string => typeof perk === 'string')
-            const canActivate = walletCurrency === plan.currency
+            const isCnyPlan = plan.currency?.toUpperCase() === 'CNY'
+            const canActivate = walletCurrency?.toUpperCase() === 'CNY' && isCnyPlan
             return <li className="cse-plan" key={plan.id}>
               <div className="cse-plan-top"><h3 dir="auto">{plan.name}</h3><div className="cse-plan-tags">
                 <span className="cse-chip" data-tone={plan.status === 'active' ? 'green' : undefined}>{plan.status === 'active' ? t.active : t.inactive}</span>
-                {plan.is_featured && <span className="cse-chip" data-tone="blue">{t.featured}</span>}
+               {plan.is_featured && <span className="cse-chip" data-tone="blue">{t.featured}</span>}
               </div></div>
               <p className="cse-plan-price"><strong>{money(plan.price_cents, plan.currency)}</strong> <span>{plan.interval === 'month' ? t.perMonth : t.perYear}</span></p>
               {plan.description && <p className="cse-plan-description" dir="auto">{plan.description}</p>}
               {perks.length > 0 && <details className="cse-perks"><summary>{t.perks}</summary><ul>{perks.map((perk, index) => <li key={index} dir="auto">{perk}</li>)}</ul></details>}
+              {!isCnyPlan && <p className="cse-plan-limit" role="note">{t.legacyPlan}</p>}
               <div className="cse-plan-actions">
-                 <button className="cs-button cs-secondary" type="button" disabled={resource.loading} onClick={() => open({ action: 'edit', plan })} aria-label={`${t.edit}: ${plan.name}`}><Icon name="edit" />{t.edit}</button>
-                 {plan.status === 'inactive' && <button className="cs-button cs-secondary" type="button" disabled={resource.loading || !canActivate} onClick={() => open({ action: 'activate', plan })} aria-label={`${t.activate}: ${plan.name}`}><Icon name="check" />{t.activate}</button>}
+                  {isCnyPlan && <button className="cs-button cs-secondary" type="button" disabled={resource.loading} onClick={() => open({ action: 'edit', plan })} aria-label={`${t.edit}: ${plan.name}`}><Icon name="edit" />{t.edit}</button>}
+                  {plan.status === 'inactive' && <button className="cs-button cs-secondary" type="button" disabled={resource.loading || !canActivate} onClick={() => open({ action: 'activate', plan })} aria-label={`${t.activate}: ${plan.name}`}><Icon name="check" />{t.activate}</button>}
+                  {plan.status === 'active' && !isCnyPlan && <button className="cs-button cs-secondary" type="button" disabled={resource.loading} onClick={() => open({ action: 'deactivate', plan })} aria-label={`${t.deactivate}: ${plan.name}`}><Icon name="check" />{t.deactivate}</button>}
                  <button className="cs-button cs-secondary cse-remove" type="button" disabled={resource.loading} onClick={() => open({ action: 'remove', plan })} aria-label={`${t.remove}: ${plan.name}`}><Icon name="trash" />{t.remove}</button>
               </div>
               {plan.status === 'inactive' && !canActivate && !walletLoading && <small className="cse-plan-limit">{t.activateCurrency}</small>}

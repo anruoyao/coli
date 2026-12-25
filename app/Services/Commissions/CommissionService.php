@@ -486,8 +486,8 @@ class CommissionService
     private function assertWalletCurrency(User $user, string $currency): void
     {
         $walletCurrency = Wallet::where('user_id', $user->id)->orderBy('id')->value('currency');
-        if ($walletCurrency !== $currency) {
-            throw ValidationException::withMessages(['currency' => '币种须与钱包币种一致。']);
+        if ($currency !== 'CNY' || $walletCurrency !== 'CNY') {
+            throw ValidationException::withMessages(['currency' => '新委托仅支持通过人民币钱包结算。']);
         }
     }
 

@@ -21,6 +21,10 @@ class WalletController extends Controller
 {
     public function index()
     {
+        if (me()->isAuthor()) {
+            return redirect('/creator/wallet');
+        }
+
         $cashouts = me()->cashouts()->latest()->paginate(10);
 
         return view('business::wallet.overview.index', [
@@ -31,6 +35,10 @@ class WalletController extends Controller
 
     public function createCashout()
     {
+        if (me()->isAuthor()) {
+            return redirect('/creator/wallet');
+        }
+
         return view('business::wallet.cashout.create');
     }
 }

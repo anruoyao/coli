@@ -26,7 +26,7 @@ class PaymentIntentController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'amount' => ['required', 'integer', 'min:1', 'max:'.MinorAmount::WALLET_MAX],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/D'],
+            'currency' => ['required', 'in:CNY'],
             'gateway' => ['nullable', 'string', 'max:64'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
@@ -61,7 +61,8 @@ class PaymentIntentController extends Controller
     {
         $intent = $this->ownedIntent($request, $uuid);
 
-        return $intent ? $this->responseSuccess(['data' => new PaymentIntentResource($intent)]) : $this->responseNotFoundError();
+        return ($intent ? $this->responseSuccess(['data' => new PaymentIntentResource($intent)]) : $this->responseNotFoundError())
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function cancel(Request $request, string $uuid, PaymentService $payments): JsonResponse
@@ -74,6 +75,8 @@ class PaymentIntentController extends Controller
             return $this->responseSuccess(['data' => new PaymentIntentResource($payments->cancel($intent))]);
         } catch (PaymentOperationException $e) {
             return $this->responseError(['message' => $e->getMessage()], 409);
+        } catch (GatewayUnavailableException $e) {
+            return $this->responseError(['message' => $e->getMessage()], 503);
         }
     }
 
@@ -83,8 +86,8 @@ class PaymentIntentController extends Controller
         $walletCurrency = $request->user()->wallet()->orderBy('id')->value('currency');
         $default = $gateways->defaultName();
         foreach ($gateways->capabilities() as $name => $capabilities) {
-            if ($capabilities->configured && in_array($walletCurrency, $capabilities->currencies, true)) {
-                $methods[] = ['gateway' => $name, 'currencies' => $capabilities->currencies, 'default' => $name === $default];
+            if ($walletCurrency === 'CNY' && $capabilities->configured && in_array('CNY', $capabilities->currencies, true)) {
+                $methods[] = ['gateway' => $name, 'currencies' => ['CNY'], 'default' => $name === $default];
             }
         }
 

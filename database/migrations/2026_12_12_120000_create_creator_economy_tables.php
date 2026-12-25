@@ -80,9 +80,9 @@ return new class extends Migration
         });
 
         DB::table('gift_catalog')->insert([
-            ['key' => 'heart', 'name' => 'Heart', 'icon' => '❤️', 'price_cents' => 100, 'currency' => config('app.default_currency', 'USD'), 'status' => 'active', 'sort' => 10, 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'star', 'name' => 'Star', 'icon' => '⭐', 'price_cents' => 500, 'currency' => config('app.default_currency', 'USD'), 'status' => 'active', 'sort' => 20, 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'crown', 'name' => 'Crown', 'icon' => '👑', 'price_cents' => 1000, 'currency' => config('app.default_currency', 'USD'), 'status' => 'active', 'sort' => 30, 'created_at' => now(), 'updated_at' => now()],
+            ['key' => 'heart', 'name' => 'Heart', 'icon' => '❤️', 'price_cents' => 100, 'currency' => 'CNY', 'status' => 'active', 'sort' => 10, 'created_at' => now(), 'updated_at' => now()],
+            ['key' => 'star', 'name' => 'Star', 'icon' => '⭐', 'price_cents' => 500, 'currency' => 'CNY', 'status' => 'active', 'sort' => 20, 'created_at' => now(), 'updated_at' => now()],
+            ['key' => 'crown', 'name' => 'Crown', 'icon' => '👑', 'price_cents' => 1000, 'currency' => 'CNY', 'status' => 'active', 'sort' => 30, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 

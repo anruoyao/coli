@@ -92,7 +92,7 @@ final class SandboxGateway implements PaymentGateway
 
     public function capabilities(): GatewayCapabilities
     {
-        $enabled = config('payments.gateways.sandbox.enabled') ?? app()->environment('local', 'testing');
+        $enabled = app()->environment('local', 'testing') && config('payments.gateways.sandbox.enabled') !== false;
 
         return new GatewayCapabilities(config('payments.gateways.sandbox.currencies'), true, true, $enabled && $this->secret() !== '');
     }

@@ -525,6 +525,12 @@ const Router = createRouter({
             }
 		},
         {
+            path: '/support/checkout',
+            component: () => import('@/kernel/vue/components/creator/FanCheckoutPage.vue'),
+            name: 'fan_checkout',
+            meta: { layout: Layouts.MAIN, auth: false },
+        },
+        {
             path: '/wallet',
             component: function() {
                 return import('@D/react/features/DesktopWalletReactHost.vue');

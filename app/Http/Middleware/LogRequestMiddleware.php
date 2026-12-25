@@ -19,6 +19,7 @@ class LogRequestMiddleware
     private const SENSITIVE_INPUT_KEYS = [
         'password', 'password_confirmation', 'current_password',
         'token', 'plain_text_token', 'api_key', 'apikey', 'secret',
+        'wechat_account', 'alipay_account', 'alipay_real_name', 'qr_code', 'payment_reference',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -66,10 +67,10 @@ class LogRequestMiddleware
     private function sanitizeInput(array $data): array
     {
         foreach ($data as $key => $value) {
-            if (is_array($value)) {
-                $data[$key] = $this->sanitizeInput($value);
-            } elseif (in_array(strtolower((string) $key), self::SENSITIVE_INPUT_KEYS, true) && $value !== '') {
+            if (in_array(strtolower((string) $key), self::SENSITIVE_INPUT_KEYS, true) && $value !== '') {
                 $data[$key] = '[redacted]';
+            } elseif (is_array($value)) {
+                $data[$key] = $this->sanitizeInput($value);
             }
         }
 

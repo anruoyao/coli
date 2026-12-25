@@ -20,7 +20,7 @@ return [
 		'media_info' => '产品图片',
 		'price' => '价格',
 		'price_placeholder' => '请填写产品价格',
-		'currency' => '货币',
+		'currency' => '人民币（CNY）',
 		'discount' => '折扣',
 		'discount_rate' => '折扣率（%）',
 		'discount_rate_placeholder' => '请输入折扣率',

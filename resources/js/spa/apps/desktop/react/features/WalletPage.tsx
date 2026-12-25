@@ -76,6 +76,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
   const receiverRequest = useRef(0)
   const receiverSearchTimer = useRef<number | null>(null)
   const currency = wallet?.currency
+  const isCnyWallet = currency?.alpha_3_code === 'CNY' && wallet?.can_transact !== false
   const sections = [
     ['today', labels.today],
     ['thisWeek', labels.thisWeek],
@@ -88,7 +89,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
     const amount = Number(transferAmount)
     return Number.isFinite(amount) ? amount * commissionRate / 100 : 0
   }, [commissionRate, transferAmount])
-  const formatMoney = (value: number, code = currency?.alpha_3_code || 'USD') => {
+  const formatMoney = (value: number, code = currency?.alpha_3_code || 'CNY') => {
     try { return new Intl.NumberFormat(locale, { style: 'currency', currency: code }).format(value) }
     catch { return `${value.toFixed(2)} ${code}` }
   }
@@ -169,7 +170,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
   const submitDeposit = async (event: React.FormEvent) => {
     event.preventDefault()
     const amount = Number(depositAmount)
-    if (!Number.isFinite(amount) || amount <= 0 || !providerId || depositLoading) return
+    if (!isCnyWallet || !Number.isFinite(amount) || amount <= 0 || !providerId || depositLoading) return
     setDepositLoading(true)
     setDepositErrors([])
     try {
@@ -188,7 +189,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
   const submitTransfer = async (event: React.FormEvent) => {
     event.preventDefault()
     const amount = Number(transferAmount)
-    if (!receiver || !Number.isFinite(amount) || amount <= 0 || transferMessage.length > 140 || transferLoading) return
+    if (!isCnyWallet || !receiver || !Number.isFinite(amount) || amount <= 0 || transferMessage.length > 140 || transferLoading) return
     setTransferLoading(true)
     setTransferError('')
     try {
@@ -266,10 +267,11 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
               </div>
             </div>
             <div className="react-wallet-actions">
-              <button type="button" onClick={() => setModal('deposit')}><span className="react-wallet-action-icon">＋</span><strong>{labels.deposit}</strong><small>{labels.addMoney}</small></button>
-              <button type="button" onClick={() => setModal('transfer')}><span className="react-wallet-action-icon">↗</span><strong>{labels.transfer}</strong><small>{labels.sendToAnother}</small></button>
+              {isCnyWallet && <button type="button" onClick={() => setModal('deposit')}><span className="react-wallet-action-icon">＋</span><strong>{labels.deposit}</strong><small>{labels.addMoney}</small></button>}
+              {isCnyWallet && <button type="button" onClick={() => setModal('transfer')}><span className="react-wallet-action-icon">↗</span><strong>{labels.transfer}</strong><small>{labels.sendToAnother}</small></button>}
               <a href={window.embedder('routes.business_wallet_cashouts', '#')}><span className="react-wallet-action-icon">↥</span><strong>{labels.withdrawal}</strong><small>{labels.requestWithdrawal}</small></a>
             </div>
+            {!isCnyWallet && <p className="react-wallet-helper">此钱包为历史外币钱包，余额和流水按原始币种保留；不支持人民币充值或币种兑换。</p>}
           </section>
 
           <section className="react-wallet-history">
@@ -293,7 +295,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
         <div className="react-wallet-empty"><strong>{labels.error}</strong><GlassButton size="md" material="tinted" onClick={() => window.location.reload()}>{labels.retry}</GlassButton></div>
       )}
 
-      {modal === 'deposit' && (
+      {isCnyWallet && modal === 'deposit' && (
         <GlassModal title={labels.depositMoney} close={closeModal}>
           <form className="react-wallet-form" onSubmit={submitDeposit}>
             <label><span>{labels.depositAmount}</span><GlassInput value={depositAmount} onValueChange={setDepositAmount} placeholder={`0.00 ${currency?.symbol || ''}`} type="number" min="0.01" step="0.01" size="lg" material="tinted" className="w-full" /></label>
@@ -308,7 +310,7 @@ export default function WalletPage({ locale, walletData, transactions, paymentPr
         </GlassModal>
       )}
 
-      {modal === 'transfer' && (
+      {isCnyWallet && modal === 'transfer' && (
         <GlassModal title={labels.transferMoney} close={closeModal}>
           {!receiver ? (
             <div className="react-wallet-form">

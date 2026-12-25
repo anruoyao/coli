@@ -29,8 +29,23 @@ class ProviderAdapterTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        $this->assertSame('mariawk_cn', DB::connection()->getDatabaseName());
+        $this->assertIsolatedTestingDatabase();
+        $this->assertSame('testing', DB::connection()->getDatabaseName());
         $this->startPaymentTestTransaction();
+    }
+
+    private function assertIsolatedTestingDatabase(): void
+    {
+        $connection = (array) config('database.connections.'.config('database.default'), []);
+        $driver = $connection['driver'] ?? null;
+        $host = $connection['host'] ?? null;
+        $local = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || filled($connection['unix_socket'] ?? null)
+            || ($driver === 'sqlite' && is_string($connection['database'] ?? null));
+
+        $this->assertTrue(app()->environment('testing'), 'Payment adapter tests require the testing application environment.');
+        $this->assertSame('testing', $connection['database'] ?? null, 'Refusing to run against a non-testing database.');
+        $this->assertTrue($local, 'Payment adapter tests require a local database connection.');
     }
 
     public function test_stripe_locally_verified_event_uses_received_amount(): void
@@ -60,6 +75,42 @@ class ProviderAdapterTest extends TestCase
         $this->assertSame(IntentStatus::Succeeded, $event->status);
     }
 
+    public function test_stripe_hosted_checkout_webhooks_keep_order_binding_and_terminal_states(): void
+    {
+        config([
+            'payments.gateways.stripe.enabled' => true,
+            'payments.gateways.stripe.secret_key' => 'sk_test_fixture',
+            'payments.gateways.stripe.webhook_secret' => 'whsec_fixture',
+        ]);
+        $driver = app(StripeDriver::class);
+        $createEvent = function (string $type, string $paymentStatus = 'paid') use ($driver) {
+            $body = json_encode([
+                'id' => 'evt_'.Str::random(12), 'type' => $type, 'object' => 'event',
+                'data' => ['object' => [
+                    'object' => 'checkout.session', 'id' => 'cs_fixture', 'client_reference_id' => 'intent-fixture',
+                    'payment_status' => $paymentStatus, 'amount_total' => 1250, 'currency' => 'cny',
+                    'metadata' => ['intent_uuid' => 'intent-fixture'],
+                ]],
+            ], JSON_THROW_ON_ERROR);
+            $now = time();
+            $signature = hash_hmac('sha256', $now.'.'.$body, 'whsec_fixture');
+
+            return $driver->verifyWebhook(Request::create('/webhooks/payments/stripe', 'POST', server: [
+                'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => "t={$now},v1={$signature}",
+            ], content: $body));
+        };
+
+        $paid = $createEvent('checkout.session.completed');
+        $this->assertSame('cs_fixture', $paid->reference);
+        $this->assertSame('intent-fixture', $paid->intentUuid);
+        $this->assertSame(1250, $paid->amount);
+        $this->assertSame('CNY', $paid->currency);
+        $this->assertSame(IntentStatus::Succeeded, $paid->status);
+        $this->assertNull($createEvent('checkout.session.completed', 'unpaid')->status);
+        $this->assertSame(IntentStatus::Expired, $createEvent('checkout.session.expired')->status);
+        $this->assertSame(IntentStatus::Failed, $createEvent('checkout.session.async_payment_failed')->status);
+    }
+
     public function test_legacy_stripe_and_paypal_callbacks_still_credit_legacy_payments(): void
     {
         Notification::fake();
@@ -86,7 +137,10 @@ class ProviderAdapterTest extends TestCase
 
         $body = json_encode([
             'id' => 'evt_legacy_fixture', 'type' => 'checkout.session.completed', 'object' => 'event',
-            'data' => ['object' => ['object' => 'checkout.session', 'id' => $legacy['stripe']->reference_id]],
+            'data' => ['object' => [
+                'object' => 'checkout.session', 'id' => $legacy['stripe']->reference_id,
+                'payment_status' => 'paid', 'amount_total' => 1250, 'currency' => 'usd',
+            ]],
         ], JSON_THROW_ON_ERROR);
         $now = time();
         $signature = hash_hmac('sha256', $now.'.'.$body, 'whsec_legacy_fixture');

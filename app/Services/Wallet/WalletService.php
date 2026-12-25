@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Enums\Payment\PaymentType;
 use App\Services\Payment\DTO\PaymentIntent;
+use App\Services\Payment\GatewayManager;
+use App\Services\Payment\MinorAmount;
 use App\Services\Payment\PaymentIntentService;
 use App\Services\Payment\DTO\PaymentIntentResult;
 
@@ -27,13 +29,20 @@ class WalletService
 
 	public function initiateDeposit(float $amount, array $providerData): PaymentIntentResult
 	{
+		if ($this->userData->wallet()->value('currency') !== 'CNY' || $providerData['driver'] !== 'stripe') {
+			throw new \DomainException('充值仅支持人民币钱包和已配置的人民币支付渠道。');
+		}
+		$minimum = app(GatewayManager::class)->minimumForNewPayment('stripe');
+		if ((int) round($amount * 100) < $minimum) {
+			throw new \DomainException('当前支付渠道的最低金额为 ¥'.MinorAmount::decimal($minimum).'。');
+		}
 		$paymentIntentService = new PaymentIntentService($providerData['driver']);
 
 		$paymentIntentDTO = new PaymentIntent(
 			title: __('payment.intents.deposit.title'),
 			description: __('payment.intents.deposit.description', ['app_name' => config('app.name')]),
 			amount: $amount,
-			currency: $providerData['currency'] ?? config('app.default_currency'),
+			currency: 'CNY',
 			returnUrl: route($providerData['redirect_route']),
 			cancelUrl: route($providerData['cancel_route'])
 		);
@@ -50,7 +59,7 @@ class WalletService
 				'payment_type' => PaymentType::DEPOSIT,
 				'payment_method' => $providerData['driver'],
 				'amount' => $amount,
-				'currency' => $providerData['currency'] ?? config('app.default_currency'),
+				'currency' => 'CNY',
 				'metadata' => []
 			]);
 		}
@@ -130,6 +139,9 @@ class WalletService
 
             if (! $senderWallet || ! $receiverWallet) {
                 throw new \RuntimeException('Wallet not found for transfer.');
+            }
+            if ($currency !== 'CNY' || $senderWallet->currency !== 'CNY' || $receiverWallet->currency !== 'CNY') {
+                throw new \DomainException('转账双方均须使用人民币钱包。');
             }
 
             // 幂等键去重：同一 client_uuid 的已完成转支出账已存在则跳过（配合行锁串行化防重放）

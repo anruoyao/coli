@@ -16,6 +16,7 @@ final readonly class PaymentIntentResult
         public ?int $amount = null,
         public ?string $currency = null,
         public ?string $clientSecret = null,
+        public ?int $expiresAt = null,
     ) {}
 
     public function isHostedCheckout(): bool

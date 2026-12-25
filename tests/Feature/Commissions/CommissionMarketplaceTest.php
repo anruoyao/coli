@@ -29,7 +29,19 @@ class CommissionMarketplaceTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        $this->assertSame('mariawk_cn', DB::connection()->getDatabaseName());
+        $this->assertTrue(app()->environment('testing'));
+        $connectionName = DB::getDefaultConnection();
+        $connectionConfig = config('database.connections.'.$connectionName);
+        $this->assertIsArray($connectionConfig);
+        $this->assertSame('testing', $connectionConfig['database'] ?? null);
+        $host = (string) ($connectionConfig['host'] ?? '');
+        $resolvedHost = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        $this->assertTrue(filter_var($resolvedHost, FILTER_VALIDATE_IP) !== false);
+        $isLoopback = strtolower($resolvedHost) === '::1'
+            || (filter_var($resolvedHost, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+                && str_starts_with($resolvedHost, '127.'));
+        $this->assertTrue($isLoopback, 'Commission tests may only use a resolved local loopback database host.');
+        $this->assertSame('testing', DB::connection($connectionName)->getDatabaseName());
         $this->startCommissionTestTransaction();
     }
 
@@ -57,7 +69,7 @@ class CommissionMarketplaceTest extends TestCase
         $client = $this->makeUser('offer_client');
         $creator = $this->makeUser('offer_creator');
         $request = $this->makeRequest($client);
-        $payload = ['price_cents' => 1000, 'currency' => 'USD', 'message' => 'I can create a polished illustration.', 'delivery_days' => 5];
+        $payload = ['price_cents' => 1000, 'currency' => 'CNY', 'message' => 'I can create a polished illustration.', 'delivery_days' => 5];
 
         $this->actingAs($creator, 'sanctum')->postJson("/api/commissions/{$request->uuid}/offers", $payload)
             ->assertCreated()->assertJsonPath('data.status', 'pending');
@@ -67,6 +79,33 @@ class CommissionMarketplaceTest extends TestCase
         $this->postJson("/api/commissions/offers/{$offer->uuid}/withdraw")->assertOk()
             ->assertJsonPath('data.status', 'withdrawn');
         $this->assertSame(1, CommissionOffer::where('request_id', $request->id)->where('creator_id', $creator->id)->count());
+    }
+
+    public function test_new_commission_requests_and_offers_reject_foreign_currencies(): void
+    {
+        $client = $this->makeUser('foreign_request_client');
+        $creator = $this->makeUser('foreign_offer_creator');
+        $foreignRequestPayload = $this->requestPayload();
+        $foreignRequestPayload['title'] = 'Foreign-currency commission request';
+        $foreignRequestPayload['currency'] = 'USD';
+
+        $this->actingAs($client, 'sanctum')->postJson('/api/commissions', $foreignRequestPayload)
+            ->assertUnprocessable()->assertJsonValidationErrors(['currency']);
+        $this->assertDatabaseMissing('commission_requests', [
+            'user_id' => $client->id,
+            'title' => 'Foreign-currency commission request',
+        ]);
+
+        $request = $this->makeRequest($client);
+        $foreignOfferPayload = [
+            'price_cents' => 1000,
+            'currency' => 'USD',
+            'message' => 'I can create a polished illustration.',
+            'delivery_days' => 5,
+        ];
+        $this->actingAs($creator, 'sanctum')->postJson("/api/commissions/{$request->uuid}/offers", $foreignOfferPayload)
+            ->assertUnprocessable()->assertJsonValidationErrors(['currency']);
+        $this->assertSame(0, CommissionOffer::where('request_id', $request->id)->count());
     }
 
     public function test_accepting_an_offer_confirms_sandbox_escrow_and_creates_one_order(): void
@@ -168,6 +207,31 @@ class CommissionMarketplaceTest extends TestCase
         $this->assertSame(1, $creator->wallet->transactions()->where('metadata->reference_id', $order->uuid)->count());
     }
 
+    public function test_funded_legacy_foreign_currency_order_can_deliver_and_release_at_its_original_face_value(): void
+    {
+        [$client, $creator, $order] = $this->legacyForeignOrder('legacy_foreign');
+        $this->assertSame(IntentStatus::Succeeded, $order->paymentIntent->status);
+        $this->assertSame('USD', $order->paymentIntent->currency);
+
+        $this->actingAs($creator, 'sanctum')->postJson("/api/commissions/orders/{$order->uuid}/deliveries", [
+            'message' => 'The legacy commission is complete and ready for review.',
+            'files' => ['https://example.com/commission/legacy-final.png'],
+        ])->assertCreated();
+        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertSame(10000, $order->fresh()->amount_cents);
+
+        $this->actingAs($client, 'sanctum')->postJson("/api/commissions/orders/{$order->uuid}/accept")
+            ->assertOk()->assertJsonPath('data.status', 'released')
+            ->assertJsonPath('data.amount_cents', 10000)
+            ->assertJsonPath('data.request.currency', 'USD');
+
+        $this->assertSame('85.00', $creator->wallet->fresh()->getRawOriginal('balance'));
+        $transaction = $creator->wallet->transactions()->where('metadata->reference_id', $order->uuid)->sole();
+        $this->assertSame('USD', $transaction->currency);
+        $this->assertSame('85.00', $transaction->getRawOriginal('amount'));
+        $this->assertSame(1, PaymentIntent::whereKey($order->payment_intent_id)->count());
+    }
+
     public function test_reviews_are_available_after_release_and_unique_per_order(): void
     {
         [$client, $creator, $offer] = $this->offeredCommission('review');
@@ -235,7 +299,7 @@ class CommissionMarketplaceTest extends TestCase
         $unlisted = $this->makeRequest($client);
         $unlisted->update(['category' => '约拍', 'budget_min' => null, 'budget_max' => null, 'deadline' => now()->addDay()]);
 
-        $this->getJson('/api/commissions?category_group=photography&currency=USD&listed_budget=1&budget_min=50000&budget_max=149999&deadline_days=7&sort=deadline')
+        $this->getJson('/api/commissions?category_group=photography&currency=CNY&listed_budget=1&budget_min=50000&budget_max=149999&deadline_days=7&sort=deadline')
             ->assertOk()->assertJsonFragment(['uuid' => $within->uuid, 'category_group' => 'photography'])
             ->assertJsonMissing(['uuid' => $expired->uuid])->assertJsonMissing(['uuid' => $unlisted->uuid]);
         $this->getJson('/api/commissions?category_group=other&negotiable=1')
@@ -250,7 +314,7 @@ class CommissionMarketplaceTest extends TestCase
         $commission = $this->makeRequest($client);
         $payload = [
             'price_cents' => 1000,
-            'currency' => 'USD',
+            'currency' => 'CNY',
             'message' => 'I will deliver an original commission with revisions.',
             'delivery_days' => 7,
         ];
@@ -276,13 +340,13 @@ class CommissionMarketplaceTest extends TestCase
             'reference_media' => ['https://example.com/reference/portrait.png'],
             'budget_min' => 500,
             'budget_max' => 1500,
-            'currency' => 'USD',
+            'currency' => 'CNY',
             'deadline' => now()->addMonth()->toDateString(),
             'category' => 'Illustration',
         ];
     }
 
-    private function makeUser(string $prefix, array $overrides = []): User
+    private function makeUser(string $prefix, array $overrides = [], string $currency = 'CNY'): User
     {
         $suffix = $prefix.'_'.Str::lower(Str::random(8));
         $user = User::create(array_merge([
@@ -299,9 +363,57 @@ class CommissionMarketplaceTest extends TestCase
         $user->wallet()->create([
             'wallet_number' => 'CM-'.Str::uuid(),
             'balance' => '0.00',
-            'currency' => 'USD',
+            'currency' => $currency,
         ]);
 
         return $user;
+    }
+
+    private function legacyForeignOrder(string $prefix): array
+    {
+        $client = $this->makeUser($prefix.'_client', [], 'USD');
+        $creator = $this->makeUser($prefix.'_creator', [], 'USD');
+        $request = $client->commissionRequests()->create([
+            'uuid' => (string) Str::uuid(),
+            'title' => 'Legacy USD commission',
+            'brief' => 'This pre-CNY commission was already funded in its original currency.',
+            'reference_media' => [],
+            'currency' => 'USD',
+            'status' => 'in_progress',
+        ]);
+        $offer = $request->offers()->create([
+            'uuid' => (string) Str::uuid(),
+            'creator_id' => $creator->id,
+            'price_cents' => 10000,
+            'currency' => 'USD',
+            'message' => 'I accepted this legacy commission before new purchases became CNY-only.',
+            'delivery_days' => 7,
+            'status' => 'accepted',
+        ]);
+        $intent = PaymentIntent::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $client->id,
+            'gateway' => 'legacy_fixture',
+            'amount' => 10000,
+            'currency' => 'USD',
+            'status' => IntentStatus::Succeeded,
+            'description' => 'Previously funded legacy commission escrow',
+            'metadata' => [],
+            'paid_at' => now()->subDay(),
+            'expires_at' => now()->addHour(),
+        ]);
+        $order = CommissionOrder::create([
+            'uuid' => (string) Str::uuid(),
+            'request_id' => $request->id,
+            'offer_id' => $offer->id,
+            'client_id' => $client->id,
+            'creator_id' => $creator->id,
+            'amount_cents' => 10000,
+            'platform_fee_cents' => 1500,
+            'status' => 'escrowed',
+            'payment_intent_id' => $intent->id,
+        ]);
+
+        return [$client, $creator, $order->load('paymentIntent')];
     }
 }

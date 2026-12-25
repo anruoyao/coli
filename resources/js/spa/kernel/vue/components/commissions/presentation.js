@@ -6,7 +6,7 @@ export const categoryOptions = options({
 export const budgetOptions = options({ '': '不限', below500: '500 以下', from500: '500–1500', from1500: '1500–3000', from3000: '3000 以上' });
 export const deadlineOptions = options({ '': '不限', week: '7 天内', month: '30 天内', negotiable: '可协商' });
 export const sortOptions = options({ latest: '最新', budget_high: '预算最高', deadline: '即将截止' });
-export const currencyOptions = options({ '': '全部币种', CNY: '人民币', USD: '美元', EUR: '欧元', GBP: '英镑', JPY: '日元' });
+export const currencyOptions = options({ CNY: '人民币' });
 export const defaultFilters = { category: '', budget: '', deadline: '', sort: 'latest', currency: '', min: '', max: '' };
 
 const budgetRanges = {
@@ -24,8 +24,7 @@ export function queryFilters(filters) {
     if (filters.min !== '') params.budget_min = Math.round(Number(filters.min) * 100);
     if (filters.max !== '') params.budget_max = Math.round(Number(filters.max) * 100);
     if (params.budget_min !== undefined || params.budget_max !== undefined) params.listed_budget = 1;
-    const currency = filters.currency || (params.listed_budget || filters.sort === 'budget_high' ? 'CNY' : '');
-    if (currency) params.currency = currency;
+    params.currency = 'CNY';
     return params;
 }
 
@@ -43,6 +42,7 @@ export const categoryLabel = (item) => categoryOptions.find((option) => option.v
 
 export function money(cents, currency = 'CNY') {
     const amount = Number(cents) / 100;
+    if (currency !== 'CNY') return `${amount.toFixed(2)} ${currency}（历史币种）`;
     return new Intl.NumberFormat('zh-CN', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount);
 }
 

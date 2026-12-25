@@ -7,7 +7,7 @@ use App\Services\Payment\Drivers\StripeDriver;
 use App\Services\Payment\Drivers\WechatPayGateway;
 
 return [
-    'default' => env('PAYMENT_DEFAULT_GATEWAY', 'sandbox'),
+    'default' => env('PAYMENT_DEFAULT_GATEWAY', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'sandbox' : 'stripe'),
     'expire_minutes' => 30,
 
     'gateways' => [
@@ -16,7 +16,8 @@ return [
             'enabled' => env('STRIPE_PAYMENTS_ENABLED', false),
             'secret_key' => env('STRIPE_SECRET_KEY'),
             'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-            'currencies' => ['USD', 'EUR', 'CNY'],
+            'currencies' => ['CNY'],
+            'minimum_minor' => (int) env('STRIPE_CNY_MINIMUM_MINOR', 500),
         ],
         'paypal' => [
             'driver' => PayPalDriver::class,
@@ -32,7 +33,7 @@ return [
             'enabled' => env('PAYMENT_SANDBOX_ENABLED'),
             'outcome' => env('PAYMENT_SANDBOX_OUTCOME', 'succeeded'),
             'webhook_secret' => env('PAYMENT_SANDBOX_WEBHOOK_SECRET'),
-            'currencies' => ['USD', 'EUR', 'CNY', 'RUB'],
+            'currencies' => ['CNY'],
         ],
         'alipay' => [
             'driver' => AlipayGateway::class,

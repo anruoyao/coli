@@ -47,6 +47,7 @@ return [
 		'creative_max' => 'You can attach one image only.',
 		'creative_required' => 'You must upload a creative image for your Ad.',
 		'budget_edit' => 'You cannot edit the budget of an Ad that has already been published.',
+		'budget_currency' => 'New ad budgets require a CNY wallet. Existing balances in other currencies are unaffected.',
 		'budget_insufficient' => 'You do not have enough balance to allocate this budget. Please deposit more funds to your wallet.',
 		'creative_helper' => 'Upload a creative image for your ad. The image will be displayed in the ad. Recommended size: :width x :height. You can attach one image only.',
 		'native_post_notice' => 'Your ad appears in feeds as a post. It starts showing after it is published and approved; ads pending review are not shown in feeds.',

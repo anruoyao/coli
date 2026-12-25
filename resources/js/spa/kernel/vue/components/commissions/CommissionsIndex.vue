@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import FocusSearch from '../search/FocusSearch.vue';
 import SolidTabs from '../design/SolidTabs.vue';
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js';
+import { beginIntentCheckout, intentState } from '@/kernel/payments/fan-checkout.js';
 import { colibriEventBus } from '@/kernel/events/bus/index.js';
 import { DsEmptyState } from '@/kernel/vue/components/design/index.js';
 import CommissionFilters from './CommissionFilters.vue';
@@ -31,7 +32,7 @@ const searchLayers = computed(() => [{
 }]);
 const openRequestForm = ref(false);
 const dashboardTab = ref('requests');
-const requestForm = reactive({ title: '', brief: '', category: '', customCategory: '', deadline: '', currency: '', budget_min: '', budget_max: '', reference_media: '' });
+const requestForm = reactive({ title: '', brief: '', category: '', customCategory: '', deadline: '', budget_min: '', budget_max: '', reference_media: '' });
 const offerForm = reactive({ price: '', message: '', delivery_days: 7 });
 const isDashboard = computed(() => route.name === 'commissions_dashboard');
 const isDetail = computed(() => route.name === 'commissions_show');
@@ -123,14 +124,6 @@ async function showRequestForm() {
     openRequestForm.value = true;
     await nextTick();
     requestTitle.value?.focus();
-    if (!requestForm.currency) {
-        try {
-            const { data } = await colibriAPI().wallet().getFrom('data');
-            if (!requestForm.currency) requestForm.currency = data.data.currency?.alpha_3_code || 'CNY';
-        } catch {
-            if (!requestForm.currency) requestForm.currency = 'CNY';
-        }
-    }
 }
 
 function toggleRequestForm() {
@@ -159,7 +152,7 @@ function createRequest() {
     const { customCategory, ...data } = requestForm;
     const category = data.category === 'other' && customCategory ? customCategory : categoryOptions.find((option) => option.value === data.category)?.label;
     return mutate('', {
-        ...data, category: data.category ? category : null, currency: data.currency.toUpperCase(),
+        ...data, category: data.category ? category : null, currency: 'CNY',
         budget_min: data.budget_min === '' ? null : Math.round(Number(data.budget_min) * 100),
         budget_max: data.budget_max === '' ? null : Math.round(Number(data.budget_max) * 100),
         reference_media: data.reference_media.split('\n').map((link) => link.trim()).filter(Boolean),
@@ -176,10 +169,7 @@ function submitOffer() {
 
 function acceptOffer(offer) {
     return mutate(`offers/${offer.uuid}/accept`, null, '', async ({ payment_intent: intent, order }) => {
-        if (intent.checkout_url) {
-            window.location.assign(intent.checkout_url);
-            return;
-        }
+        if (intentState(intent?.status) === 'pending' && beginIntentCheckout(intent)) return;
         await load(false, true);
         state.message = order ? '托管款已到账，创作者可以开始工作。' : '等待确认付款，稍后可刷新查看进度。';
     });
@@ -240,7 +230,7 @@ function localizeValidation(event) {
                 <label>委托类型<select v-model="requestForm.category"><option value="">请选择</option><option v-for="option in categoryOptions.slice(1)" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
                 <label>交付期限（选填）<input v-model="requestForm.deadline" type="date"></label>
                 <label v-if="requestForm.category === 'other'">补充类型（选填）<input v-model.trim="requestForm.customCategory" maxlength="100"></label>
-                <label>币种（与钱包一致）<input v-model.trim="requestForm.currency" required maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off"></label>
+                <p class="commission-caption">预算与报价均以人民币（CNY）结算。</p>
                 <label>最低预算（选填）<input v-model="requestForm.budget_min" type="number" min="0" step=".01"></label>
                 <label>最高预算（选填）<input v-model="requestForm.budget_max" type="number" min=".01" step=".01"></label>
             </div>
@@ -274,7 +264,7 @@ function localizeValidation(event) {
                         <CommissionStatus :status="item.status" />
                     </div>
                     <CommissionOffers :item="item" :busy="state.saving" @accept="acceptOffer" />
-                    <button v-if="item.status === 'open'" type="button" class="commission-button" :disabled="state.saving" @click="mutate(`${item.uuid}/cancel`, null, '需求已取消。')">取消需求</button>
+                    <button v-if="item.status === 'open' && item.currency === 'CNY'" type="button" class="commission-button" :disabled="state.saving" @click="mutate(`${item.uuid}/cancel`, null, '需求已取消。')">取消需求</button>
                 </article>
             </template>
             <template v-if="dashboardTab === 'offers'">
@@ -299,6 +289,7 @@ function localizeValidation(event) {
                 <div class="commission-card-header">
                     <div class="commission-stack-tight">
                         <p class="commission-budget">{{ budgetLabel(commission) }}</p>
+                        <p v-if="commission.currency !== 'CNY'" class="commission-caption">历史委托金额按原币保留；不再接受新报价，已有托管订单可继续按原币履约。</p>
                         <p>{{ deadlineLabel(commission.deadline) }}</p>
                         <p class="commission-caption">
                             {{ categoryLabel(commission) }} · {{ commission.offers_count }} 份报价
@@ -324,7 +315,7 @@ function localizeValidation(event) {
                     </div>
                     <button v-if="myOffer.status === 'pending' && commission.status === 'open'" type="button" class="commission-button" :disabled="state.saving" @click="withdrawOffer(myOffer)">撤回报价</button>
                 </template>
-                <form v-else-if="commission.status === 'open' && !commission.is_owner && authStore.authCheck" class="commission-form" @submit.prevent="submitOffer">
+                <form v-else-if="commission.currency === 'CNY' && commission.status === 'open' && !commission.is_owner && authStore.authCheck" class="commission-form" @submit.prevent="submitOffer">
                     <div class="commission-two-columns">
                         <label>报价金额（{{ commission.currency }}）<input v-model="offerForm.price" type="number" min=".01" step=".01" required></label>
                         <label>预计交付天数<input v-model="offerForm.delivery_days" type="number" min="1" max="365" required></label>
@@ -332,7 +323,7 @@ function localizeValidation(event) {
                     <label>方案说明<textarea v-model.trim="offerForm.message" required minlength="10" maxlength="5000" rows="3"></textarea></label>
                     <button type="submit" class="commission-button commission-primary" :disabled="state.saving">发送报价</button>
                 </form>
-                <button v-else-if="commission.status === 'open' && !authStore.authCheck" type="button" class="commission-button" @click="requireAuth">登录后报价</button>
+                <button v-else-if="commission.currency === 'CNY' && commission.status === 'open' && !authStore.authCheck" type="button" class="commission-button" @click="requireAuth">登录后报价</button>
             </section>
             <CommissionOrder v-if="commission.order" :key="commission.order.uuid" :order="commission.order" :busy="state.saving"
                 @action="(action, payload) => orderAction(commission.order, action, payload)" />

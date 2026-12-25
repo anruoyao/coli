@@ -51,7 +51,7 @@ class MarketController extends Controller
             // TODO: This is a temporary solution to allow the user to view the product if it is rejected.
             // We need to improve this in the future.
             
-            if(! $productData->approval->isApproved()) {
+            if ($productData->currency !== 'CNY' || ! $productData->approval->isApproved()) {
                 if (! me()->isRoot() && (int) me()->id !== (int) $productData->user_id) {
                     return $this->responseResourceNotFoundError('Product', $productId);
                 }

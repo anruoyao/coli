@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Contracts\Payments\PaymentGateway;
+use App\Services\Currency\Fiat\FiatCurrencyService;
 use App\Services\Payment\Exceptions\UnsupportedGatewayException;
 use App\Settings\Acquiring\GatewaySettings;
 use Closure;
@@ -16,7 +17,28 @@ class GatewayManager
 
     public function defaultName(): string
     {
-        return $this->app->make(GatewaySettings::class)->default_gateway ?? config('payments.default');
+        $name = $this->app->make(GatewaySettings::class)->default_gateway ?? config('payments.default');
+        try {
+            if ($this->acceptsNewPayments($name)) {
+                return $name;
+            }
+        } catch (UnsupportedGatewayException) {
+            // A previously selected provider may have been retired.
+        }
+
+        return 'stripe';
+    }
+
+    public function acceptsNewPayments(string $name): bool
+    {
+        $capabilities = $this->driver($name)->capabilities();
+
+        return $capabilities->configured && in_array(FiatCurrencyService::CODE, $capabilities->currencies, true);
+    }
+
+    public function minimumForNewPayment(?string $name = null): int
+    {
+        return max(1, (int) config('payments.gateways.'.($name ?? $this->defaultName()).'.minimum_minor', 1));
     }
 
     public function driver(?string $name = null): PaymentGateway

@@ -35,11 +35,15 @@ class PaymentService
             throw new GatewayNotConfiguredException("Payment gateway {$name} is not configured.");
         }
 
-        if (! in_array($data->currency, $capabilities->currencies, true)
+        if ($data->currency !== 'CNY' || ! in_array($data->currency, $capabilities->currencies, true)
             || $user->wallet()->orderBy('id')->value('currency') !== $data->currency) {
-            throw new PaymentOperationException('Payment currency must be supported by the gateway and match the wallet.');
+            throw new PaymentOperationException('仅支持人民币支付，且支付渠道和钱包都必须支持人民币。');
         }
-        if ($data->amount < 1 || $data->amount > MinorAmount::WALLET_MAX) {
+        $minimum = $this->gateways->minimumForNewPayment($name);
+        if ($data->amount < $minimum) {
+            throw new PaymentOperationException('当前支付渠道的最低金额为 ¥'.MinorAmount::decimal($minimum).'。');
+        }
+        if ($data->amount > MinorAmount::WALLET_MAX) {
             throw new PaymentOperationException('Payment amount is outside the supported range.');
         }
 
@@ -74,6 +78,7 @@ class PaymentService
             'client_secret' => $result->clientSecret,
             'metadata' => [...$intent->metadata, 'checkout_url' => $result->url ?: null],
             'status' => $result->status === IntentStatus::Failed ? IntentStatus::Failed : IntentStatus::Pending,
+            'expires_at' => $result->expiresAt === null ? $intent->expires_at : \Illuminate\Support\Carbon::createFromTimestamp($result->expiresAt),
         ]);
 
         return $intent;
@@ -131,6 +136,12 @@ class PaymentService
 
     private function intentForEvent(string $gateway, WebhookEvent $event): ?PaymentIntent
     {
+        if ($event->intentUuid !== null) {
+            $boundIntent = PaymentIntent::where('gateway', $gateway)->where('uuid', $event->intentUuid)->lockForUpdate()->first();
+            if ($boundIntent !== null) {
+                return $boundIntent;
+            }
+        }
         $reference = $event->reference;
         if ($reference === null && $event->refund !== null) {
             return PaymentIntent::where('gateway', $gateway)
@@ -171,8 +182,22 @@ class PaymentService
 
             return 'processed';
         }
+        if ($intent->reference === null && $intent->status === IntentStatus::Creating) {
+            throw new GatewayUnavailableException('The local payment reference is not available yet.');
+        }
+        // Hosted Stripe checkout may perform multiple card attempts. Only its session events finalize it.
+        if ($this->isStripeCheckout($intent) && str_starts_with((string) $event->reference, 'pi_')) {
+            return 'ignored';
+        }
+        if ($event->reference !== $intent->reference) {
+            throw new PaymentOperationException('Webhook reference does not match the payment intent.');
+        }
         if ($event->amount !== $intent->amount || $event->currency !== $intent->currency) {
             throw new PaymentOperationException('Webhook amount or currency does not match the payment intent.');
+        }
+        if (($event->intentUuid !== null || $this->isStripeCheckout($intent))
+            && ! hash_equals($intent->uuid, (string) $event->intentUuid)) {
+            throw new PaymentOperationException('Webhook intent binding does not match the payment intent.');
         }
         if ($intent->status->isPaid() || $event->status === IntentStatus::Pending) {
             return 'ignored';
@@ -199,9 +224,7 @@ class PaymentService
             }
         } else {
             $intent->update(['status' => $event->status]);
-            if (data_get($intent->metadata, 'request.purpose') === 'commission_escrow') {
-                app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($intent);
-            }
+            $this->closeUnpaidCheckout($intent);
         }
 
         return 'processed';
@@ -331,21 +354,41 @@ class PaymentService
 
     public function cancel(PaymentIntent $intent): PaymentIntent
     {
+        if ($intent->status === IntentStatus::Pending && $this->isStripeCheckout($intent)) {
+            try {
+                app(\App\Services\Payment\Drivers\StripeDriver::class)->expireCheckoutSession($intent->reference);
+            } catch (Throwable $e) {
+                throw new GatewayUnavailableException('Stripe could not safely expire the checkout session.', previous: $e);
+            }
+        }
+
         return DB::transaction(function () use ($intent) {
             $locked = PaymentIntent::lockForUpdate()->findOrFail($intent->id);
-            if ($locked->status === IntentStatus::Canceled) {
+            if (in_array($locked->status, [IntentStatus::Canceled, IntentStatus::Expired], true)) {
                 return $locked;
             }
             if ($locked->status !== IntentStatus::Pending) {
                 throw new PaymentOperationException('Only pending intents can be canceled.');
             }
             $locked->update(['status' => IntentStatus::Canceled]);
-            if (data_get($locked->metadata, 'request.purpose') === 'commission_escrow') {
-                app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($locked);
-            }
+            $this->closeUnpaidCheckout($locked);
 
             return $locked;
         });
+    }
+
+    private function isStripeCheckout(PaymentIntent $intent): bool
+    {
+        return $intent->gateway === 'stripe' && str_starts_with((string) $intent->reference, 'cs_');
+    }
+
+    private function closeUnpaidCheckout(PaymentIntent $intent): void
+    {
+        match (data_get($intent->metadata, 'request.purpose')) {
+            'gift' => app(\App\Services\CreatorEconomy\CreatorEconomyService::class)->closeUnpaidGift($intent),
+            'commission_escrow' => app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($intent),
+            default => null,
+        };
     }
 
     public function expireIntents(): int
@@ -354,15 +397,23 @@ class PaymentService
         PaymentIntent::where('status', IntentStatus::Pending)->where('expires_at', '<=', now())
             ->orderBy('id')->chunkById(100, function ($intents) use (&$expiredCount) {
                 foreach ($intents as $intent) {
+                    if ($this->isStripeCheckout($intent)) {
+                        try {
+                            app(\App\Services\Payment\Drivers\StripeDriver::class)->expireCheckoutSession($intent->reference);
+                        } catch (Throwable $e) {
+                            // Do not close a payable (or already paid) remote checkout locally.
+                            report($e);
+
+                            continue;
+                        }
+                    }
                     DB::transaction(function () use ($intent, &$expiredCount) {
                         $locked = PaymentIntent::query()->lockForUpdate()->find($intent->id);
                         if ($locked === null || $locked->status !== IntentStatus::Pending || $locked->expires_at->isFuture()) {
                             return;
                         }
                         $locked->update(['status' => IntentStatus::Expired]);
-                        if (data_get($locked->metadata, 'request.purpose') === 'commission_escrow') {
-                            app(\App\Services\Commissions\CommissionService::class)->reopenUnpaidCheckout($locked);
-                        }
+                        $this->closeUnpaidCheckout($locked);
                         $expiredCount++;
                     });
                 }

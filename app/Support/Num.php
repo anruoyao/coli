@@ -14,21 +14,17 @@ class Num
 
 	public static function currency($number = 0, $in = null)
 	{
-		$in = $in ?? config('app.default_currency');
+		$in ??= FiatCurrencyService::CODE;
+		if ($in === FiatCurrencyService::CODE) {
+			return FiatCurrencyService::SYMBOL.number_format((float) $number, 2, '.', ',');
+		}
 
-		return Number::currency($number, $in, 'ru');
+		return Number::currency($number, $in, 'zh_CN');
 	}
 
 	public static function currencyName($in = null)
 	{
-		$fiatCurrencyService = app(FiatCurrencyService::class);
-		$currencyName = $fiatCurrencyService->getCurrencyName($in);
-
-		if(empty($currencyName)) {
-			return $in;
-		}
-		
-		return $currencyName;
+		return app(FiatCurrencyService::class)->getCurrencyName($in ?? FiatCurrencyService::CODE);
 	}
 
 	public static function leadingZero($number = 0, $length = 11)

@@ -30,6 +30,7 @@ return [
 		'payment_received' => 'New payment received.',
 		'post_marked_nsfw' => 'Your post has been marked as sensitive content.',
 		'post_publication_rejected' => 'Your post could not be published.',
+		'post_reward' => 'Your post “:post_title” received a CNY :amount reward, which has been added to your wallet.',
 	],
     'post' => [
 		'post_reacted' => 'reacted to your post',
@@ -67,6 +68,7 @@ return [
 		'post_marked_nsfw' => 'Your post ":content" has been automatically marked as sensitive content by the system. If you believe this is a mistake, please contact the administrator.',
 		'post_marked_nsfw_no_content' => 'Your post (image/video) has been automatically marked as sensitive content by the system. If you believe this is a mistake, please contact the administrator.',
 		'post_publication_rejected' => 'Your post could not be published because it does not meet the content rules. It has been saved as a draft; edit it before publishing again.',
+		'post_reward' => 'Your post “:post_title” received a CNY :amount reward, which has been added to your wallet.',
 	],
 	'wallet' => [
 		'deposit_success' => 'Your deposit has been successfully completed',

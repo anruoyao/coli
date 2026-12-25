@@ -6,7 +6,7 @@ import DsModal from '../design/DsModal.vue';
 import DsButton from '../design/DsButton.vue';
 import SolidSelect from '../design/SolidSelect.vue';
 import SolidTabs from '../design/SolidTabs.vue';
-import { budgetOptions, categoryOptions, currencyOptions, deadlineOptions, defaultFilters, queryFilters, sortOptions } from './presentation.js';
+import { budgetOptions, categoryOptions, deadlineOptions, defaultFilters, queryFilters, sortOptions } from './presentation.js';
 
 const filters = defineModel({ type: Object, required: true });
 const open = ref(false);
@@ -43,15 +43,12 @@ watch([sliderHost, budgetStep, budgetText], ([host]) => {
 onBeforeUnmount(() => slider?.unmount());
 const params = computed(() => queryFilters(filters.value));
 const count = computed(() => Number(!!params.value.listed_budget) + Number(!!filters.value.deadline)
-    + Number(filters.value.sort !== 'latest') + Number(!!filters.value.currency));
+    + Number(filters.value.sort !== 'latest'));
 const summary = computed(() => {
     const selections = groups.filter(({ key }) => filters.value[key] !== defaultFilters[key])
         .map(({ key, label, options }) => `${label} ${options.find(({ value }) => value === filters.value[key]).label}`);
     if (filters.value.min !== '' || filters.value.max !== '') {
         selections.unshift(`预算 ${filters.value.min || '0'}–${filters.value.max === '' ? '不限' : filters.value.max}`);
-    }
-    if (params.value.currency) {
-        selections.push(currencyOptions.find(({ value }) => value === params.value.currency)?.label || params.value.currency);
     }
     return selections.join(' · ');
 });
@@ -104,10 +101,7 @@ function apply() {
                     <span>{{ budgetOptions[0].label }}</span><span>{{ budgetOptions.at(-1).label }}</span>
                 </div>
             </div>
-            <div class="commission-selects">
-                <SolidSelect v-model="draft.currency" label="币种" :options="currencyOptions" />
-            </div>
-            <p class="commission-caption">按预算筛选或排序时，默认使用人民币。可在上方切换币种。</p>
+            <p class="commission-caption">委托预算统一以人民币显示和筛选。</p>
             <fieldset class="grid min-w-0 gap-2">
                 <legend class="commission-label">自定预算</legend>
                 <div class="commission-two-columns">

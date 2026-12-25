@@ -75,6 +75,7 @@ return [
             'appeal' => '账号申诉',
             'permissions' => '权限变更',
             'withdrawal' => '提现处理',
+            'creator_withdrawal' => '作者提现复核',
         ],
         'requested_by' => '发起人：:user',
         'deleted_account' => '已删除账号',

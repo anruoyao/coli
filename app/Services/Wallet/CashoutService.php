@@ -41,6 +41,10 @@ class CashoutService
         return DB::transaction(function () use ($data): Cashout {
             $wallet = $this->userData->wallet()->lockForUpdate()->firstOrFail();
 
+            if ($wallet->currency !== 'CNY') {
+                throw new DomainException('历史非人民币钱包暂不支持新提现，请联系平台核对。');
+            }
+
             if ($this->userData->cashouts()->pending()->exists()) {
                 throw new DomainException(__('business/wallet.validation.amount.pending_request'));
             }
@@ -51,7 +55,7 @@ class CashoutService
                 throw new DomainException(__('business/wallet.validation.amount.insufficient_balance'));
             }
 
-            $cashout = $this->createCashout($data);
+            $cashout = $this->createCashout(array_replace($data, ['currency' => $wallet->currency]));
             $wallet->update(['balance' => $wallet->balance->subtract($amount)]);
 
             return $cashout;

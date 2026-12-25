@@ -32,44 +32,75 @@ class CreatorEconomyService
 
     public function subscribe(User $subscriber, User $creator, MembershipPlan $plan): PaymentIntent
     {
-        if ($subscriber->id === $creator->id || $plan->user_id !== $creator->id) {
-            throw ValidationException::withMessages(['plan' => 'You cannot subscribe to yourself.']);
-        }
-        if ($plan->status !== MembershipPlanStatus::ACTIVE) {
-            throw ValidationException::withMessages(['plan' => 'This membership plan is unavailable.']);
-        }
-        if (Membership::entitled($subscriber->id, $creator->id)->exists()
-            || PaymentIntent::where('user_id', $subscriber->id)->where('status', IntentStatus::Pending)
+        return DB::transaction(function () use ($subscriber, $creator, $plan): PaymentIntent {
+            // Serializing on the buyer prevents concurrent requests from opening multiple live checkouts.
+            User::whereKey($subscriber->id)->lockForUpdate()->firstOrFail();
+            $plan = MembershipPlan::query()->lockForUpdate()->findOrFail($plan->id);
+            if ($subscriber->id === $creator->id || $plan->user_id !== $creator->id) {
+                throw ValidationException::withMessages(['plan' => 'You cannot subscribe to yourself.']);
+            }
+            if (Membership::entitled($subscriber->id, $creator->id)->exists()) {
+                throw ValidationException::withMessages(['membership' => 'You already have an active membership for this creator.']);
+            }
+            $pending = PaymentIntent::where('user_id', $subscriber->id)->where('status', IntentStatus::Pending)
                 ->where('metadata->request->purpose', 'membership')
-                ->where('metadata->request->creator_id', $creator->id)->exists()) {
-            throw ValidationException::withMessages(['membership' => 'You already have an active or pending membership for this creator.']);
-        }
-        $this->assertCreatorWalletCredit($creator, $plan->price_cents, $plan->currency);
+                ->where('metadata->request->creator_id', $creator->id)->latest('id')->first();
+            if ($pending !== null) {
+                if ((int) data_get($pending->metadata, 'request.plan_id') === $plan->id) {
+                    return $pending;
+                }
+                throw ValidationException::withMessages(['membership' => 'Finish or cancel the pending checkout before selecting another plan.']);
+            }
+            if ($plan->status !== MembershipPlanStatus::ACTIVE || $plan->currency !== 'CNY') {
+                throw ValidationException::withMessages(['plan' => 'This membership plan is unavailable.']);
+            }
+            $this->assertCreatorWalletCredit($creator, $this->creatorAmount($plan->price_cents), $plan->currency);
 
-        $intent = $this->payments->createIntent($subscriber, new PaymentIntentData(
-            amount: $plan->price_cents,
-            currency: $plan->currency,
-            description: 'Membership: '.$plan->name,
-            metadata: [
-                'purpose' => 'membership',
-                'plan_id' => $plan->id,
-                'creator_id' => $creator->id,
-                'subscriber_id' => $subscriber->id,
-            ],
-        ));
+            $intent = $this->payments->createIntent($subscriber, new PaymentIntentData(
+                amount: $plan->price_cents,
+                currency: $plan->currency,
+                description: 'Membership: '.$plan->name,
+                metadata: [
+                    'purpose' => 'membership',
+                    'plan_id' => $plan->id,
+                    'plan_interval' => $plan->interval->value,
+                    'creator_id' => $creator->id,
+                    'subscriber_id' => $subscriber->id,
+                ],
+            ));
 
-        $this->completeSandboxIntent($intent);
+            $this->completeSandboxIntent($intent);
 
-        return $intent->refresh();
+            return $intent->refresh();
+        });
     }
 
-    public function sendGift(User $sender, Post $post, Gift $gift, ?string $message = null): GiftTransaction
+    public function sendGift(User $sender, Post $post, Gift $gift, ?string $message = null, ?string $idempotencyKey = null): GiftTransaction
+    {
+        return DB::transaction(function () use ($sender, $post, $gift, $message, $idempotencyKey): GiftTransaction {
+            if ($idempotencyKey !== null) {
+                User::whereKey($sender->id)->lockForUpdate()->firstOrFail();
+                $prior = GiftTransaction::where('from_user_id', $sender->id)->where('idempotency_key', $idempotencyKey)->first();
+                if ($prior !== null) {
+                    if ($prior->post_id !== $post->id || $prior->gift_id !== $gift->id || $prior->message !== $message) {
+                        throw ValidationException::withMessages(['idempotency_key' => '请重新发起这笔打赏。']);
+                    }
+
+                    return $prior;
+                }
+            }
+
+            return $this->createGiftCheckout($sender, $post, $gift, $message, $idempotencyKey);
+        });
+    }
+
+    private function createGiftCheckout(User $sender, Post $post, Gift $gift, ?string $message, ?string $idempotencyKey): GiftTransaction
     {
         $creator = $post->user;
         if ($sender->id === $creator->id) {
             throw ValidationException::withMessages(['post' => 'You cannot send a gift to yourself.']);
         }
-        if ($gift->status->value !== 'active') {
+        if ($gift->status->value !== 'active' || $gift->currency !== 'CNY') {
             throw ValidationException::withMessages(['gift' => 'This gift is unavailable.']);
         }
         if ($gift->currency !== $this->walletCurrency($sender) || $gift->currency !== $this->walletCurrency($creator)) {
@@ -88,6 +119,7 @@ class CreatorEconomyService
             'currency' => $gift->currency,
             'status' => GiftTransactionStatus::PENDING,
             'message' => $message,
+            'idempotency_key' => $idempotencyKey,
         ]);
 
         try {
@@ -111,10 +143,19 @@ class CreatorEconomyService
         }
 
         $transaction->update(['payment_intent_id' => $intent->id]);
+        if ($intent->status === IntentStatus::Failed) {
+            $this->closeUnpaidGift($intent);
+        }
         $this->completeSandboxIntent($intent);
         $transaction->refresh();
 
         return $transaction;
+    }
+
+    public function closeUnpaidGift(PaymentIntent $intent): void
+    {
+        GiftTransaction::where('payment_intent_id', $intent->id)->where('status', GiftTransactionStatus::PENDING)
+            ->update(['status' => GiftTransactionStatus::FAILED]);
     }
 
     public function completeSandboxIntent(PaymentIntent $intent): void
@@ -426,7 +467,8 @@ class CreatorEconomyService
         if ($plan === null) {
             throw new ModelNotFoundException('Membership plan not found.');
         }
-        $periodEnd = $plan->interval->value === 'year' ? now()->addYear() : now()->addMonth();
+        $interval = $metadata['plan_interval'] ?? $plan->interval->value;
+        $periodEnd = $interval === 'year' ? now()->addYearNoOverflow() : now()->addMonthNoOverflow();
         $membership = Membership::create([
             'user_id' => $metadata['subscriber_id'],
             'creator_id' => $metadata['creator_id'],

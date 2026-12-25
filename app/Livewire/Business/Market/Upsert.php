@@ -17,7 +17,6 @@ use App\Enums\Product\ProductApproval;
 use App\Enums\Product\ProductCondition;
 use App\Actions\Media\DeleteMediaAction;
 use Illuminate\Validation\ValidationException;
-use App\Services\Currency\Fiat\FiatCurrencyService;
 use App\Services\Filesystem\Upload\ImageUploadService;
 use App\Services\Filesystem\RoundRobin\RoundRobinService;
 use Livewire\Features\SupportFileUploads\WithFileUploads;
@@ -28,7 +27,6 @@ class Upsert extends Component
 
     public Product $productData;
     public $categories = [];
-    public $currencies = [];
     public $conditions = [];
     public $formData = [];
     public $image = null;
@@ -37,19 +35,15 @@ class Upsert extends Component
 
     public function mount()
     {
-        $fiatCurrencyService = app(FiatCurrencyService::class);
-
         $this->categories = Category::getMarketplaceCategories();
-        $this->currencies = $fiatCurrencyService->getPairedCurrencies()->toArray();
         $this->formData = [
             'with_discount' => (empty($this->productData->discount)) ? 'no' : 'yes',
             'title' =>  $this->productData->title,
             'description' => $this->productData->description,
-            'currency' => $this->productData->currency,
             'category_id' => $this->productData->category_id,
             'condition' => $this->productData->condition->value,
             'stock_quantity' => $this->productData->stock_quantity,
-            'price' => $this->productData->price,
+            'price' => $this->productData->currency === 'CNY' ? $this->productData->price : null,
             'discount' => $this->productData->discount,
             'address' => $this->productData->address,
             'media' => $this->productData->media,
@@ -113,7 +107,6 @@ class Upsert extends Component
             ],
             'formData.stock_quantity' => ['required', 'integer', 'min:0', XRule::join('max', config('marketplace.product.validation.stock_quantity.max'))],
             'formData.price' => ['required', 'numeric', 'min:0.1', XRule::join('max', config('marketplace.product.validation.price.max'))],
-            'formData.currency' => ['required', 'string', Rule::in(array_column($this->currencies, 'key'))],
             'formData.address' => ['nullable', 'string', XRule::join('max', config('marketplace.product.validation.address.max'))]
         ];
 
@@ -134,7 +127,6 @@ class Upsert extends Component
             'formData.condition' => __('business/market.form.condition'),
             'formData.stock_quantity' => __('business/market.form.stock_qty'),
             'formData.price' => __('business/market.form.price'),
-            'formData.currency' => __('business/market.form.currency'),
             'formData.discount' => __('business/market.form.discount_rate'),
         ]);
 
@@ -145,7 +137,7 @@ class Upsert extends Component
             'condition' => $this->formData['condition'],
             'stock_quantity' => $this->formData['stock_quantity'],
             'price' => $this->formData['price'],
-            'currency' => $this->formData['currency'],
+            'currency' => 'CNY',
             'address' => e($this->formData['address']),
             'discount' => $this->formData['discount'],
 

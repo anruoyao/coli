@@ -48,7 +48,7 @@ class JobListing extends Model
 
     public function scopeListable($query)
 	{
-		return $query->active()->approved();
+		return $query->active()->approved()->where('currency', 'CNY');
 	}
 
     public function scopeWithRelations($query)

@@ -75,6 +75,7 @@ return [
             'appeal' => 'Appeal',
             'permissions' => 'Permissions',
             'withdrawal' => 'Withdrawal',
+            'creator_withdrawal' => 'Creator withdrawal',
         ],
         'requested_by' => 'Requested by :user',
         'deleted_account' => 'deleted account',

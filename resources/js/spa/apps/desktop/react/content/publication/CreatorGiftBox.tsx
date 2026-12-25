@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GlassButton } from '@glass/glass-button'
 import { colibriAPI } from '@/kernel/services/api-client/native/index.js'
+import { beginIntentCheckout } from '@/kernel/payments/fan-checkout.js'
 
 type Gift = {
   id: number | string
@@ -23,7 +24,7 @@ type Props = {
   requestGate: () => void
 }
 
-function formatAmount(cents: number, currency = 'USD') {
+function formatAmount(cents: number, currency = 'CNY') {
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100)
   } catch {
@@ -32,7 +33,7 @@ function formatAmount(cents: number, currency = 'USD') {
 }
 
 export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) {
-  const [summary, setSummary] = useState({ count: 0, amountCents: 0, currency: 'USD' })
+  const [summary, setSummary] = useState({ count: 0, amountCents: 0, currency: 'CNY' })
   const [recent, setRecent] = useState<RecentGift[]>([])
   const [gifts, setGifts] = useState<Gift[]>([])
   const [selected, setSelected] = useState<Gift | null>(null)
@@ -41,7 +42,9 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState(false)
+  const idempotencyKey = useRef('')
+
+  useEffect(() => { idempotencyKey.current = '' }, [postId, selected, message])
 
   useEffect(() => {
     let active = true
@@ -53,7 +56,7 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
       setSummary({
         count: Number(total.count ?? items.length),
         amountCents: Number(total.amount_cents || 0),
-        currency: total.currency || 'USD',
+        currency: total.currency || 'CNY',
       })
     }).catch(() => {
       if (active) setRecent([])
@@ -68,7 +71,6 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
     }
     setOpen(true)
     setError('')
-    setSuccess(false)
     if (gifts.length) return
     setLoading(true)
     try {
@@ -87,25 +89,20 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
     if (!selected || sending) return
     setSending(true)
     setError('')
-    setSuccess(false)
     try {
-      await colibriAPI().creatorEconomy().with({
+      if (!idempotencyKey.current) idempotencyKey.current = crypto.randomUUID()
+      const response = await colibriAPI().creatorEconomy().with({
         gift_id: selected.id,
         message: message.trim() || null,
+        idempotency_key: idempotencyKey.current,
       }).sendTo(`posts/${postId}/gifts`)
-      setSuccess(true)
-      setMessage('')
-      const response = await colibriAPI().creatorEconomy().getFrom(`posts/${postId}/gifts`)
-      const items: RecentGift[] = response.data.data || []
-      const total = response.data.summary || {}
-      setRecent(items)
-      setSummary({
-        count: Number(total.count ?? items.length),
-        amountCents: Number(total.amount_cents || 0),
-        currency: total.currency || 'USD',
-      })
+      const intent = response.data.data?.payment_intent
+      if (!intent?.uuid) throw new Error('The payment was not created. Please try again.')
+      idempotencyKey.current = ''
+      beginIntentCheckout(intent)
     } catch (requestError: any) {
       setError(requestError.response?.data?.message || 'The gift could not be sent.')
+      if (requestError.response?.status && requestError.response.status < 500) idempotencyKey.current = ''
     } finally {
       setSending(false)
     }
@@ -138,7 +135,7 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
             <button type="button" aria-label="Close" disabled={sending} onClick={() => setOpen(false)}>×</button>
           </header>
           {error && <p className="rp-gift-error" role="alert">{error}</p>}
-          {loading ? <p className="rp-gift-loading" role="status">Loading gifts…</p> : (
+          {loading ? <p className="rp-gift-loading" role="status">Loading gifts…</p> : !gifts.length && !error ? <p className="rp-gift-loading">No gifts are available for purchase.</p> : (
             <div className="rp-gift-options">
               {gifts.map(gift => <button type="button" key={gift.id} disabled={sending}
                 aria-pressed={selected?.id === gift.id}
@@ -154,9 +151,8 @@ export default function CreatorGiftBox({ postId, isGuest, requestGate }: Props) 
             onChange={event => setMessage(event.target.value)} placeholder="Add a message" />
           <GlassButton size="lg" material="tinted" className="rp-gift-submit" disabled={!selected || sending || loading}
             onClick={() => void sendGift()}>
-            {sending ? 'Sending…' : selected ? `Send ${selected.name}` : 'Choose a gift'}
+            {sending ? 'Preparing checkout…' : selected ? 'Continue to payment' : 'Choose a gift'}
           </GlassButton>
-          {success && <p className="rp-gift-success" role="status">Gift sent successfully.</p>}
         </section>
       </div>}
     </section>

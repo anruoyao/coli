@@ -8,6 +8,7 @@ const emit = defineEmits(['action']);
 const delivery = reactive({ message: '', files: '', uploads: [] });
 const review = reactive({ rating: 5, comment: '' });
 const dispute = reactive({ reason: '' });
+const isCny = computed(() => props.order.request.currency === 'CNY');
 const canDispute = computed(() => ['escrowed', 'delivered'].includes(props.order.status));
 const timeline = computed(() => [
     { title: '托管到账', date: props.order.created_at, done: true },
@@ -30,6 +31,7 @@ function submitDelivery() {
             <div>
                 <h3><RouterLink :to="`/commissions/${order.request.uuid}`">{{ order.request.title }}</RouterLink></h3>
                 <p class="commission-caption">{{ order.is_client ? '我是委托方' : '我是接单方' }} · {{ money(order.amount_cents, order.request.currency) }}</p>
+                <p v-if="!isCny" class="commission-caption">历史外币订单：金额按原币保留；已有托管订单可继续按原币交付、验收与处理争议。</p>
             </div>
             <CommissionStatus :status="order.status" />
         </header>

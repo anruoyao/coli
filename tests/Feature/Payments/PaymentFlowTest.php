@@ -36,8 +36,23 @@ class PaymentFlowTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        $this->assertSame('mariawk_cn', DB::connection()->getDatabaseName());
+        $this->assertIsolatedTestingDatabase();
+        $this->assertSame('testing', DB::connection()->getDatabaseName());
         $this->startPaymentTestTransaction();
+    }
+
+    private function assertIsolatedTestingDatabase(): void
+    {
+        $connection = (array) config('database.connections.'.config('database.default'), []);
+        $driver = $connection['driver'] ?? null;
+        $host = $connection['host'] ?? null;
+        $local = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || filled($connection['unix_socket'] ?? null)
+            || ($driver === 'sqlite' && is_string($connection['database'] ?? null));
+
+        $this->assertTrue(app()->environment('testing'), 'Payment feature tests require the testing application environment.');
+        $this->assertSame('testing', $connection['database'] ?? null, 'Refusing to run against a non-testing database.');
+        $this->assertTrue($local, 'Payment feature tests require a local database connection.');
     }
 
     protected function setUp(): void
@@ -148,9 +163,9 @@ class PaymentFlowTest extends TestCase
         $intent = $this->createIntent($user);
         $this->webhook($intent)->assertOk();
         $driver = \Mockery::mock(PaymentGateway::class);
-        $driver->shouldReceive('capabilities')->andReturn(new GatewayCapabilities(['USD'], true, true));
+        $driver->shouldReceive('capabilities')->andReturn(new GatewayCapabilities(['CNY'], true, true));
         $driver->shouldReceive('refund')->with($intent->reference, 400, 'Pending refund')->once()
-            ->andReturn(new RefundResult('refund-fixture', 400, 'USD', RefundStatus::Pending));
+            ->andReturn(new RefundResult('refund-fixture', 400, 'CNY', RefundStatus::Pending));
         app(GatewayManager::class)->extend('sandbox', fn () => $driver);
         $payments = app(PaymentService::class);
         $refund = $payments->refund($intent, 400, 'Pending refund');
@@ -158,7 +173,7 @@ class PaymentFlowTest extends TestCase
         $this->assertSame(RefundStatus::Pending, $refund->status);
         $this->assertSame('8.50', $wallet->getRawOriginal('balance'));
 
-        $failed = new RefundResult('refund-fixture', 400, 'USD', RefundStatus::Failed);
+        $failed = new RefundResult('refund-fixture', 400, 'CNY', RefundStatus::Failed);
         foreach (['refund-event-1', 'refund-event-2'] as $id) {
             $event = new WebhookEvent($id, 'refund.failed', [], $intent->reference, refund: $failed);
             $this->assertSame('processed', $payments->confirmByWebhook('sandbox', $event)->status);
@@ -194,7 +209,7 @@ class PaymentFlowTest extends TestCase
     public function test_unknown_and_unconfigured_gateways(): void
     {
         $this->actingAs($this->customer(), 'sanctum');
-        $body = ['amount' => 1250, 'currency' => 'USD'];
+        $body = ['amount' => 1250, 'currency' => 'CNY'];
         $this->postJson('/api/v1/payments/intents', $body + ['gateway' => 'unknown'])
             ->assertBadRequest()->assertJsonPath('status', 'error');
         foreach (['alipay', 'wechat'] as $gateway) {
@@ -259,7 +274,7 @@ class PaymentFlowTest extends TestCase
     private function customer(): User
     {
         $user = $this->makeUser(['status' => UserStatus::ACTIVE]);
-        $user->wallet()->create(['wallet_number' => 'PAY-'.Str::uuid(), 'balance' => 0, 'currency' => 'USD']);
+        $user->wallet()->create(['wallet_number' => 'PAY-'.Str::uuid(), 'balance' => 0, 'currency' => 'CNY']);
 
         return $user;
     }
@@ -267,7 +282,7 @@ class PaymentFlowTest extends TestCase
     private function createIntent(User $user, string $status = 'pending'): PaymentIntent
     {
         $this->actingAs($user, 'sanctum');
-        $response = $this->postJson('/api/v1/payments/intents', ['amount' => 1250, 'currency' => 'USD'])
+        $response = $this->postJson('/api/v1/payments/intents', ['amount' => 1250, 'currency' => 'CNY'])
             ->assertCreated()->assertJsonPath('data.gateway', 'sandbox')->assertJsonPath('data.status', $status)
             ->assertJsonPath('data.amount', 1250);
 

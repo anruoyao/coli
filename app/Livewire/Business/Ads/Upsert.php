@@ -13,11 +13,12 @@ use Livewire\WithFileUploads;
 use App\Enums\Media\MediaType;
 use App\Enums\Media\MediaStatus;
 use App\Enums\Wallet\TransactionType;
-use App\Services\Wallet\WalletService;
 use App\Enums\Wallet\TransactionStatus;
 use App\Actions\Media\DeleteMediaAction;
 use App\Enums\Wallet\TransactionDirection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Services\Currency\Fiat\FiatCurrencyService;
 use App\Services\Filesystem\Upload\ImageUploadService;
 use App\Services\Filesystem\RoundRobin\RoundRobinService;
 
@@ -194,35 +195,46 @@ class Upsert extends Component
         }
     }
 
-    private function allocateBudget()
+    private function allocateBudget(): bool
     {
         if($this->upsertType == 'create') {
-            if(! me()->wallet->balance->canAfford($this->formData['total_budget'])) {
-                $this->addError('formData.total_budget', __('business/ads.form.budget_insufficient'));
+            return DB::transaction(function (): bool {
+                $wallet = me()->wallet()->lockForUpdate()->first();
+                $amount = (float) $this->formData['total_budget'];
 
-                return false;
-            }
+                if ($wallet?->currency !== FiatCurrencyService::CODE) {
+                    $this->addError('formData.total_budget', __('business/ads.form.budget_currency'));
 
-            $walletService = app(WalletService::class);
+                    return false;
+                }
 
-            $walletService->setUserData(me())->subtractWalletBalance($this->formData['total_budget'])->addWalletTransaction([
-                'amount' => $this->formData['total_budget'],
-                'transaction_type' => TransactionType::ADVERTISING,
-                'status' => TransactionStatus::COMPLETED,
-                'direction' => TransactionDirection::OUTGOING,
-                'currency' => config('app.default_currency'),
-                'metadata' => [
-                    'ad_id' => $this->adData->id,
-                    'source' => ['name' => config('ads.name')]
-                ]
-            ]);
+                if (! $wallet->balance->canAfford($amount)) {
+                    $this->addError('formData.total_budget', __('business/ads.form.budget_insufficient'));
+
+                    return false;
+                }
+
+                $wallet->update(['balance' => $wallet->balance->subtract($amount)]);
+                $wallet->transactions()->create([
+                    'amount' => $amount,
+                    'transaction_type' => TransactionType::ADVERTISING,
+                    'status' => TransactionStatus::COMPLETED,
+                    'direction' => TransactionDirection::OUTGOING,
+                    'currency' => $wallet->currency,
+                    'metadata' => [
+                        'ad_id' => $this->adData->id,
+                        'source' => ['name' => config('ads.name')],
+                    ],
+                ]);
+
+                return true;
+            });
         }
-        else {
-            if($this->formData['total_budget'] != $this->adData->total_budget) {
-                $this->addError('formData.total_budget', __('business/ads.form.budget_edit'));
 
-                return false;
-            }
+        if ($this->formData['total_budget'] != $this->adData->total_budget) {
+            $this->addError('formData.total_budget', __('business/ads.form.budget_edit'));
+
+            return false;
         }
 
         return true;

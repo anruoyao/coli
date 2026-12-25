@@ -17,6 +17,7 @@
 		<div class="mb-3 px-4 empty:hidden">
 			<ProfileOverview></ProfileOverview>
 		</div>
+		<CreatorMembershipPlans :username="profileData.username" :is-owner="profileData.meta?.is_owner" :guest="authStore.isGuest" />
 		<div class="px-4">
 			<ProfileMetrics></ProfileMetrics>
 		</div>
@@ -63,6 +64,7 @@
 	import ProfileMetrics from '@M/views/profile/parts/ProfileMetrics.vue';
 	import DropdownButton from '@M/components/general/dropdowns/DropdownButton.vue';
 	import ProfileActions from '@M/views/profile/parts/controls/ProfileActions.vue';
+	import CreatorMembershipPlans from '@/kernel/vue/components/creator/CreatorMembershipPlans.vue';
 
 	export default defineComponent({
 		props: ['id'],
@@ -153,7 +155,8 @@
 			ProfileBio: ProfileBio,
 			ProfileOverview: ProfileOverview,
 			ProfileMetrics: ProfileMetrics,
-			ProfileActions: ProfileActions,
+            ProfileActions: ProfileActions,
+			CreatorMembershipPlans,
 			DropdownButton: DropdownButton,
 			ProfileControls: ProfileControls
 		}

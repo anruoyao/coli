@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\CommissionOffer;
 use App\Models\CommissionOrder;
 use App\Models\CommissionRequest;
-use App\Models\Currency;
 use App\Models\User;
 use App\Services\Commissions\CommissionService;
 use App\Services\Payment\Exceptions\GatewayNotConfiguredException;
@@ -34,7 +33,7 @@ class CommissionController extends Controller
             'category_group' => ['nullable', Rule::in(array_keys(CommissionCategory::GROUPS))],
             'negotiable' => ['nullable', 'boolean'],
             'listed_budget' => ['nullable', 'boolean'],
-            'currency' => ['nullable', 'string', 'regex:/^[A-Z]{3}$/D'],
+            'currency' => ['nullable', 'in:CNY'],
             'budget_min' => ['nullable', 'integer', 'min:0'],
             'budget_max' => ['nullable', 'integer', 'min:0'],
             'deadline_days' => ['nullable', 'integer', 'min:1', 'max:365'],
@@ -42,7 +41,7 @@ class CommissionController extends Controller
         ], $this->validationMessages(), $this->validationAttributes());
         $sort = $filters['sort'] ?? 'latest';
         $requests = CommissionRequest::query()->with('user:id,username,first_name,last_name')->withCount('offers')
-            ->where('status', 'open')
+            ->where('status', 'open')->where('currency', 'CNY')
             ->when($filters['category'] ?? null, fn ($query, $category) => $query->where('category', $category))
             ->when($filters['category_group'] ?? null, function ($query, $group) {
                 $category = DB::raw('LOWER(TRIM(category))');
@@ -56,7 +55,6 @@ class CommissionController extends Controller
             ->when($filters['listed_budget'] ?? false, fn ($query) => $query->where(fn ($query) => $query
                 ->whereNotNull('budget_min')->orWhereNotNull('budget_max')))
             ->when($filters['negotiable'] ?? false, fn ($query) => $query->whereNull('deadline'))
-            ->when($filters['currency'] ?? null, fn ($query, $currency) => $query->where('currency', $currency))
             ->when(isset($filters['budget_min']), fn ($query) => $query->where(fn ($subquery) => $subquery
                 ->whereNull('budget_max')->orWhere('budget_max', '>=', $filters['budget_min'])))
             ->when(isset($filters['budget_max']), fn ($query) => $query->where(fn ($subquery) => $subquery
@@ -86,10 +84,11 @@ class CommissionController extends Controller
     {
         $commission = CommissionRequest::with(['user:id,username,first_name,last_name', 'offers.creator:id,username,first_name,last_name', 'order'])
             ->withCount('offers')->where('uuid', $uuid)->firstOrFail();
-        $viewer = $request->user();
-        if ($commission->status !== 'open'
+        $viewer = $request->user() ?? $request->user('sanctum');
+        if (($commission->status !== 'open' || $commission->currency !== 'CNY')
             && ($viewer === null || ($viewer->id !== $commission->user_id
-                && $commission->order?->creator_id !== $viewer->id))) {
+                && $commission->order?->creator_id !== $viewer->id
+                && ! ($commission->status === 'open' && $commission->offers->contains('creator_id', $viewer->id))))) {
             abort(404);
         }
 
@@ -103,12 +102,8 @@ class CommissionController extends Controller
 
     public function publishingOptions(Request $request): JsonResponse
     {
-        $currencies = Currency::query()->where('status', true)
-            ->orderBy('order')->orderBy('alpha_3_code')->orderBy('id')
-            ->get(['alpha_3_code', 'name'])->unique('alpha_3_code')->values();
-
         return $this->responseSuccess(['data' => [
-            'currencies' => $currencies,
+            'currencies' => [['alpha_3_code' => 'CNY', 'name' => '人民币']],
             'wallet_currency' => $request->user()->wallet()->orderBy('id')->value('currency'),
             'earliest_deadline' => today()->toDateString(),
         ]]);
@@ -123,7 +118,7 @@ class CommissionController extends Controller
             'reference_media.*' => ['required', 'url', 'max:2048'],
             'budget_min' => ['nullable', 'integer', 'min:0', 'max:'.MinorAmount::WALLET_MAX],
             'budget_max' => ['nullable', 'integer', 'min:1', 'max:'.MinorAmount::WALLET_MAX],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/D'],
+            'currency' => ['required', 'in:CNY'],
             'deadline' => ['nullable', 'date', 'after_or_equal:'.today()->toDateString()],
             'category' => ['nullable', 'string', 'max:100'],
         ], $this->validationMessages(), $this->validationAttributes());
@@ -148,7 +143,7 @@ class CommissionController extends Controller
         $commission = CommissionRequest::where('uuid', $uuid)->firstOrFail();
         $data = $request->validate([
             'price_cents' => ['required', 'integer', 'min:1', 'max:'.MinorAmount::WALLET_MAX],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/D'],
+            'currency' => ['required', 'in:CNY'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
             'delivery_days' => ['required', 'integer', 'min:1', 'max:365'],
         ], $this->validationMessages(), $this->validationAttributes());

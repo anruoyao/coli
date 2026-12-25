@@ -42,7 +42,8 @@ class WalletController extends Controller
                     'formatted' => $wallet->balance->getFormattedAmount(),
                 ],
                 'wallet_number' => $wallet->wallet_number,
-                'currency' => $fiatCurrencyService->getCurrencyData($wallet->currency)->toArray()
+                'currency' => $fiatCurrencyService->getCurrencyData($wallet->currency),
+                'can_transact' => $wallet->currency === 'CNY',
             ]
         ]);
     }
@@ -50,7 +51,7 @@ class WalletController extends Controller
     public function getPaymentProviders()
     {
         return $this->responseSuccess([
-            'data' => $this->activeProviders->map(function($provider) {
+            'data' => (me()->wallet->currency === 'CNY' ? $this->activeProviders : collect())->map(function($provider) {
                 return [
                     'name' => $provider['name'],
                     'logo' => asset($provider['logo']),
@@ -66,7 +67,7 @@ class WalletController extends Controller
             'amount' => $request->amount,
             'provider' => $request->provider
         ], rules: [
-            'amount' => ['required', 'numeric', XRule::join('min', config('wallet.deposit.min_amount')), XRule::join('max', config('wallet.deposit.max_amount'))],
+            'amount' => ['required', 'numeric', 'decimal:0,2', XRule::join('min', config('wallet.deposit.min_amount')), XRule::join('max', config('wallet.deposit.max_amount'))],
             'provider' => ['required', 'string', Rule::in($this->activeProviders->pluck('driver')->toArray())]
         ], attributes: [
             'amount' => __('labels.amount'),
@@ -83,6 +84,10 @@ class WalletController extends Controller
 
             $paymentIntentResult = $walletService->setUserData(me())
                 ->initiateDeposit($request->amount, $activeProviders[$request->provider]);
+
+            if (! $paymentIntentResult->success || ! $paymentIntentResult->isHostedCheckout()) {
+                return $this->responseError(['message' => '充值渠道暂不可用，请稍后重试。'], 503);
+            }
 
 			if ($paymentIntentResult->isHostedCheckout()) {
 				$responseData = [
@@ -179,7 +184,7 @@ class WalletController extends Controller
     public function makeTransfer(Request $request)
     {
         $request->validate([
-            'amount' => ['required', 'numeric', XRule::join('min', config('wallet.transfer.min_amount')), XRule::join('max', config('wallet.transfer.max_amount'))],
+            'amount' => ['required', 'numeric', 'decimal:0,2', XRule::join('min', config('wallet.transfer.min_amount')), XRule::join('max', config('wallet.transfer.max_amount'))],
             'wallet_number' => ['required', 'string', 'max:255'],
             'message' => ['nullable', 'string', 'max:140'],
             'client_uuid' => ['nullable', 'string', 'max:64']
@@ -208,7 +213,7 @@ class WalletController extends Controller
                 $executed = $walletService->setUserData(me())->transferTo(
                     receiver: $walletData->user,
                     amount: (float) $transferAmount,
-                    currency: me()->wallet->currency,
+                    currency: 'CNY',
                     clientUuid: $request->get('client_uuid'),
                     message: $request->get('message'),
                 );
@@ -242,10 +247,7 @@ class WalletController extends Controller
     {
         $paymentProviders = config('payment.providers');
 
-        $providers = collect($paymentProviders)->filter(function($provider) {
-            return $provider['status'];
-        });
-
-        return $providers;
+        return collect($paymentProviders)->only('stripe')->filter(static fn (array $provider) =>
+            ($provider['status'] ?? false) && filled(data_get($provider, 'credentials.secret_key')) && filled(data_get($provider, 'webhook.secret')));
     }
 }

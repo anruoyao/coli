@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use App\Enums\Pin\PinContent;
 use App\Http\Controllers\Controller;
 use App\Actions\Post\DeletePostAction;
+use App\Models\PostReward;
 
 class PostController extends Controller
 {
@@ -31,7 +32,8 @@ class PostController extends Controller
 
         return view('admin::posts.show.index', [
             'postData' => $postData,
-            'isPinnedGlobal' => $isPinnedGlobal
+            'isPinnedGlobal' => $isPinnedGlobal,
+            'postRewards' => PostReward::query()->where('post_id', $postId)->with(['admin', 'paidBy'])->latest()->get(),
         ]);
     }
 

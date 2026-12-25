@@ -17,7 +17,7 @@ const emit = defineEmits(['accept']);
             <div class="commission-actions">
                 <strong>{{ money(offer.price_cents, offer.currency) }}</strong>
                 <CommissionStatus :status="offer.status" />
-                <button v-if="item.status === 'open' && offer.status === 'pending'" type="button" class="commission-button commission-primary" :disabled="busy" @click="emit('accept', offer)">
+                <button v-if="item.currency === 'CNY' && item.status === 'open' && offer.status === 'pending'" type="button" class="commission-button commission-primary" :disabled="busy" @click="emit('accept', offer)">
                     接受报价并托管
                 </button>
             </div>

@@ -4,6 +4,7 @@ const pages = [
     ['/calendar', 'creator_calendar', 'calendar'],
     ['/analytics', 'creator_analytics', 'analytics'],
     ['/earnings', 'creator_earnings', 'earnings'],
+    ['/wallet', 'creator_wallet', 'wallet'],
     ['/business', 'creator_business', 'business'],
 ];
 

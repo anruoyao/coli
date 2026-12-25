@@ -10,12 +10,10 @@ use App\Models\JobListing;
 use App\Enums\Job\JobStatus;
 use App\Enums\Job\JobApproval;
 use Illuminate\Validation\Rule;
-use App\Services\Currency\Fiat\FiatCurrencyService;
 
 class Upsert extends Component
 {
     public array $jobTypes;
-    public array $currencies;
     public array $categories;
     public string $upsertType;
     public JobListing $jobData;
@@ -23,22 +21,18 @@ class Upsert extends Component
 
     public function mount()
     {
-        $fiatCurrencyService = app(FiatCurrencyService::class);
-
         $this->jobTypes = JobType::types();
-        $this->currencies = $fiatCurrencyService->getPairedCurrencies()->toArray();
         $this->categories = Category::getJobCategories();
         $this->formData = [
             'title' => $this->jobData->title,
             'description' => $this->jobData->description,
             'overview' => $this->jobData->overview,
-            'currency' => $this->jobData->currency,
             'category_id' => $this->jobData->category_id,
             'location' => $this->jobData->location,
             'is_urgent' => ($this->jobData->is_urgent) ? 'yes' : 'no',
             'type' => $this->jobData->type->value,
             'is_start_income' => ($this->jobData->is_start_income) ? 'yes' : 'no',
-            'income' => $this->jobData->income,
+            'income' => $this->jobData->currency === 'CNY' ? $this->jobData->income : null,
         ];
     }
 
@@ -68,7 +62,6 @@ class Upsert extends Component
                 XRule::join('max', config('jobs.job.validation.desc.max')),
             ],
             'formData.category_id' => ['required', 'integer', Rule::in(array_column($this->categories, 'key'))],
-            'formData.currency' => ['required', 'string', Rule::in(array_column($this->currencies, 'key'))],
             'formData.location' => ['nullable', 'string', XRule::join('max', config('jobs.job.validation.address.max'))],
             'formData.income' => ['required', 'numeric', 'min:0.1'],
             'formData.type' => ['required', 'string', Rule::in(array_column($this->jobTypes, 'key'))],
@@ -85,7 +78,6 @@ class Upsert extends Component
             'formData.title' => __('business/jobs.form.title'),
             'formData.description' => __('business/jobs.form.desc'),
             'formData.overview' => __('business/jobs.form.overview'),
-            'formData.currency' => __('business/jobs.form.currency'),
             'formData.category_id' => __('business/jobs.form.category'),
             'formData.location' => __('business/jobs.form.address'),
             'formData.is_urgent' => __('business/jobs.form.urgency'),
@@ -98,7 +90,7 @@ class Upsert extends Component
             'title' => e($this->formData['title']),
             'description' => e($this->formData['description']),
             'overview' => e($this->formData['overview']),
-            'currency' => $this->formData['currency'],
+            'currency' => 'CNY',
             'category_id' => $this->formData['category_id'],
             'location' => $this->formData['location'],
             'is_remote' => (empty($this->formData['location'])) ? true : false,

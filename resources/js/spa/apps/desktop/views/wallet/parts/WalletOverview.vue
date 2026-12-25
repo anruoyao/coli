@@ -29,8 +29,8 @@
 					iconType="line"></PrimaryIconButton>
 				</div>
 			</div>
-			<div class="grid grid-cols-3 gap-2">
-				<div v-on:click="state.isDepositModalOpen = true" class="h-40 bg-fill-qt rounded-xl px-4 py-3 relative cursor-pointer hover:bg-fill-tr transition-all ease-linear">
+			<div class="grid gap-2" :class="canTransact ? 'grid-cols-3' : 'grid-cols-1'">
+				<div v-if="canTransact" v-on:click="state.isDepositModalOpen = true" class="h-40 bg-fill-qt rounded-xl px-4 py-3 relative cursor-pointer hover:bg-fill-tr transition-all ease-linear">
 					<h4 class="text-par-n block text-lab-pr2 font-bold mb-1">
 						{{ $t('labels.deposit') }}
 					</h4>
@@ -40,7 +40,7 @@
 						<SvgIcon name="plus" classes="size-icon-small"></SvgIcon>
 					</span>
 				</div>
-				<div v-on:click="state.isTransferModalOpen = true" class="h-40 bg-fill-qt rounded-xl px-4 py-3 relative cursor-pointer hover:bg-fill-tr transition-all ease-linear">
+				<div v-if="canTransact" v-on:click="state.isTransferModalOpen = true" class="h-40 bg-fill-qt rounded-xl px-4 py-3 relative cursor-pointer hover:bg-fill-tr transition-all ease-linear">
 					<h4 class="text-par-n block text-lab-pr2 font-bold mb-1">
 						{{ $t('labels.transfer') }}
 					</h4>
@@ -61,15 +61,16 @@
 			</div>
 			<div class="mt-2">
 				<p class="text-cap-s text-lab-sc" v-html="$t('wallet.about_wallet_text', { wallet_name: $embedder('config.wallet.name'), about_link: $embedder('config.wallet.about_link') })"></p>
+				<p v-if="!canTransact" class="text-cap-s text-lab-sc">历史或不可交易钱包的余额与流水按原币保留；不支持充值、转账或币种兑换。</p>
 			</div>
 		</div>
 		<Teleport to="body">
 			<PrimaryTransition>
-				<DepositModal v-if="state.isDepositModalOpen" v-on:close="state.isDepositModalOpen = false"></DepositModal>
+				<DepositModal v-if="canTransact && state.isDepositModalOpen" v-on:close="state.isDepositModalOpen = false"></DepositModal>
 			</PrimaryTransition>
 			<PrimaryTransition>
 				<TransferModal
-					v-if="state.isTransferModalOpen"
+					v-if="canTransact && state.isTransferModalOpen"
 				v-on:close="state.isTransferModalOpen = false"></TransferModal>
 			</PrimaryTransition>
 			<PrimaryTransition>
@@ -116,9 +117,10 @@
 				state.isLoading = false;
 			});
 
-			return {
+            return {
 				state: state,
 				walletData: walletData,
+                canTransact: computed(() => walletData.value?.currency?.alpha_3_code === 'CNY' && walletData.value?.can_transact !== false),
                 walletBalance: () => {
                     if(state.isBalanceVisible) {
 						return walletData.value.balance.formatted;

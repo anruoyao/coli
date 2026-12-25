@@ -24,7 +24,7 @@ return new class extends SettingsMigration
             $this->migrator->add('app.salt', Str::random(32));
             $this->migrator->add('app.api_key', Str::random(64));
             $this->migrator->add('app.version', '2.1.0');
-            $this->migrator->add('app.default_currency', 'USD');
+            $this->migrator->add('app.default_currency', 'CNY');
             $this->migrator->add('app.mobile_app_android_link', '#android');
             $this->migrator->add('app.mobile_app_ios_link', '#ios');
             $this->migrator->add('app.pwa_enabled', true);

@@ -20,7 +20,7 @@ return [
 		'media_info' => 'Product Images',
 		'price' => 'Price',
 		'price_placeholder' => 'Specify product price',
-		'currency' => 'Currency',
+		'currency' => 'Chinese yuan (CNY)',
 		'discount' => 'Discount',
 		'discount_rate' => 'Discount Rate (%)',
 		'discount_rate_placeholder' => 'Enter discount rate',

@@ -165,7 +165,7 @@ function CreatorEarnings({ navigate }: { navigate: UtilityProps['navigate'] }) {
   const resource = useUtilityResource<Earnings>('/v1/creator/earnings', 'Earnings could not be loaded.')
   const exporter = useCsvExport('/v1/creator/earnings/export', 'creator-earnings.csv')
   const data = resource.data
-  const currency = data?.currency || 'USD'
+  const currency = data?.currency || 'CNY'
 
   return (
     <main className="ru-page ru-creator">

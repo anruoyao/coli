@@ -7,44 +7,31 @@ use Illuminate\Support\Facades\Cache;
 
 class FiatCurrencyService
 {
-	private $currencies;
+    public const CODE = 'CNY';
 
-	public function __construct()
-	{
-		$this->currencies = Cache::rememberForever('world_currencies', function() {
-            return Currency::all();
-        });
-	}
+    public const NAME = '人民币';
 
-	public function getPairedCurrencies()
-	{
-		return $this->currencies->map(function($currency) {
-			return [
-				'key' => $currency->alpha_3_code,
-				'value' => $currency->name,
-			];
-		});
-	}
+    public const SYMBOL = '¥';
 
-	public function getCurrencyName(string $code)
-	{
-		$currency = $this->currencies->where('alpha_3_code', $code)->first();
+    public function getPairedCurrencies(): \Illuminate\Support\Collection
+    {
+        return collect([['key' => self::CODE, 'value' => self::NAME]]);
+    }
 
-		if(empty($currency)) {
-			return null;
-		}
+    public function getCurrencyName(string $code): string
+    {
+        return $this->getCurrencyData($code)['name'];
+    }
 
-		return $currency->name;
-	}
+    public function getCurrencyData(string $code): array
+    {
+        if ($code === self::CODE) {
+            return ['alpha_3_code' => self::CODE, 'name' => self::NAME, 'symbol' => self::SYMBOL, 'symbol_native' => self::SYMBOL];
+        }
 
-	public function getCurrencyData(string $code)
-	{
-		$currency = $this->currencies->where('alpha_3_code', $code)->first();
-
-		if(empty($currency)) {
-			return null;
-		}
-
-		return $currency;
-	}
+        // Historical amounts must keep their actual denomination, even if a currency was removed from the catalog.
+        return Cache::rememberForever('world_currencies', fn () => Currency::all())
+            ->firstWhere('alpha_3_code', $code)?->toArray()
+            ?? ['alpha_3_code' => $code, 'name' => $code, 'symbol' => $code, 'symbol_native' => $code];
+    }
 }

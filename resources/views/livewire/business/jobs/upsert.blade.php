@@ -70,7 +70,7 @@
         <x-accordion.form title="{{ __('business/jobs.form.income') }}">
             <div class="mb-6">
                 <x-form.text-input
-                    labelText="{{ __('business/jobs.form.income_amount') }}"
+                    labelText="{{ __('business/jobs.form.income_amount') }}（元）"
                     wire:model="formData.income"
                     name="formData.income"
                 placeholder="{{ __('business/jobs.form.income_placeholder') }}">
@@ -96,19 +96,9 @@
                     </x-form.radio>
                 </x-form.radio-group>
             </div>
-            <div class="mb-6">
-                <x-form.select
-                        :options="$currencies"
-                        name="formData.currency"
-                        wire:model="formData.currency"
-                        placeholder="{{ __('business/jobs.form.currency_placeholder') }}"
-                    labelText="{{ __('business/jobs.form.currency') }} *">
-
-                    <x-slot:feedbackInfo>
-                        {{ __('business/jobs.form.currency_helper') }}
-                    </x-slot:feedbackInfo>
-                </x-form.select>
-            </div>
+            @if($jobData->currency !== 'CNY')
+                <p class="mb-6 text-cap-l text-lab-sc">原职位使用历史外币。请重新填写人民币薪资，平台不会自动换算。</p>
+            @endif
         </x-accordion.form>
         <x-accordion.form title="{{ __('business/jobs.form.additional') }}">
             <div class="mb-10">

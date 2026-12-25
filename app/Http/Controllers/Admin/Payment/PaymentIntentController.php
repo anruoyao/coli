@@ -132,8 +132,8 @@ class PaymentIntentController extends Controller
     {
         $input = $request->validate(['gateway' => ['present', 'nullable', 'string', 'max:64']]);
         $name = $input['gateway'] ?: null;
-        if ($name !== null && ! ($gateways->capabilities()[$name]->configured ?? false)) {
-            throw ValidationException::withMessages(['gateway' => '请选择已配置的网关。']);
+        if ($name !== null && (! array_key_exists($name, $gateways->capabilities()) || ! $gateways->acceptsNewPayments($name))) {
+            throw ValidationException::withMessages(['gateway' => '请选择已配置且支持人民币的网关。']);
         }
         DB::transaction(function () use ($settings, $name) {
             $before = $settings->default_gateway;

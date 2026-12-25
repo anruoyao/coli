@@ -4,6 +4,10 @@
     <x-admin.title titleText=" {{ __('admin/cashouts.index_title') }}"></x-admin.title>
 
     <div class="mb-4">
+        <a class="inline-flex rounded border px-4 py-2" href="{{ route('admin.cashouts.creators.index') }}">作者提现审核</a>
+    </div>
+
+    <div class="mb-4">
 		<x-tabs.tabs>
 			<x-tabs.tab-item :active="$filters['status'] == 'all'" href="{{ route('admin.cashouts.index') }}" textLabel="{{ __('admin/filter.filters.cashouts.tabs.all') }}"></x-tabs.tab-item>
 			<x-tabs.tab-item :active="$filters['status'] == 'paid'" href="{{ route('admin.cashouts.index', ['status' => 'paid']) }}" textLabel="{{ __('admin/filter.filters.cashouts.tabs.paid') }}"></x-tabs.tab-item>

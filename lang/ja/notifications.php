@@ -30,6 +30,7 @@ return [
 		'payment_received' => '新しい支払いを受け取りました。',
 		'post_marked_nsfw' => 'あなたの投稿はセンシティブコンテンツとしてマークされました。',
 		'post_publication_rejected' => '投稿を公開できませんでした。',
+		'post_reward' => '投稿「:post_title」が CNY :amount の報酬を受け取り、ウォレットに入金されました。',
 	],
     'post' => [
 		'post_reacted' => 'あなたの投稿にリアクションしました',
@@ -57,6 +58,7 @@ return [
 		'post_marked_nsfw' => 'あなたの投稿「:content」はセンシティブコンテンツを含むため、システムによって自動的にマークされました。誤りだと思われる場合は、管理者までお問い合わせください。',
 		'post_marked_nsfw_no_content' => 'あなたの投稿（画像/動画）はセンシティブコンテンツを含むため、システムによって自動的にマークされました。誤りだと思われる場合は、管理者までお問い合わせください。',
 		'post_publication_rejected' => '投稿がコンテンツルールに準拠していないため、公開できませんでした。下書きとして保存されています。内容を修正してから再度公開してください。',
+		'post_reward' => '投稿「:post_title」が CNY :amount の報酬を受け取り、ウォレットに入金されました。',
 	],
 	'wallet' => [
 		'deposit_success' => '入金が正常に完了しました',

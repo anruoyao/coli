@@ -45,7 +45,7 @@ class JobController extends Controller
             // TODO: This is a temporary solution to allow the user to view the Job if it is rejected.
             // We need to improve this in the future.
             
-            if(! $jobData->approval->isApproved()) {
+            if ($jobData->currency !== 'CNY' || ! $jobData->approval->isApproved()) {
                 if (! me()->isRoot() && (int) me()->id !== (int) $jobData->user_id) {
                     return $this->responseResourceNotFoundError('Job', $jobHashId);
                 }

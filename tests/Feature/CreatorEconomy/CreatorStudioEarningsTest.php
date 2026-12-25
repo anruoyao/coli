@@ -28,10 +28,24 @@ class CreatorStudioEarningsTest extends TestCase
 
     public function beginDatabaseTransaction(): void
     {
-        // These fixtures must never run against a production database, even if config was cached.
+        $this->assertIsolatedTestingDatabase();
         $this->assertSame('mysql', DB::connection()->getDriverName());
         $this->assertSame('testing', DB::connection()->getDatabaseName());
         $this->beginIsolatedTransaction();
+    }
+
+    private function assertIsolatedTestingDatabase(): void
+    {
+        $connection = (array) config('database.connections.'.config('database.default'), []);
+        $driver = $connection['driver'] ?? null;
+        $host = $connection['host'] ?? null;
+        $local = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || filled($connection['unix_socket'] ?? null)
+            || ($driver === 'sqlite' && is_string($connection['database'] ?? null));
+
+        $this->assertTrue(app()->environment('testing'), 'Creator studio tests require the testing application environment.');
+        $this->assertSame('testing', $connection['database'] ?? null, 'Refusing to run against a non-testing database.');
+        $this->assertTrue($local, 'Creator studio tests require a local database connection.');
     }
 
     protected function setUp(): void
@@ -157,17 +171,17 @@ class CreatorStudioEarningsTest extends TestCase
     public function test_plan_editing_preserves_exact_minor_units_limits_and_membership_history(): void
     {
         $creator = $this->activeUser();
-        $this->makeWallet($creator);
+        $this->makeWallet($creator, 'CNY');
         $this->actingAs($creator, 'sanctum');
         $payload = ['name' => 'Studio monthly', 'price_cents' => 499, 'interval' => 'month', 'perks' => ['Early access']];
 
         $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'EUR'])->assertUnprocessable()
             ->assertJsonValidationErrors('currency');
-        $created = $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'USD'])->assertCreated()
+        $created = $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'CNY'])->assertCreated()
             ->assertJsonPath('data.price_cents', 499)->assertJsonPath('data.perks.0', 'Early access');
         $plan = MembershipPlan::findOrFail($created->json('data.id'));
         $path = '/api/v1/creator/plans/'.$plan->id;
-        $this->patchJson($path, ['currency' => 'USD', 'price_cents' => 501, 'is_featured' => true])->assertOk()
+        $this->patchJson($path, ['currency' => 'CNY', 'price_cents' => 501, 'is_featured' => true])->assertOk()
             ->assertJsonPath('data.price_cents', 501)->assertJsonPath('data.is_featured', true);
 
         $this->makeMembership($plan, $this->activeUser());
@@ -176,9 +190,9 @@ class CreatorStudioEarningsTest extends TestCase
         $this->assertDatabaseHas('memberships', ['plan_id' => $plan->id, 'status' => 'active']);
 
         foreach (['studio-yearly', 'studio-extra'] as $slug) {
-            $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'USD', 'slug' => $slug])->assertCreated();
+            $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'CNY', 'slug' => $slug])->assertCreated();
         }
-        $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'USD', 'slug' => 'over-limit'])->assertUnprocessable()
+        $this->postJson('/api/v1/creator/plans', $payload + ['currency' => 'CNY', 'slug' => 'over-limit'])->assertUnprocessable()
             ->assertJsonValidationErrors('plans');
         $this->getJson('/api/v1/creator/plans')->assertOk()->assertJsonCount(3, 'data');
     }
@@ -188,9 +202,9 @@ class CreatorStudioEarningsTest extends TestCase
         return $this->makeUser(['status' => UserStatus::ACTIVE]);
     }
 
-    private function makeWallet(User $user): Wallet
+    private function makeWallet(User $user, string $currency = 'USD'): Wallet
     {
-        return $user->wallet()->create(['wallet_number' => 'CE-'.Str::uuid(), 'balance' => '0.00', 'currency' => 'USD']);
+        return $user->wallet()->create(['wallet_number' => 'CE-'.Str::uuid(), 'balance' => '0.00', 'currency' => $currency]);
     }
 
     private function postEntry(Wallet $wallet, string $source, string $amount, Carbon $createdAt, array $options = []): void

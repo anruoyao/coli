@@ -60,6 +60,9 @@ return [
 
     'fallback_locale' => 'zh',
 
+    // New prices, balances and orders in the application use Chinese yuan only.
+    'default_currency' => 'CNY',
+
     'previous_keys' => [
         ...array_filter(
             explode(',', env('APP_PREVIOUS_KEYS', ''))

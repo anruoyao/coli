@@ -15,5 +15,6 @@ final readonly class WebhookEvent
         public ?int $amount = null,
         public ?string $currency = null,
         public ?RefundResult $refund = null,
+        public ?string $intentUuid = null,
     ) {}
 }
